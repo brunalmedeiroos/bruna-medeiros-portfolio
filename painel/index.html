@@ -3321,6 +3321,8 @@
               </div>
             </div>
             <div id="ugc-roteiro-conteudo" class="ugc-roteiro-doc-area" contenteditable="true" data-placeholder="Escreva seu roteiro aqui... gancho, desenvolvimento, CTA"></div>
+            <div><button type="button" id="ugc-roteiro-modelo-cena" class="cal-btn" data-i18n="ugc_modelo_cena">+ Modelo de cena</button></div>
+            <span class="ugc-roteiro-destaque-nota" data-i18n="ugc_modelo_cena_nota">Tudo é opcional. Tipo: voz em off, ao vivo, mesma fala ou CTA. Antes da primeira cena, "Referência: link do vídeo". No fim, "Notas de gravação:".</span>
             <span class="ugc-roteiro-destaque-nota" data-i18n="ugc_visivel_para_marca">A marca vê isso no link de aprovação.</span>
           </div>
         </div>
@@ -5763,6 +5765,8 @@
         ugc_direcao_edicao: 'Edição',
         ugc_fotos_por_cena_titulo: 'Fotos de referência por cena',
         ugc_fotos_por_cena_nota: 'Reconhecido direto do texto do roteiro (linhas que começam com "Cena N —"). Anexa uma ou mais fotos de referência pra cada cena.',
+        ugc_modelo_cena: '+ Modelo de cena',
+        ugc_modelo_cena_nota: 'Tudo é opcional. Tipo: voz em off, ao vivo, mesma fala ou CTA. Antes da primeira cena, "Referência: link do vídeo". No fim, "Notas de gravação:".',
         ugc_fotos_por_cena_vazio: 'Nenhuma cena reconhecida ainda — escreva no roteiro acima no formato "Cena 1 — Hook", "Fala:" e "Detalhes:".',
         ugc_adicionar_cor: '+ Adicionar cor',
         ugc_sem_detalhes_ainda: 'Sem detalhes ainda',
@@ -7148,6 +7152,8 @@
         ugc_direcao_edicao: 'Editing',
         ugc_fotos_por_cena_titulo: 'Reference photos per scene',
         ugc_fotos_por_cena_nota: 'Recognized straight from the script text (lines starting with "Cena N —"). Attach one or more reference photos to each scene.',
+        ugc_modelo_cena: '+ Scene template',
+        ugc_modelo_cena_nota: 'All optional. Keep the Portuguese labels. Tipo: voz em off, ao vivo, mesma fala or CTA. Before the first scene, "Referência: video link". At the end, "Notas de gravação:".',
         ugc_fotos_por_cena_vazio: 'No scene recognized yet — write in the script above using the format "Cena 1 — Hook", "Fala:" and "Detalhes:".',
         ugc_adicionar_cor: '+ Add color',
         ugc_sem_detalhes_ainda: 'No details yet',
@@ -8279,6 +8285,7 @@
       document.getElementById('ugc-modal-roteiro-salvar').addEventListener('click', salvarModalRoteiro);
       document.getElementById('ugc-roteiro-zerar-visualizacoes').addEventListener('click', zerarVisualizacoesRoteiro);
       document.getElementById('ugc-roteiro-trabalho').addEventListener('change', ugcPreencherRoteiroDoTrabalho);
+      document.getElementById('ugc-roteiro-modelo-cena').addEventListener('click', ugcInserirModeloCena);
       document.getElementById('ugc-roteiro-marca-cor-ativa').addEventListener('change', (e) => {
         document.getElementById('ugc-roteiro-marca-cor').disabled = !e.target.checked;
       });
@@ -19245,72 +19252,120 @@
     }
 
     // ---- Reconhecimento de cenas dentro do texto do Roteiro ----
-    // Mesmo padrão aceito pelo link público (ver roteiro/index.html,
-    // extrairCenasDeTexto) — tem que ficar IGUAL nos dois lugares, senão o
-    // que a Bruna vê aqui (pra anexar foto por cena) não bate com o que a
-    // marca vê no link:
-    //   Cena 1 — Hook
-    //   Fala: ...
-    //   Detalhes: ...
-    function juntarLinhasCampoRoteiro(linhas) {
-      return linhas.join('\n').trim().replace(/\n{3,}/g, '\n\n');
+    // A leitura do texto é a MESMA do link público (lerRoteiro em roteiro/index.html):
+    // tem que mudar nos dois lugares, senão a foto por cena não bate com o que a marca vê.
+    function extrairCenasDeTextoRoteiro(texto) {
+      return lerRoteiroRoteiro(texto).cenas;
     }
 
-    function extrairCenasDeTextoRoteiro(texto) {
-      const linhas = texto.split('\n');
-      const cabecalhoRe = /^cena\s+\d+\s*[-–—]+\s*(.+)$/i;
-      const falaRe = /^(fala|narra[cç][aã]o)\s*:\s*(.*)$/i;
-      const detalhesRe = /^(detalhes|cena)\s*:\s*(.*)$/i;
+    // Lê o texto do roteiro. Tem que ser IGUAL no painel e no link público.
+    // Antes da 1ª cena: "Referência: link". Dentro da cena (tudo opcional): Tempo, Tipo,
+    // Fala, Detalhes, Enquadramento, Referência. No fim: "Notas de gravação:".
+    function lerRoteiroRoteiro(texto) {
+      var cabecalhoRe = /^cena\s+\d+\s*[-–—]+\s*(.+)$/i;
+      var notasRe = /^notas(?:\s+de\s+grava[cç][aã]o)?\s*:\s*(.*)$/i;
+      var rotulos = [
+        ['fala', /^(?:fala|narra[cç][aã]o)\s*:\s*(.*)$/i],
+        ['descricao_cena', /^(?:detalhes|cena|a[cç][aã]o|take)\s*:\s*(.*)$/i],
+        ['tempo', /^(?:tempo|dura[cç][aã]o)\s*:\s*(.*)$/i],
+        ['tipo', /^tipo\s*:\s*(.*)$/i],
+        ['enquadramento', /^enquadramento\s*:\s*(.*)$/i],
+        ['referencia', /^(?:refer[eê]ncia|ref)\s*:\s*(.*)$/i],
+      ];
+      var campos = rotulos.map(function (r) { return r[0]; });
+      var cenas = [];
+      var notas = [];
+      var link = '';
+      var esperandoLink = false;
+      var atual = null;
+      var modo = null;
 
-      const cenasEncontradas = [];
-      let atual = null;
-      let modo = null;
-
-      function finalizar(c) {
-        if (!c) return;
-        c.fala = juntarLinhasCampoRoteiro(c.falaLinhas);
-        c.descricao_cena = juntarLinhasCampoRoteiro(c.detalhesLinhas);
-        delete c.falaLinhas;
-        delete c.detalhesLinhas;
-      }
-
-      for (let i = 0; i < linhas.length; i++) {
-        const linhaBruta = linhas[i];
-        const linha = linhaBruta.trim();
-        const mCabecalho = linha.match(cabecalhoRe);
-        if (mCabecalho) {
-          if (atual) finalizar(atual);
-          atual = { funcao_cena: mCabecalho[1].trim(), falaLinhas: [], detalhesLinhas: [] };
-          cenasEncontradas.push(atual);
+      texto.split('\n').forEach(function (bruta) {
+        var linha = bruta.trim();
+        var m = linha.match(cabecalhoRe);
+        if (m) {
+          atual = { funcao_cena: m[1].trim(), linhas: {} };
+          cenas.push(atual);
           modo = null;
-          continue;
+          return;
         }
-        if (!atual) continue;
+        m = linha.match(notasRe);
+        if (m) {
+          atual = null;
+          modo = 'notas';
+          if (m[1]) notas.push(m[1]);
+          return;
+        }
+        if (modo === 'notas') {
+          if (linha) notas.push(linha);
+          return;
+        }
+        if (!atual) {
+          var ehRef = /^(?:v[ií]deo\s+de\s+)?(?:refer[eê]ncia|ref)\s*:/i.test(linha);
+          var url = linha.match(/https?:\/\/[^\s<>"']+/);
+          if (!link && url && (ehRef || esperandoLink)) link = url[0];
+          esperandoLink = ehRef && !url;
+          return;
+        }
+        for (var i = 0; i < rotulos.length; i++) {
+          var achou = linha.match(rotulos[i][1]);
+          if (!achou) continue;
+          modo = rotulos[i][0];
+          if (!atual.linhas[modo]) atual.linhas[modo] = [];
+          if (achou[1]) {
+            atual.linhas[modo].push(achou[1]);
+            // tempo e tipo são de uma linha só: o que vier solto depois é detalhe da cena
+            if (modo === 'tempo' || modo === 'tipo') modo = 'descricao_cena';
+          }
+          return;
+        }
+        if (!modo) return;
+        if (!atual.linhas[modo]) atual.linhas[modo] = [];
+        atual.linhas[modo].push(bruta);
+      });
 
-        const mFala = linha.match(falaRe);
-        if (mFala) {
-          modo = 'fala';
-          if (mFala[2]) atual.falaLinhas.push(mFala[2]);
-          continue;
-        }
-        const mDetalhes = linha.match(detalhesRe);
-        if (mDetalhes) {
-          modo = 'detalhes';
-          if (mDetalhes[2]) atual.detalhesLinhas.push(mDetalhes[2]);
-          continue;
-        }
-        if (modo === 'fala') atual.falaLinhas.push(linhaBruta);
-        else if (modo === 'detalhes') atual.detalhesLinhas.push(linhaBruta);
+      cenas.forEach(function (c) {
+        campos.forEach(function (k) {
+          c[k] = (c.linhas[k] || []).join('\n').trim().replace(/\n{3,}/g, '\n\n');
+        });
+        delete c.linhas;
+      });
+      notas = notas.map(function (n) { return n.replace(/^[-•*]\s*/, ''); }).filter(Boolean);
+      return { cenas: cenas, notas: notas, link: link };
+    }
+
+    // O editor guarda HTML: cada parágrafo/linha vira uma linha de texto, inclusive a
+    // primeira, que o navegador costuma deixar solta antes do primeiro <div>.
+    function extrairRoteiroDoConteudoRoteiro(html) {
+      var saida = '';
+      function quebra() {
+        if (saida && saida.charAt(saida.length - 1) !== '\n') saida += '\n';
       }
-      if (atual) finalizar(atual);
-      return cenasEncontradas;
+      function andar(no) {
+        if (no.nodeType === 3) { saida += no.nodeValue; return; }
+        if (no.nodeName === 'BR') { saida += '\n'; return; }
+        var bloco = /^(P|DIV|LI|UL|OL|H[1-6]|BLOCKQUOTE)$/.test(no.nodeName);
+        if (bloco) quebra();
+        Array.prototype.forEach.call(no.childNodes, andar);
+        if (bloco) quebra();
+      }
+      var aux = document.createElement('template');
+      aux.innerHTML = html || '';
+      Array.prototype.forEach.call(aux.content.childNodes, andar);
+      return lerRoteiroRoteiro(saida);
     }
 
     function extrairCenasDoConteudoRoteiro(html) {
-      if (!html) return [];
-      const aux = document.createElement('div');
-      aux.innerHTML = html.replace(/<\/(p|li|div|h[1-6])>/gi, '\n').replace(/<br\s*\/?>/gi, '\n');
-      return extrairCenasDeTextoRoteiro(aux.textContent || '');
+      return extrairRoteiroDoConteudoRoteiro(html).cenas;
+    }
+
+    // Acrescenta no fim do texto as linhas de uma cena nova, pra ela só preencher.
+    function ugcInserirModeloCena() {
+      const area = document.getElementById('ugc-roteiro-conteudo');
+      const n = extrairCenasDoConteudoRoteiro(area.innerHTML).length + 1;
+      const linhas = ['Cena ' + n + ' — Função', 'Tempo: ', 'Tipo: ', 'Fala: ', 'Detalhes: ', 'Enquadramento: ', 'Referência: '];
+      area.insertAdjacentHTML('beforeend', (area.textContent.trim() ? '<div><br></div>' : '') + linhas.map((l) => '<div>' + l + '</div>').join(''));
+      area.dispatchEvent(new Event('input', { bubbles: true }));
     }
 
     // Lê as cenas já salvas no banco (ugc_roteiro_cenas) pro roteiro aberto,

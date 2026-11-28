@@ -30,7 +30,7 @@
        marca_cor — assim, sem cor definida, nada muda visualmente. Só usado
        como ACENTO (número das seções, selo da cena, aro das cores) — o
        cabeçalho em si é sempre escuro neutro, não muda com a marca. ---- */
-    --marca-rgb: 4, 70, 93;
+    --marca-rgb: 92, 110, 145;
     --marca: rgb(var(--marca-rgb));
     --marca-85: rgba(var(--marca-rgb), 0.85);
     --marca-08: rgba(var(--marca-rgb), 0.08);
@@ -38,6 +38,7 @@
        tempo) — cai pro azul da Bruna quando a cor da marca é clara demais
        pra ler em cima de branco (cálculo de luminância no JS). */
     --marca-texto-sobre-branco: var(--marca);
+    --marca-texto-capa: #fff;
 
     --capa-bg: #17171d;
     --capa-fg: #FFFFFF;
@@ -481,6 +482,49 @@
   .cm-status-ok{ color:#2E7D4F; }
   .cm-status-erro{ color:var(--erro); }
 
+  /* ---------- decupagem: referência, tipo de fala, notas ---------- */
+  .faixa-ref{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:14px;
+    background:#4b3935;
+    color:#fff;
+    text-decoration:none;
+    border-radius:6px;
+    padding:14px 18px;
+    margin-bottom:12px;
+  }
+  .faixa-ref strong{ display:block; font-size:14px; }
+  .faixa-ref small{ display:block; font-size:12px; opacity:.75; }
+  .faixa-ref-botao{
+    flex-shrink:0;
+    background:#f5e1b4;
+    color:#4b3935;
+    font-weight:700;
+    font-size:13px;
+    border-radius:4px;
+    padding:9px 16px;
+  }
+  .cena-topo-linha{ flex-wrap:wrap; }
+  .cena-tipo-tag{
+    font-family:var(--font-mono);
+    font-size:10px;
+    font-weight:600;
+    letter-spacing:.06em;
+    text-transform:uppercase;
+    color:var(--ink-70);
+    border:1px solid var(--line);
+    padding:3px 8px;
+    border-radius:2px;
+  }
+  .cena-tipo-tag.tipo-ao-vivo{ background:#5c6e91; border-color:#5c6e91; color:#fff; }
+  .cena-tipo-tag.tipo-cta{ background:#f5e1b4; border-color:#f5e1b4; color:#4b3935; }
+  .cena-ao-vivo{ border-left:4px solid #5c6e91; }
+  .fala-repetida .campo-rotulo{ color:var(--ink-45); }
+  .fala-repetida .campo-texto{ color:var(--ink-45); font-style:italic; font-size:13.5px; }
+  .notas-lista{ padding-left:18px; font-size:14px; line-height:1.7; color:var(--ink-70); }
+
   [hidden]{ display:none !important; }
 
   @media (max-width:480px){
@@ -512,6 +556,11 @@
   </div>
 
   <div id="conteudo" hidden>
+    <a id="rt-ref" class="faixa-ref" target="_blank" rel="noopener noreferrer" hidden>
+      <span><strong>Vídeo de referência</strong><small>Assista antes de gravar</small></span>
+      <span class="faixa-ref-botao">Assistir</span>
+    </a>
+
     <header class="capa">
       <div class="capa-topo">
         <span class="capa-titulo-selo">Roteiro de Gravação<small>por Bruna Medeiros</small></span>
@@ -530,6 +579,14 @@
         <div class="capa-campo">
           <span class="capa-campo-rotulo">Formato</span>
           <span id="rt-formato" class="capa-campo-valor">—</span>
+        </div>
+        <div class="capa-campo" id="rt-total-campo" hidden>
+          <span class="capa-campo-rotulo">Tempo total</span>
+          <span id="rt-total" class="capa-campo-valor"></span>
+        </div>
+        <div class="capa-campo" id="rt-qtd-campo" hidden>
+          <span class="capa-campo-rotulo">Cenas</span>
+          <span id="rt-qtd" class="capa-campo-valor"></span>
         </div>
       </div>
     </header>
@@ -569,6 +626,11 @@
     <div id="rt-cenas-secao">
       <p class="secao-titulo"><span>Cenas</span><span id="rt-cenas-contagem" class="secao-contagem"></span></p>
       <div id="rt-cenas"></div>
+    </div>
+
+    <div id="rt-notas-cartao" class="cartao" hidden>
+      <p class="secao-titulo"><span>Notas de gravação</span></p>
+      <ul id="rt-notas" class="notas-lista"></ul>
     </div>
 
 
@@ -637,7 +699,8 @@
     var root = document.documentElement.style;
     var luminancia = luminanciaRelativa(rgb);
     root.setProperty('--marca-rgb', rgb.join(', '));
-    root.setProperty('--marca-texto-sobre-branco', luminancia > 0.6 ? '#04465D' : 'var(--marca)');
+    root.setProperty('--marca-texto-sobre-branco', luminancia > 0.6 ? '#5c6e91' : 'var(--marca)');
+    root.setProperty('--marca-texto-capa', luminancia > 0.6 ? '#4b3935' : '#fff');
   }
 
   // Quadro livre de fotos — reaproveitado pelo moodboard geral e pela
@@ -682,85 +745,203 @@
   }
 
   function colTexto(c) {
-    var blocos = [campo('Narração', c.fala, false, true), campo('O que fazer', c.o_que_fazer), campo('Cena', c.descricao_cena, true, true)]
+    var fala = c.fala_repetida
+      ? '<div class="fala-repetida"><p class="campo-rotulo">Mesma fala</p><p class="campo-texto">' + escapeHtml(c.fala_repetida) + '</p></div>'
+      : campo('Narração', c.fala, false, true);
+    var blocos = [
+      fala,
+      campo('O que fazer', c.o_que_fazer),
+      campo('Cena', c.descricao_cena, true, true),
+      campo('Enquadramento', c.enquadramento, true),
+      campo('Referência', c.referencia, true),
+    ]
       .filter(Boolean)
       .join('');
     return '<div class="cena-texto">' + (blocos || '<p class="campo-texto vazio">Sem detalhes ainda.</p>') + '</div>';
   }
 
-  // ---------- Reconhecimento de cenas dentro do editor novo ----------
-  // O editor do painel (UGC/Publi > Roteiro) virou um único campo de texto
-  // rico, sem campos separados por cena. Pra não perder a apresentação em
-  // cards, reconhece aqui o padrão que a Bruna usa pra escrever:
-  //   Cena 1 — Hook
-  //   Fala: ...
-  //   Detalhes: ...
-  // Se o texto não seguir esse padrão (roteiro antigo, ou ainda sem
-  // nenhuma cena escrita), retorna lista vazia e a página cai de volta pro
-  // documento corrido, sem quebrar nada.
-  function juntarLinhasCampo(linhas) {
-    return linhas
-      .join('\n')
-      .trim()
-      .replace(/\n{3,}/g, '\n\n');
+  // Cenas lidas do texto + o que só existe no banco (as fotos).
+  function juntarCenas(doTexto, doBanco) {
+    var banco = doBanco || [];
+    if (!doTexto.length) return banco;
+    if (banco.length && banco.length !== doTexto.length) return banco;
+    return doTexto.map(function (cena, i) {
+      var junta = {};
+      var base = banco[i] || {};
+      Object.keys(base).forEach(function (k) { junta[k] = base[k]; });
+      Object.keys(cena).forEach(function (k) { if (cena[k]) junta[k] = cena[k]; });
+      return junta;
+    });
   }
 
-  function extrairCenasDeTexto(texto) {
-    var linhas = texto.split('\n');
-    var cabecalhoRe = /^cena\s+\d+\s*[-–—]+\s*(.+)$/i;
-    var falaRe = /^(fala|narra[cç][aã]o)\s*:\s*(.*)$/i;
-    var detalhesRe = /^(detalhes|cena)\s*:\s*(.*)$/i;
+  // "2,5s" -> duração; "0:02-0:04,5" -> momento em que a cena acaba.
+  function lerTempo(t) {
+    var limpo = String(t || '').trim().replace(/,/g, '.');
+    var d = limpo.match(/^(\d+(?:\.\d+)?)\s*(?:s|seg|segundos?)$/i);
+    if (d) return { duracao: Number(d[1]) };
+    var f = limpo.match(/^\d+:\d{2}(?:\.\d+)?\s*(?:[-–—]|a|até)\s*(\d+):(\d{2}(?:\.\d+)?)$/i);
+    if (f) return { fim: Number(f[1]) * 60 + Number(f[2]) };
+    return null;
+  }
 
-    var cenasEncontradas = [];
-    var atual = null;
-    var modo = null;
+  // Só mostra o total se TODAS as cenas tiverem tempo no mesmo formato.
+  function tempoTotal(cenas) {
+    var tempos = cenas.map(function (c) { return lerTempo(c.tempo || c.faixa_tempo); });
+    if (!tempos.length || tempos.some(function (t) { return !t; })) return '';
+    var total = 0;
+    if (tempos.every(function (t) { return t.duracao != null; })) tempos.forEach(function (t) { total += t.duracao; });
+    else if (tempos.every(function (t) { return t.fim != null; })) total = tempos[tempos.length - 1].fim;
+    else return '';
+    return String(Math.round(total * 10) / 10).replace('.', ',') + 's';
+  }
 
-    function finalizar(c) {
-      if (!c) return;
-      c.fala = juntarLinhasCampo(c.falaLinhas);
-      c.descricao_cena = juntarLinhasCampo(c.detalhesLinhas);
-      delete c.falaLinhas;
-      delete c.detalhesLinhas;
+  function mostrarResumo(roteiro, lido, cenas) {
+    var ref = document.getElementById('rt-ref');
+    ref.hidden = !lido.link;
+    if (lido.link) ref.href = lido.link;
+
+    var total = roteiro.duracao_prevista ? '' : tempoTotal(cenas);
+    document.getElementById('rt-total-campo').hidden = !total;
+    texto(document.getElementById('rt-total'), total);
+    document.getElementById('rt-qtd-campo').hidden = !cenas.length;
+    texto(document.getElementById('rt-qtd'), String(cenas.length || ''));
+
+    document.getElementById('rt-notas-cartao').hidden = !lido.notas.length || !cenas.length;
+    document.getElementById('rt-notas').innerHTML = lido.notas.map(function (n) { return '<li>' + escapeHtml(n) + '</li>'; }).join('');
+  }
+
+  function montarCenas(cenas) {
+    var ultimaFala = '';
+    return cenas
+      .map(function (c, i) {
+        var tipo = c.tipo || c.tipo_cena || '';
+        var repetida = /^\(?mesma(\s+fala)?\)?\.?$/i.test(c.fala || '') || (!c.fala && /mesma/i.test(tipo));
+        c.fala_repetida = repetida ? ultimaFala : '';
+        if (repetida && ultimaFala) c.fala = '';
+        else if (c.fala) ultimaFala = c.fala;
+
+        var classeTipo = /ao\s*vivo|som\s*direto/i.test(tipo) ? ' tipo-ao-vivo' : /cta/i.test(tipo) ? ' tipo-cta' : '';
+        var tempo = c.tempo || c.faixa_tempo;
+        var temFotos = c.referencias_imagens && c.referencias_imagens.length > 0;
+        return (
+          '<article class="cena' + (classeTipo === ' tipo-ao-vivo' ? ' cena-ao-vivo' : '') + '">' +
+          '<div class="cena-cabecalho">' +
+          '<div class="cena-topo-linha">' +
+          '<span class="cena-numero-selo">' +
+          '<span class="cena-numero-fundo">' + String(i + 1).padStart(2, '0') + '</span>' +
+          '<span class="cena-numero-label">Cena</span>' +
+          '</span>' +
+          (c.funcao_cena ? '<span class="cena-funcao-tag">' + escapeHtml(c.funcao_cena) + '</span>' : '') +
+          (tipo ? '<span class="cena-tipo-tag' + classeTipo + '">' + escapeHtml(tipo) + '</span>' : '') +
+          (tempo ? '<span class="cena-faixa-tempo">' + escapeHtml(tempo) + '</span>' : '') +
+          '</div>' +
+          '</div>' +
+          '<div class="cena-corpo' + (temFotos ? '' : ' cena-sem-fotos') + '">' +
+          (temFotos ? '<div class="cena-fotos">' + quadroLivre(c.referencias_imagens, 'cena') + '</div>' : '') +
+          colTexto(c) +
+          '</div>' +
+          '</article>'
+        );
+      })
+      .join('');
+  }
+
+    // Lê o texto do roteiro. Tem que ser IGUAL no painel e no link público.
+    // Antes da 1ª cena: "Referência: link". Dentro da cena (tudo opcional): Tempo, Tipo,
+    // Fala, Detalhes, Enquadramento, Referência. No fim: "Notas de gravação:".
+    function lerRoteiro(texto) {
+      var cabecalhoRe = /^cena\s+\d+\s*[-–—]+\s*(.+)$/i;
+      var notasRe = /^notas(?:\s+de\s+grava[cç][aã]o)?\s*:\s*(.*)$/i;
+      var rotulos = [
+        ['fala', /^(?:fala|narra[cç][aã]o)\s*:\s*(.*)$/i],
+        ['descricao_cena', /^(?:detalhes|cena|a[cç][aã]o|take)\s*:\s*(.*)$/i],
+        ['tempo', /^(?:tempo|dura[cç][aã]o)\s*:\s*(.*)$/i],
+        ['tipo', /^tipo\s*:\s*(.*)$/i],
+        ['enquadramento', /^enquadramento\s*:\s*(.*)$/i],
+        ['referencia', /^(?:refer[eê]ncia|ref)\s*:\s*(.*)$/i],
+      ];
+      var campos = rotulos.map(function (r) { return r[0]; });
+      var cenas = [];
+      var notas = [];
+      var link = '';
+      var esperandoLink = false;
+      var atual = null;
+      var modo = null;
+
+      texto.split('\n').forEach(function (bruta) {
+        var linha = bruta.trim();
+        var m = linha.match(cabecalhoRe);
+        if (m) {
+          atual = { funcao_cena: m[1].trim(), linhas: {} };
+          cenas.push(atual);
+          modo = null;
+          return;
+        }
+        m = linha.match(notasRe);
+        if (m) {
+          atual = null;
+          modo = 'notas';
+          if (m[1]) notas.push(m[1]);
+          return;
+        }
+        if (modo === 'notas') {
+          if (linha) notas.push(linha);
+          return;
+        }
+        if (!atual) {
+          var ehRef = /^(?:v[ií]deo\s+de\s+)?(?:refer[eê]ncia|ref)\s*:/i.test(linha);
+          var url = linha.match(/https?:\/\/[^\s<>"']+/);
+          if (!link && url && (ehRef || esperandoLink)) link = url[0];
+          esperandoLink = ehRef && !url;
+          return;
+        }
+        for (var i = 0; i < rotulos.length; i++) {
+          var achou = linha.match(rotulos[i][1]);
+          if (!achou) continue;
+          modo = rotulos[i][0];
+          if (!atual.linhas[modo]) atual.linhas[modo] = [];
+          if (achou[1]) {
+            atual.linhas[modo].push(achou[1]);
+            // tempo e tipo são de uma linha só: o que vier solto depois é detalhe da cena
+            if (modo === 'tempo' || modo === 'tipo') modo = 'descricao_cena';
+          }
+          return;
+        }
+        if (!modo) return;
+        if (!atual.linhas[modo]) atual.linhas[modo] = [];
+        atual.linhas[modo].push(bruta);
+      });
+
+      cenas.forEach(function (c) {
+        campos.forEach(function (k) {
+          c[k] = (c.linhas[k] || []).join('\n').trim().replace(/\n{3,}/g, '\n\n');
+        });
+        delete c.linhas;
+      });
+      notas = notas.map(function (n) { return n.replace(/^[-•*]\s*/, ''); }).filter(Boolean);
+      return { cenas: cenas, notas: notas, link: link };
     }
 
-    for (var i = 0; i < linhas.length; i++) {
-      var linhaBruta = linhas[i];
-      var linha = linhaBruta.trim();
-      var mCabecalho = linha.match(cabecalhoRe);
-      if (mCabecalho) {
-        if (atual) finalizar(atual);
-        atual = { funcao_cena: mCabecalho[1].trim(), falaLinhas: [], detalhesLinhas: [] };
-        cenasEncontradas.push(atual);
-        modo = null;
-        continue;
+    // O editor guarda HTML: cada parágrafo/linha vira uma linha de texto, inclusive a
+    // primeira, que o navegador costuma deixar solta antes do primeiro <div>.
+    function extrairRoteiroDoConteudo(html) {
+      var saida = '';
+      function quebra() {
+        if (saida && saida.charAt(saida.length - 1) !== '\n') saida += '\n';
       }
-      if (!atual) continue;
-
-      var mFala = linha.match(falaRe);
-      if (mFala) {
-        modo = 'fala';
-        if (mFala[2]) atual.falaLinhas.push(mFala[2]);
-        continue;
+      function andar(no) {
+        if (no.nodeType === 3) { saida += no.nodeValue; return; }
+        if (no.nodeName === 'BR') { saida += '\n'; return; }
+        var bloco = /^(P|DIV|LI|UL|OL|H[1-6]|BLOCKQUOTE)$/.test(no.nodeName);
+        if (bloco) quebra();
+        Array.prototype.forEach.call(no.childNodes, andar);
+        if (bloco) quebra();
       }
-      var mDetalhes = linha.match(detalhesRe);
-      if (mDetalhes) {
-        modo = 'detalhes';
-        if (mDetalhes[2]) atual.detalhesLinhas.push(mDetalhes[2]);
-        continue;
-      }
-      if (modo === 'fala') atual.falaLinhas.push(linhaBruta);
-      else if (modo === 'detalhes') atual.detalhesLinhas.push(linhaBruta);
+      var aux = document.createElement('template');
+      aux.innerHTML = html || '';
+      Array.prototype.forEach.call(aux.content.childNodes, andar);
+      return lerRoteiro(saida);
     }
-    if (atual) finalizar(atual);
-    return cenasEncontradas;
-  }
-
-  function extrairCenasDoConteudo(html) {
-    if (!html) return [];
-    var aux = document.createElement('div');
-    aux.innerHTML = html.replace(/<\/(p|li|div|h[1-6])>/gi, '\n').replace(/<br\s*\/?>/gi, '\n');
-    return extrairCenasDeTexto(aux.textContent || '');
-  }
 
   function renderizar(roteiro, cenasBanco) {
     aplicarTemaMarca(roteiro.marca_cor);
@@ -815,8 +996,12 @@
     // reconhecer a estrutura "Cena N — Tipo / Fala: / Detalhes:" dentro do
     // texto pra manter a apresentação em cards. Sem esse padrão, cai pro
     // documento corrido (comportamento de antes, sem quebrar nada).
-    var temCenasDeBanco = cenasBanco && cenasBanco.length > 0;
-    var cenas = temCenasDeBanco ? cenasBanco : extrairCenasDoConteudo(roteiro.conteudo);
+    // O texto do roteiro manda (é onde ficam tempo, tipo, enquadramento e referência);
+    // do banco vêm as fotos de cada cena. Roteiro antigo, cujo texto não bate com as
+    // cenas salvas, continua mostrando o que está no banco.
+    var lido = extrairRoteiroDoConteudo(roteiro.conteudo);
+    var cenas = juntarCenas(lido.cenas, cenasBanco);
+    mostrarResumo(roteiro, lido, cenas);
 
     var mostrarDocumentoCorrido = !!roteiro.conteudo && cenas.length === 0;
     document.getElementById('rt-conteudo-cartao').hidden = !mostrarDocumentoCorrido;
@@ -846,29 +1031,7 @@
     } else if (!cenas || cenas.length === 0) {
       cont.innerHTML = '<div class="cena"><div class="cena-cabecalho"><span class="campo-texto vazio">Nenhuma cena cadastrada ainda.</span></div></div>';
     } else {
-      cont.innerHTML = cenas
-        .map(function (c, i) {
-          var temFotos = c.referencias_imagens && c.referencias_imagens.length > 0;
-          return (
-            '<article class="cena">' +
-            '<div class="cena-cabecalho">' +
-            '<div class="cena-topo-linha">' +
-            '<span class="cena-numero-selo">' +
-            '<span class="cena-numero-fundo">' + String(i + 1).padStart(2, '0') + '</span>' +
-            '<span class="cena-numero-label">Cena</span>' +
-            '</span>' +
-            (c.funcao_cena ? '<span class="cena-funcao-tag">' + escapeHtml(c.funcao_cena) + '</span>' : '') +
-            (c.faixa_tempo ? '<span class="cena-faixa-tempo">' + escapeHtml(c.faixa_tempo) + '</span>' : '') +
-            '</div>' +
-            '</div>' +
-            '<div class="cena-corpo' + (temFotos ? '' : ' cena-sem-fotos') + '">' +
-            (temFotos ? '<div class="cena-fotos">' + quadroLivre(c.referencias_imagens, 'cena') + '</div>' : '') +
-            colTexto(c) +
-            '</div>' +
-            '</article>'
-          );
-        })
-        .join('');
+      cont.innerHTML = montarCenas(cenas);
     }
 
     document.getElementById('estado-carregando').hidden = true;

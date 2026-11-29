@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="css/painel-theme.css?v=20261126a">
+<link rel="stylesheet" href="css/painel-theme.css?v=20261129a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
@@ -3161,7 +3161,7 @@
 
     <!-- Modal: roteiro (biblioteca de roteiros UGC) -->
     <div id="ugc-modal-roteiro-overlay" class="pl-modal-overlay" hidden>
-      <div class="pl-modal pl-modal-grande pl-modal-xl">
+      <div class="pl-modal pl-modal-grande pl-modal-xl rt-ed-modal">
         <div class="pl-modal-topo">
           <input type="text" id="ugc-roteiro-marca" class="pl-modal-titulo-input" data-i18n-placeholder="ugc_col_marca" placeholder="Marca">
           <button id="ugc-modal-roteiro-fechar" class="cal-btn cal-btn-icon" type="button" data-i18n-aria="fechar" aria-label="Fechar">
@@ -3201,6 +3201,34 @@
           </div>
         </div>
 
+        <p class="dash-aviso" id="rt-ed-aviso-sql" hidden>Falta rodar o arquivo roteiro-editor-blocos.sql no Supabase pra guardar o rascunho, as tags, os vários formatos e as cenas em blocos. Enquanto isso, o editor só guarda o texto do roteiro.</p>
+        <div class="rt-ed-abas" role="group" aria-label="Escolher lado">
+          <button type="button" id="rt-ed-aba-esq" aria-pressed="true">Minha visão</button>
+          <button type="button" id="rt-ed-aba-dir" aria-pressed="false">Visão da marca</button>
+        </div>
+
+        <div class="rt-ed" id="rt-ed" data-view="left">
+        <div class="rt-ed-esq">
+
+        <section class="rt-ed-cartao">
+          <h4>Rascunho</h4>
+          <p class="rt-ed-desc">Escreve solto, como num doc. Comece cada cena com “Cena 1”, “Cena 2”… e use as linhas “Fala:”, “Ação:”, “Enquadramento:”, “B-roll:”, “Texto na tela:” e “Tempo:” pra eu separar nos campos.</p>
+          <div class="cal-form-campo">
+            <label for="ugc-roteiro-rascunho">Minhas ideias</label>
+            <textarea id="ugc-roteiro-rascunho" class="ugc-roteiro-textarea-simples rt-ed-rascunho" placeholder="Ex: Cena 1 – Gancho&#10;Fala: Vem passar o dia comigo…"></textarea>
+          </div>
+          <p class="rt-ed-aviso-formatacao" id="rt-ed-aviso-formatacao" hidden>Este roteiro foi escrito no editor antigo (com negrito e cor). Se você mudar o texto aqui, essa formatação se perde.</p>
+          <div class="rt-ed-acoes">
+            <button type="button" class="cal-btn cal-btn-primario" id="rt-ed-para-blocos">Passar para blocos de cena</button>
+            <button type="button" class="cal-btn" id="rt-ed-desfazer" hidden>Desfazer</button>
+            <button type="button" class="cal-btn" id="ugc-roteiro-modelo-cena">+ Modelo de cena</button>
+            <span class="rt-ed-msg" id="rt-ed-blocos-msg" role="status"></span>
+          </div>
+        </section>
+
+        <section class="rt-ed-cartao">
+          <h4>Sobre o vídeo</h4>
+          <p class="rt-ed-desc">Quem é a marca e o que você vai gravar. O que ficar vazio aparece destacado na ficha. O nome da marca fica no topo desta janela.</p>
         <div class="pl-modal-linha">
           <div class="cal-form-campo">
             <label for="ugc-roteiro-produto" data-i18n="ugc_produto">Produto</label>
@@ -3233,14 +3261,20 @@
         </div>
 
         <div class="cal-form-campo">
+          <label for="ugc-roteiro-conceito" data-i18n="ugc_roteiro_conceito">Conceito do vídeo</label>
+          <textarea id="ugc-roteiro-conceito" class="ugc-roteiro-textarea-simples" rows="2" data-i18n-placeholder="ugc_roteiro_conceito_placeholder" placeholder="A ideia central do vídeo, em poucas linhas"></textarea>
+        </div>
+
+          <div class="cal-form-campo">
+            <label for="ugc-roteiro-tags">Tags do conceito <small>(separe por vírgula)</small></label>
+            <input type="text" id="ugc-roteiro-tags" placeholder="Ex: rotina real, bastidores">
+          </div>
+          <details class="rt-ed-mais">
+            <summary>Mais detalhes: categoria, direção de cena, moodboard e cores</summary>
+        <div class="cal-form-campo">
           <label for="ugc-roteiro-categoria" data-i18n="ugc_categoria">Categoria</label>
           <input type="text" id="ugc-roteiro-categoria" list="ugc-roteiro-categorias-lista" data-i18n-placeholder="ugc_categoria_placeholder" placeholder="Ex: Conteúdo pro perfil">
           <datalist id="ugc-roteiro-categorias-lista"></datalist>
-        </div>
-
-        <div class="cal-form-campo">
-          <label for="ugc-roteiro-conceito" data-i18n="ugc_roteiro_conceito">Conceito do vídeo</label>
-          <textarea id="ugc-roteiro-conceito" class="ugc-roteiro-textarea-simples" rows="2" data-i18n-placeholder="ugc_roteiro_conceito_placeholder" placeholder="A ideia central do vídeo, em poucas linhas"></textarea>
         </div>
 
         <div class="cal-form-campo">
@@ -3267,78 +3301,6 @@
           </div>
         </div>
 
-        <div class="ugc-roteiro-destaque">
-          <div class="cal-form-campo">
-            <label data-i18n="ugc_roteiro_conteudo">Roteiro</label>
-            <div class="ugc-roteiro-doc-toolbar">
-              <button type="button" class="ugc-roteiro-doc-btn" data-cmd="bold" data-i18n-aria="ugc_doc_negrito" aria-label="Negrito"><b>B</b></button>
-              <button type="button" class="ugc-roteiro-doc-btn" data-cmd="italic" data-i18n-aria="ugc_doc_italico" aria-label="Itálico"><i>I</i></button>
-              <button type="button" class="ugc-roteiro-doc-btn" data-cmd="underline" data-i18n-aria="ugc_doc_sublinhado" aria-label="Sublinhado"><u>S</u></button>
-              <button type="button" class="ugc-roteiro-doc-btn" data-cmd="insertUnorderedList" data-i18n-aria="ugc_doc_lista_marcadores" aria-label="Lista com marcadores">&bull;&nbsp;Lista</button>
-              <button type="button" class="ugc-roteiro-doc-btn" data-cmd="insertOrderedList" data-i18n-aria="ugc_doc_lista_numerada" aria-label="Lista numerada">1.&nbsp;Lista</button>
-              <div class="ugc-roteiro-doc-cor-wrap">
-                <button type="button" class="ugc-roteiro-doc-btn ugc-roteiro-doc-cor-btn" data-tipo="cor" data-i18n-aria="ugc_doc_cor_texto" aria-label="Cor do texto">
-                  <span class="ugc-roteiro-doc-cor-letra">A</span>
-                  <span class="ugc-roteiro-doc-cor-barra" style="background:#1A1A1A"></span>
-                </button>
-                <div class="ugc-roteiro-doc-cor-paleta" hidden>
-                  <button type="button" class="ugc-roteiro-doc-cor-swatch" data-cor="#1A1A1A" style="background:#1A1A1A" aria-label="Preto"></button>
-                  <button type="button" class="ugc-roteiro-doc-cor-swatch" data-cor="#4B5563" style="background:#4B5563" aria-label="Cinza"></button>
-                  <button type="button" class="ugc-roteiro-doc-cor-swatch" data-cor="#DC2626" style="background:#DC2626" aria-label="Vermelho"></button>
-                  <button type="button" class="ugc-roteiro-doc-cor-swatch" data-cor="#EA580C" style="background:#EA580C" aria-label="Laranja"></button>
-                  <button type="button" class="ugc-roteiro-doc-cor-swatch" data-cor="#CA8A04" style="background:#CA8A04" aria-label="Amarelo"></button>
-                  <button type="button" class="ugc-roteiro-doc-cor-swatch" data-cor="#65A30D" style="background:#65A30D" aria-label="Oliva"></button>
-                  <button type="button" class="ugc-roteiro-doc-cor-swatch" data-cor="#16A34A" style="background:#16A34A" aria-label="Verde"></button>
-                  <button type="button" class="ugc-roteiro-doc-cor-swatch" data-cor="#0D9488" style="background:#0D9488" aria-label="Verde-azulado"></button>
-                  <button type="button" class="ugc-roteiro-doc-cor-swatch" data-cor="#2563EB" style="background:#2563EB" aria-label="Azul"></button>
-                  <button type="button" class="ugc-roteiro-doc-cor-swatch" data-cor="#4F46E5" style="background:#4F46E5" aria-label="Índigo"></button>
-                  <button type="button" class="ugc-roteiro-doc-cor-swatch" data-cor="#7C3AED" style="background:#7C3AED" aria-label="Roxo"></button>
-                  <button type="button" class="ugc-roteiro-doc-cor-swatch" data-cor="#DB2777" style="background:#DB2777" aria-label="Rosa"></button>
-                  <label class="ugc-roteiro-doc-cor-custom" data-i18n-aria="ugc_doc_outra_cor" aria-label="Escolher outra cor">
-                    <input type="color" value="#1A1A1A">
-                  </label>
-                </div>
-              </div>
-              <div class="ugc-roteiro-doc-cor-wrap">
-                <button type="button" class="ugc-roteiro-doc-btn ugc-roteiro-doc-cor-btn" data-tipo="grifo" data-i18n-aria="ugc_doc_grifar" aria-label="Grifar">
-                  <span class="ugc-roteiro-doc-grifo-letra">🖊</span>
-                  <span class="ugc-roteiro-doc-cor-barra" style="background:#FFF59D"></span>
-                </button>
-                <div class="ugc-roteiro-doc-cor-paleta" hidden>
-                  <button type="button" class="ugc-roteiro-doc-cor-swatch" data-cor="#FFF59D" style="background:#FFF59D" aria-label="Amarelo"></button>
-                  <button type="button" class="ugc-roteiro-doc-cor-swatch" data-cor="#FDE68A" style="background:#FDE68A" aria-label="Âmbar"></button>
-                  <button type="button" class="ugc-roteiro-doc-cor-swatch" data-cor="#FED7AA" style="background:#FED7AA" aria-label="Laranja claro"></button>
-                  <button type="button" class="ugc-roteiro-doc-cor-swatch" data-cor="#FECACA" style="background:#FECACA" aria-label="Vermelho claro"></button>
-                  <button type="button" class="ugc-roteiro-doc-cor-swatch" data-cor="#FBCFE8" style="background:#FBCFE8" aria-label="Rosa"></button>
-                  <button type="button" class="ugc-roteiro-doc-cor-swatch" data-cor="#E9D5FF" style="background:#E9D5FF" aria-label="Roxo claro"></button>
-                  <button type="button" class="ugc-roteiro-doc-cor-swatch" data-cor="#BFDBFE" style="background:#BFDBFE" aria-label="Azul"></button>
-                  <button type="button" class="ugc-roteiro-doc-cor-swatch" data-cor="#A7F3D0" style="background:#A7F3D0" aria-label="Verde"></button>
-                  <button type="button" class="ugc-roteiro-doc-cor-swatch ugc-roteiro-doc-cor-swatch-remover" data-cor="transparent" data-i18n-aria="ugc_doc_remover_grifo" aria-label="Remover grifo">✕</button>
-                  <label class="ugc-roteiro-doc-cor-custom" data-i18n-aria="ugc_doc_outra_cor" aria-label="Escolher outra cor">
-                    <input type="color" value="#FFF59D">
-                  </label>
-                </div>
-              </div>
-            </div>
-            <div id="ugc-roteiro-conteudo" class="ugc-roteiro-doc-area" contenteditable="true" data-placeholder="Escreva seu roteiro aqui... gancho, desenvolvimento, CTA"></div>
-            <div><button type="button" id="ugc-roteiro-modelo-cena" class="cal-btn" data-i18n="ugc_modelo_cena">+ Modelo de cena</button></div>
-            <span class="ugc-roteiro-destaque-nota" data-i18n="ugc_modelo_cena_nota">Tudo é opcional. Tipo: voz em off, ao vivo, mesma fala ou CTA. Antes da primeira cena, "Referência: link do vídeo". No fim, "Notas de gravação:".</span>
-            <span class="ugc-roteiro-destaque-nota" data-i18n="ugc_visivel_para_marca">A marca vê isso no link de aprovação.</span>
-          </div>
-        </div>
-
-        <div class="cal-form-campo">
-          <label data-i18n="ugc_fotos_por_cena_titulo">Fotos de referência por cena</label>
-          <span class="ugc-roteiro-destaque-nota" data-i18n="ugc_fotos_por_cena_nota">Reconhecido direto do texto do roteiro (linhas que começam com "Cena N —"). Anexa uma ou mais fotos de referência pra cada cena.</span>
-          <div id="ugc-roteiro-cenas-fotos-lista"></div>
-          <p id="ugc-roteiro-cenas-fotos-vazio" class="ugc-roteiro-destaque-nota" hidden data-i18n="ugc_fotos_por_cena_vazio">Nenhuma cena reconhecida ainda — escreva no roteiro acima no formato "Cena 1 — Hook", "Fala:" e "Detalhes:".</p>
-        </div>
-
-        <div id="ugc-roteiro-comentarios-secao" hidden>
-          <h4 class="ugc-modal-secao-titulo" data-i18n="ugc_comentarios_titulo">Comentários da marca</h4>
-          <div id="ugc-roteiro-comentarios-lista" class="ugc-roteiro-comentarios-lista"></div>
-        </div>
-
         <div class="cal-form-campo">
           <label data-i18n="ugc_moodboard_titulo">Moodboard geral</label>
           <span class="ugc-roteiro-destaque-nota" data-i18n="ugc_moodboard_arraste_nota">Arraste as fotos pra posicionar como quiser — pode sobrepor, como numa colagem. Todas ficam do mesmo tamanho, não importa quantas você adicionar.</span>
@@ -3352,16 +3314,54 @@
           <button type="button" id="ugc-roteiro-cor-add" class="cal-btn" data-i18n="ugc_adicionar_cor">+ Adicionar cor</button>
         </div>
 
-        <div class="ugc-roteiro-rodape-acoes">
-          <button type="button" id="ugc-copiar-roteiro" class="cal-btn" data-i18n="ugc_copiar_roteiro">Copiar roteiro completo</button>
+          </details>
+        </section>
+
+        <section class="rt-ed-cartao">
+          <h4>Cenas</h4>
+          <p class="rt-ed-desc">Cada cena vira um bloco na ficha. Tudo que você escreve aparece ao lado na hora. A marca vê no link o que estiver nos blocos (ou, sem blocos, o texto do rascunho).</p>
+          <p class="rt-ed-desc" id="rt-ed-blocos-vazio" hidden>Ainda não há blocos. Clique em “Passar para blocos de cena” no rascunho, ou em “+ Nova cena”.</p>
+          <div id="rt-ed-cenas-lista"></div>
+          <div class="rt-ed-acoes"><button type="button" class="cal-btn" id="rt-ed-add-cena">+ Nova cena</button></div>
+          <div id="rt-ed-legado" hidden>
+        <div class="cal-form-campo">
+          <label data-i18n="ugc_fotos_por_cena_titulo">Fotos de referência por cena</label>
+          <span class="ugc-roteiro-destaque-nota" data-i18n="ugc_fotos_por_cena_nota">Reconhecido direto do texto do roteiro (linhas que começam com "Cena N —"). Anexa uma ou mais fotos de referência pra cada cena.</span>
+          <div id="ugc-roteiro-cenas-fotos-lista"></div>
+          <p id="ugc-roteiro-cenas-fotos-vazio" class="ugc-roteiro-destaque-nota" hidden data-i18n="ugc_fotos_por_cena_vazio">Nenhuma cena reconhecida ainda — escreva no roteiro acima no formato "Cena 1 — Hook", "Fala:" e "Detalhes:".</p>
         </div>
 
-        <p id="ugc-roteiro-link-validade-info" class="ugc-roteiro-link-validade-info"></p>
+          </div>
+        </section>
+
+        <section class="rt-ed-cartao">
+          <h4>Enviar</h4>
+          <p class="rt-ed-desc">“Link para aprovação” copia o link pra você mandar no WhatsApp. “Gerar novo link” faz o link antigo parar de funcionar.</p>
+          <div class="rt-ed-acoes">
+            <button type="button" id="ugc-modal-roteiro-compartilhar" class="cal-btn cal-btn-primario" data-i18n="ugc_compartilhar_roteiro">Link para aprovação</button>
+            <button type="button" id="ugc-modal-roteiro-revogar-link" class="cal-btn" data-i18n="ugc_revogar_link">Gerar novo link</button>
+            <button type="button" id="ugc-copiar-roteiro" class="cal-btn" data-i18n="ugc_copiar_roteiro">Copiar roteiro completo</button>
+          </div>
+          <p id="ugc-roteiro-link-validade-info" class="ugc-roteiro-link-validade-info"></p>
+        <div id="ugc-roteiro-comentarios-secao" hidden>
+          <h4 class="ugc-modal-secao-titulo" data-i18n="ugc_comentarios_titulo">Comentários da marca</h4>
+          <div id="ugc-roteiro-comentarios-lista" class="ugc-roteiro-comentarios-lista"></div>
+        </div>
+
+        </section>
+
+        </div>
+        <div class="rt-ed-dir">
+          <div class="rt-f-papel">
+            <div class="rt-f-cab">Ficha para a marca · ao vivo</div>
+            <div class="rt-f-corpo" id="rt-f-corpo"></div>
+            <div class="rt-f-rodape" id="rt-f-rodape"></div>
+          </div>
+        </div>
+        </div>
 
         <div class="cal-form-acoes">
           <button type="button" id="ugc-modal-roteiro-excluir" class="cal-btn pl-btn-excluir" data-i18n="excluir">Excluir</button>
-          <button type="button" id="ugc-modal-roteiro-revogar-link" class="cal-btn" data-i18n="ugc_revogar_link">Gerar novo link</button>
-          <button type="button" id="ugc-modal-roteiro-compartilhar" class="cal-btn" data-i18n="ugc_compartilhar_roteiro">Link para aprovação</button>
           <button type="button" id="ugc-modal-roteiro-salvar" class="cal-btn cal-btn-primario" data-i18n="salvar">Salvar</button>
         </div>
       </div>
@@ -8268,9 +8268,11 @@
         if (excluir) return ugcExcluirFormato(excluir.dataset.formatoExcluir);
         const botao = e.target.closest('[data-formato]');
         if (!botao) return;
-        // clicar de novo no formato escolhido tira a escolha
-        ugcRoteiroFormato = ugcRoteiroFormato === botao.dataset.formato ? '' : botao.dataset.formato;
+        // clicar de novo num formato escolhido tira ele (dá pra escolher vários)
+        const nomeFormato = botao.dataset.formato;
+        ugcRoteiroFormatos = ugcRoteiroFormatos.includes(nomeFormato) ? ugcRoteiroFormatos.filter((x) => x !== nomeFormato) : [...ugcRoteiroFormatos, nomeFormato];
         ugcRenderizarFormatoOpcoes();
+        ugcRenderizarFichaRoteiro();
       });
       document.getElementById('ugc-roteiro-formato-add').addEventListener('click', ugcAdicionarFormato);
       document.getElementById('ugc-roteiro-formato-novo').addEventListener('keydown', (e) => {
@@ -8304,11 +8306,52 @@
         ugcModalCores.push({ hex: '#9cbbd8', rotulo: '' });
         renderizarCoresModal();
       });
-      // Reconstrói os cards de "fotos por cena" sempre que o texto do
-      // roteiro muda — é assim que a lista de cenas fica em dia com o que
-      // a Bruna está escrevendo, sem precisar de um botão "atualizar".
-      document.getElementById('ugc-roteiro-conteudo').addEventListener('input', () => {
-        renderizarCenasFotosModal();
+      // Rascunho: no formato antigo (sem blocos) as fotos por cena seguem o texto escrito aqui.
+      document.getElementById('ugc-roteiro-rascunho').addEventListener('input', () => {
+        if (ugcRoteiroBlocos.length === 0) renderizarCenasFotosModal();
+      });
+      // Marca, produto, conceito e tags aparecem na ficha ao lado na hora.
+      document.getElementById('ugc-modal-roteiro-overlay').addEventListener('input', (e) => {
+        if (['ugc-roteiro-marca', 'ugc-roteiro-produto', 'ugc-roteiro-conceito', 'ugc-roteiro-tags'].includes(e.target.id)) ugcRenderizarFichaRoteiro();
+      });
+      document.getElementById('rt-ed-para-blocos').addEventListener('click', ugcPassarParaBlocos);
+      document.getElementById('rt-ed-desfazer').addEventListener('click', ugcDesfazerBlocos);
+      document.getElementById('rt-ed-add-cena').addEventListener('click', ugcAdicionarBloco);
+      document.getElementById('rt-ed-aba-esq').addEventListener('click', () => ugcMostrarLado('left'));
+      document.getElementById('rt-ed-aba-dir').addEventListener('click', () => ugcMostrarLado('right'));
+      document.getElementById('rt-ed-cenas-lista').addEventListener('input', (e) => {
+        const caixa = e.target.closest('.rt-bloco');
+        const campo = e.target.getAttribute('data-f');
+        if (!caixa || !campo) return;
+        const bloco = ugcRoteiroBlocos.find((b) => b.id === caixa.dataset.id);
+        if (!bloco) return;
+        bloco[campo] = e.target.value;
+        ugcRenderizarFichaRoteiro();
+      });
+      document.getElementById('rt-ed-cenas-lista').addEventListener('click', async (e) => {
+        const botao = e.target.closest('[data-act]');
+        const caixa = e.target.closest('.rt-bloco');
+        if (!botao || !caixa) return;
+        const i = ugcRoteiroBlocos.findIndex((b) => b.id === caixa.dataset.id);
+        if (i < 0) return;
+        const acao = botao.dataset.act;
+        if (acao === 'foto') return caixa.querySelector('.rt-bloco-foto-input').click();
+        if (acao === 'del' && !(await confirmarAcao('Apagar esta cena? O texto e as fotos dela saem do roteiro quando você salvar.'))) return;
+        if (acao === 'del') ugcRoteiroBlocos.splice(i, 1);
+        if (acao === 'up' && i > 0) [ugcRoteiroBlocos[i - 1], ugcRoteiroBlocos[i]] = [ugcRoteiroBlocos[i], ugcRoteiroBlocos[i - 1]];
+        if (acao === 'down' && i < ugcRoteiroBlocos.length - 1) [ugcRoteiroBlocos[i + 1], ugcRoteiroBlocos[i]] = [ugcRoteiroBlocos[i], ugcRoteiroBlocos[i + 1]];
+        ugcRenderizarBlocosRoteiro();
+      });
+      document.getElementById('rt-ed-cenas-lista').addEventListener('change', async (e) => {
+        if (!e.target.classList.contains('rt-bloco-foto-input')) return;
+        const caixa = e.target.closest('.rt-bloco');
+        const bloco = ugcRoteiroBlocos.find((b) => b.id === caixa.dataset.id);
+        const arquivos = [...e.target.files];
+        e.target.value = '';
+        if (!bloco) return;
+        for (const arquivo of arquivos) await ugcAnexarFotoBloco(bloco, arquivo);
+        ugcRenderizarFotosBloco(bloco);
+        ugcRenderizarFichaRoteiro();
       });
       document.getElementById('ugc-modal-roteiro-overlay').addEventListener('click', (e) => {
         if (e.target.id === 'ugc-modal-roteiro-overlay') fecharModalRoteiro();
@@ -17062,7 +17105,7 @@
           // sem perder o que já foi anexado.
           Auth.sb
             .from('ugc_roteiro_cenas')
-            .select('roteiro_id, ordem, fala, descricao_cena, funcao_cena, referencias_imagens')
+            .select('*')
             .then(({ data, error }) => {
               if (error) throw error;
               return data;
@@ -18616,7 +18659,6 @@
     // ---- Formato de vídeo do roteiro (lista que a Bruna monta e fica salva) ----
     // A lista fica na tabela ugc_formatos_video e a escolha na coluna
     // ugc_roteiros.formato_video (roteiro-formato-video.sql).
-    let ugcRoteiroFormato = '';
     let ugcFormatoColunaOk = null;
     let ugcFormatosLista = null; // null = ainda carregando; [] = tabela ausente ou vazia
     let ugcFormatosTabelaOk = null;
@@ -18646,11 +18688,13 @@
       const caixa = document.getElementById('ugc-roteiro-formato-opcoes');
       const lista = (ugcFormatosLista || []).map((f) => ({ id: f.id, nome: f.nome }));
       // formato já escolhido num roteiro mas que saiu da lista continua aparecendo
-      if (ugcRoteiroFormato && !lista.some((f) => f.nome === ugcRoteiroFormato)) lista.push({ id: null, nome: ugcRoteiroFormato });
+      ugcRoteiroFormatos.forEach((nome) => {
+        if (!lista.some((f) => f.nome === nome)) lista.push({ id: null, nome });
+      });
       caixa.innerHTML = lista.length
         ? lista
             .map(
-              (f) => `<span class="ugc-formato-chip"><button type="button" class="ugc-nicho-btn${f.nome === ugcRoteiroFormato ? ' ativo' : ''}" data-formato="${escapeHtml(f.nome)}">${escapeHtml(f.nome)}</button>${
+              (f) => `<span class="ugc-formato-chip"><button type="button" class="ugc-nicho-btn${ugcRoteiroFormatos.includes(f.nome) ? ' ativo' : ''}" data-formato="${escapeHtml(f.nome)}">${escapeHtml(f.nome)}</button>${
                 f.id ? `<button type="button" class="ugc-formato-x" data-formato-excluir="${escapeHtml(f.id)}" aria-label="Tirar da lista" title="Tirar da lista">×</button>` : ''
               }</span>`
             )
@@ -18677,9 +18721,11 @@
         }
         ugcFormatosLista = [...(ugcFormatosLista || []), data[0]];
       }
-      ugcRoteiroFormato = existente ? existente.nome : nome;
+      const nomeFinal = existente ? existente.nome : nome;
+      if (!ugcRoteiroFormatos.includes(nomeFinal)) ugcRoteiroFormatos.push(nomeFinal);
       campo.value = '';
       ugcRenderizarFormatoOpcoes();
+      ugcRenderizarFichaRoteiro();
     }
 
     async function ugcExcluirFormato(id) {
@@ -18705,6 +18751,7 @@
       atualizarDatalistCategoriasRoteiro();
       ugcCarregarNichosRoteiro();
       ugcCarregarFormatos();
+      ugcCarregarEditorBlocos();
       const lista = document.getElementById('ugc-roteiros-grade');
       const termo = filtroRoteirosTexto.trim().toLowerCase();
       const filtrados = ugcRoteirosCache.filter((r) => {
@@ -19182,13 +19229,12 @@
       const produto = document.getElementById('ugc-roteiro-produto').value.trim();
       const categoria = document.getElementById('ugc-roteiro-categoria').value.trim();
       const duracao = document.getElementById('ugc-roteiro-duracao').value.trim();
-      const areaConteudo = document.getElementById('ugc-roteiro-conteudo');
+      const textoBlocos = ugcRoteiroBlocos.length ? ugcBlocosParaTexto(ugcRoteiroBlocos) : '';
       const auxTexto = document.createElement('div');
       // Troca o fechamento das tags de bloco por quebra de linha ANTES de
       // ler o textContent, senão parágrafos e itens de lista saem tudo
       // grudado numa linha só.
-      auxTexto.innerHTML = areaConteudo.innerHTML.replace(/<\/(p|li|div)>/gi, '\n').replace(/<br\s*\/?>/gi, '\n');
-      const conteudo = auxTexto.textContent.replace(/\n{3,}/g, '\n\n').trim();
+      const conteudo = textoBlocos || document.getElementById('ugc-roteiro-rascunho').value.replace(/\n{3,}/g, '\n\n').trim();
 
       const linhas = [`ROTEIRO — ${marca || tr('ugc_sem_marca')}`];
       const identificacao = [produto, categoria].filter(Boolean).join(' · ');
@@ -19359,15 +19405,6 @@
       return extrairRoteiroDoConteudoRoteiro(html).cenas;
     }
 
-    // Acrescenta no fim do texto as linhas de uma cena nova, pra ela só preencher.
-    function ugcInserirModeloCena() {
-      const area = document.getElementById('ugc-roteiro-conteudo');
-      const n = extrairCenasDoConteudoRoteiro(area.innerHTML).length + 1;
-      const linhas = ['Cena ' + n + ' — Função', 'Tempo: ', 'Tipo: ', 'Fala: ', 'Detalhes: ', 'Enquadramento: ', 'Referência: '];
-      area.insertAdjacentHTML('beforeend', (area.textContent.trim() ? '<div><br></div>' : '') + linhas.map((l) => '<div>' + l + '</div>').join(''));
-      area.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-
     // Lê as cenas já salvas no banco (ugc_roteiro_cenas) pro roteiro aberto,
     // só pra recuperar as fotos já anexadas antes — alinhadas por posição
     // (ordem), não por conteúdo, então reescrever o texto sem mudar a ORDEM
@@ -19383,7 +19420,7 @@
     }
 
     function renderizarCenasFotosModal() {
-      const cenas = extrairCenasDoConteudoRoteiro(document.getElementById('ugc-roteiro-conteudo').innerHTML);
+      const cenas = ugcCenasDoRascunhoRoteiro();
       // Ajusta o array de fotos pro mesmo tamanho das cenas reconhecidas
       // agora, preservando o que já tinha em cada posição.
       while (ugcModalCenasFotos.length < cenas.length) ugcModalCenasFotos.push([]);
@@ -19487,7 +19524,390 @@
       });
     }
 
-    function abrirModalRoteiro(roteiro) {
+    // ==========================================================================
+    // Editor do roteiro em duas visões: rascunho, blocos de cena e a ficha da
+    // marca ao vivo. Os roteiros antigos (sem blocos) continuam funcionando:
+    // eles só viram blocos quando você clica em "Passar para blocos" e salva.
+    // ==========================================================================
+    let ugcEditorBlocosOk = null; // null = verificando, true = roteiro-editor-blocos.sql já rodado, false = falta rodar
+    let ugcEditorBlocosPromessa = null;
+    let ugcRoteiroBlocos = [];
+    let ugcRoteiroBlocosAnterior = null;
+    let ugcRoteiroRascunhoInicial = '';
+    let ugcRoteiroConteudoOriginal = '';
+    let ugcRoteiroModoBlocosInicial = false;
+    let ugcRoteiroFormatos = [];
+
+    function ugcCarregarEditorBlocos() {
+      if (!ugcEditorBlocosPromessa) {
+        ugcEditorBlocosPromessa = (async () => {
+          try {
+            const a = await Auth.sb.from('ugc_roteiros').select('rascunho, tags_conceito, formatos, modelo_blocos').limit(1);
+            const b = await Auth.sb.from('ugc_roteiro_cenas').select('enquadramento, broll, texto_tela').limit(1);
+            ugcEditorBlocosOk = !a.error && !b.error;
+          } catch (err) {
+            console.error('Erro ao verificar as colunas do editor de roteiro:', err);
+            ugcEditorBlocosOk = false;
+          }
+          ugcAtualizarEditorBlocosUI();
+        })();
+      }
+      return ugcEditorBlocosPromessa;
+    }
+
+    function ugcAtualizarEditorBlocosUI() {
+      const aviso = document.getElementById('rt-ed-aviso-sql');
+      if (aviso) aviso.hidden = ugcEditorBlocosOk !== false;
+      ['rt-ed-para-blocos', 'rt-ed-add-cena'].forEach((id) => {
+        const botao = document.getElementById(id);
+        if (!botao) return;
+        botao.disabled = ugcEditorBlocosOk !== true;
+        botao.title = ugcEditorBlocosOk === false ? 'Falta rodar o arquivo roteiro-editor-blocos.sql no Supabase.' : '';
+      });
+    }
+
+    // ---- texto <-> HTML (o link e o roteiro antigo guardam o texto em HTML) ----
+    function ugcHtmlParaTextoRoteiro(html) {
+      let saida = '';
+      const quebra = () => {
+        if (saida && saida.charAt(saida.length - 1) !== '\n') saida += '\n';
+      };
+      const andar = (no) => {
+        if (no.nodeType === 3) {
+          saida += no.nodeValue;
+          return;
+        }
+        if (no.nodeName === 'BR') {
+          saida += '\n';
+          return;
+        }
+        const bloco = /^(P|DIV|LI|UL|OL|H[1-6]|BLOCKQUOTE)$/.test(no.nodeName);
+        if (bloco) quebra();
+        Array.prototype.forEach.call(no.childNodes, andar);
+        if (bloco) quebra();
+      };
+      const aux = document.createElement('template');
+      aux.innerHTML = html || '';
+      Array.prototype.forEach.call(aux.content.childNodes, andar);
+      return saida.replace(/ /g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+    }
+
+    function ugcTextoParaHtmlRoteiro(texto) {
+      return String(texto || '')
+        .split('\n')
+        .map((linha) => `<p>${linha.trim() ? escapeHtml(linha) : '<br>'}</p>`)
+        .join('');
+    }
+
+    function ugcConteudoTemFormatacao(html) {
+      return /<(b|strong|i|em|u|span|font|li|ul|ol|h[1-6])[\s>]/i.test(html || '');
+    }
+
+    // ---- blocos de cena ----
+    function ugcNovoBloco(dados) {
+      return Object.assign(
+        { id: crypto.randomUUID(), titulo: '', tempo: '', fala: '', acao: '', enquadramento: '', broll: '', texto: '', fotos: [] },
+        dados || {}
+      );
+    }
+
+    function ugcCopiarBlocos(blocos) {
+      return blocos.map((b) => ({ ...b, fotos: (b.fotos || []).map((f) => ({ ...f })) }));
+    }
+
+    function ugcBlocosSalvos(roteiroId) {
+      if (!roteiroId) return [];
+      return ugcRoteiroCenasCache
+        .filter((c) => c.roteiro_id === roteiroId)
+        .sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0))
+        .map((c) =>
+          ugcNovoBloco({
+            id: c.id,
+            titulo: c.funcao_cena || '',
+            tempo: c.faixa_tempo || '',
+            fala: c.fala || '',
+            acao: c.descricao_cena || '',
+            enquadramento: c.enquadramento || '',
+            broll: c.broll || '',
+            texto: c.texto_tela || '',
+            fotos: Array.isArray(c.referencias_imagens) ? c.referencias_imagens.map((f) => ({ ...f })) : [],
+          })
+        );
+    }
+
+    // Lê o rascunho: cada "Cena N" começa um bloco e as linhas "Fala:", "Ação:", etc. caem nos campos certos.
+    // Linha solta continua o último campo usado. "Tipo:" e "Referência:" ficam anotados na ação, pra não perder nada.
+    function ugcParseRascunhoRoteiro(texto) {
+      const cabecalho = /^\s*cena\s*(\d+)\s*[-–—:.]*\s*(.*)$/i;
+      const campo = /^\s*(fala|narra[cç][aã]o|a[cç][aã]o|detalhes|take|cena|enquadramento|b-?roll|texto na tela|texto|tempo|dura[cç][aã]o)\s*:\s*(.*)$/i;
+      const anotacao = /^\s*(tipo|refer[eê]ncia|ref)\s*:\s*(.*)$/i;
+      const notas = /^\s*notas(\s+de\s+grava[cç][aã]o)?\s*:/i;
+      const mapa = {
+        fala: 'fala',
+        narracao: 'fala',
+        acao: 'acao',
+        detalhes: 'acao',
+        take: 'acao',
+        cena: 'acao',
+        enquadramento: 'enquadramento',
+        broll: 'broll',
+        'texto na tela': 'texto',
+        texto: 'texto',
+        tempo: 'tempo',
+        duracao: 'tempo',
+      };
+      const semAcento = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace('b-roll', 'broll');
+      const blocos = [];
+      let atual = null;
+      let ultimo = 'fala';
+      const juntar = (c, f, v, sep) => {
+        c[f] = c[f] ? c[f] + sep + v : v;
+      };
+      texto.split(/\r?\n/).forEach((linha) => {
+        const h = linha.match(cabecalho);
+        if (h) {
+          atual = ugcNovoBloco({ titulo: (h[2] || '').trim() || 'Cena ' + h[1] });
+          blocos.push(atual);
+          ultimo = 'fala';
+          return;
+        }
+        if (!atual || !linha.trim()) return;
+        if (notas.test(linha)) {
+          atual = null;
+          return;
+        }
+        const k = linha.match(campo);
+        if (k) {
+          ultimo = mapa[semAcento(k[1])];
+          juntar(atual, ultimo, k[2].trim(), ' ');
+          return;
+        }
+        if (anotacao.test(linha)) {
+          ultimo = 'acao';
+          juntar(atual, 'acao', linha.trim(), '\n');
+          return;
+        }
+        juntar(atual, ultimo, linha.trim(), ' ');
+      });
+      return blocos;
+    }
+
+    // Os blocos viram o texto no formato que o link atual já entende (Cena N, Tempo, Fala, Detalhes, Enquadramento).
+    function ugcBlocosParaTexto(blocos) {
+      return blocos
+        .map((b, i) => {
+          const linhas = [`Cena ${i + 1} — ${b.titulo.trim() || 'Cena ' + (i + 1)}`];
+          if (b.tempo.trim()) linhas.push(`Tempo: ${b.tempo.trim()}`);
+          if (b.fala.trim()) linhas.push(`Fala: ${b.fala.trim()}`);
+          const detalhes = [b.acao.trim(), b.broll.trim() && `B-roll: ${b.broll.trim()}`, b.texto.trim() && `Texto na tela: ${b.texto.trim()}`].filter(Boolean);
+          if (detalhes.length) linhas.push(`Detalhes: ${detalhes.join('\n')}`);
+          if (b.enquadramento.trim()) linhas.push(`Enquadramento: ${b.enquadramento.trim()}`);
+          return linhas.join('\n');
+        })
+        .join('\n\n');
+    }
+
+    function ugcRenderizarBlocosRoteiro() {
+      const cont = document.getElementById('rt-ed-cenas-lista');
+      const n = ugcRoteiroBlocos.length;
+      cont.innerHTML = ugcRoteiroBlocos
+        .map((b, i) => {
+          const id = escapeHtml(b.id);
+          return `<div class="rt-bloco" data-id="${id}">
+            <div class="rt-bloco-topo">
+              <span class="rt-bloco-num">${i + 1}</span>
+              <input type="text" data-f="titulo" placeholder="Ex: Gancho" aria-label="Título da cena ${i + 1}" value="${escapeHtml(b.titulo)}">
+              <input type="text" class="rt-bloco-tempo" data-f="tempo" placeholder="Ex: 0 a 4s" aria-label="Tempo da cena ${i + 1}" value="${escapeHtml(b.tempo)}">
+              <button type="button" class="rt-bloco-icone" data-act="up" aria-label="Subir cena"${i === 0 ? ' disabled' : ''}>↑</button>
+              <button type="button" class="rt-bloco-icone" data-act="down" aria-label="Descer cena"${i === n - 1 ? ' disabled' : ''}>↓</button>
+              <button type="button" class="rt-bloco-icone" data-act="del" aria-label="Apagar cena">×</button>
+            </div>
+            <div class="cal-form-campo"><label for="rt-b-${id}-fala">Fala <span class="rt-lhint">O que eu falo nessa cena.</span></label><textarea id="rt-b-${id}-fala" class="ugc-roteiro-textarea-simples" rows="2" data-f="fala" placeholder="Ex: Vem passar o dia comigo.">${escapeHtml(b.fala)}</textarea></div>
+            <div class="rt-ed-grade2">
+              <div class="cal-form-campo"><label for="rt-b-${id}-acao">Ação da criadora</label><textarea id="rt-b-${id}-acao" class="ugc-roteiro-textarea-simples" rows="2" data-f="acao" placeholder="Ex: eu ajeitando a mesa">${escapeHtml(b.acao)}</textarea></div>
+              <div class="cal-form-campo"><label for="rt-b-${id}-enq">Enquadramento</label><textarea id="rt-b-${id}-enq" class="ugc-roteiro-textarea-simples" rows="2" data-f="enquadramento" placeholder="Ex: plano médio, vertical">${escapeHtml(b.enquadramento)}</textarea></div>
+              <div class="cal-form-campo"><label for="rt-b-${id}-broll">B-roll (opcional)</label><textarea id="rt-b-${id}-broll" class="ugc-roteiro-textarea-simples" rows="2" data-f="broll" placeholder="Ex: mesa com notebook">${escapeHtml(b.broll)}</textarea></div>
+              <div class="cal-form-campo"><label for="rt-b-${id}-texto">Texto na tela (opcional)</label><textarea id="rt-b-${id}-texto" class="ugc-roteiro-textarea-simples" rows="2" data-f="texto" placeholder="Ex: um dia de trabalho">${escapeHtml(b.texto)}</textarea></div>
+            </div>
+            <div class="rt-bloco-fotos">
+              <label>Fotos de referência desta cena</label>
+              <div class="ugc-moodboard-canvas" id="rt-b-canvas-${id}"></div>
+              <div class="ugc-moodboard-controles" id="rt-b-fotos-${id}"></div>
+              <div class="ugc-moodboard-acoes">
+                <button type="button" class="cal-btn" data-act="foto">+ Anexar foto</button>
+                <input type="file" accept="image/*" multiple class="rt-bloco-foto-input" hidden>
+              </div>
+            </div>
+          </div>`;
+        })
+        .join('');
+      ugcRoteiroBlocos.forEach(ugcRenderizarFotosBloco);
+      ugcAtualizarLegadoRoteiro();
+      ugcRenderizarFichaRoteiro();
+    }
+
+    function ugcRenderizarFotosBloco(b) {
+      const canvas = document.getElementById('rt-b-canvas-' + b.id);
+      const lista = document.getElementById('rt-b-fotos-' + b.id);
+      if (!canvas || !lista) return;
+      const refazer = () => {
+        ugcRenderizarFotosBloco(b);
+        ugcRenderizarFichaRoteiro();
+      };
+      renderizarQuadroArrastavel(canvas, b.fotos, refazer, 24);
+      renderizarControlesReferencias(lista, b.fotos, refazer);
+    }
+
+    async function ugcAnexarFotoBloco(b, arquivo) {
+      try {
+        const caminho = `cena/${Date.now()}-${arquivo.name}`;
+        const { error } = await Auth.sb.storage.from('ugc-roteiro-referencias').upload(caminho, arquivo);
+        if (error) throw error;
+        const { data } = Auth.sb.storage.from('ugc-roteiro-referencias').getPublicUrl(caminho);
+        b.fotos.push({ url: data.publicUrl, rotulo: '', ...posicaoInicialReferencia(b.fotos.length) });
+      } catch (err) {
+        console.error('Erro ao anexar foto de cena:', err);
+        alert(tr('ugc_erro_anexar_arquivo'));
+      }
+    }
+
+    // A parte "formato antigo" (fotos por cena lidas do texto) só aparece enquanto não há blocos.
+    function ugcAtualizarLegadoRoteiro() {
+      const legado = document.getElementById('rt-ed-legado');
+      if (legado) legado.hidden = ugcRoteiroBlocos.length > 0;
+      const vazio = document.getElementById('rt-ed-blocos-vazio');
+      if (vazio) vazio.hidden = ugcRoteiroBlocos.length > 0;
+      if (ugcRoteiroBlocos.length === 0) renderizarCenasFotosModal();
+    }
+
+    function ugcCenasDoRascunhoRoteiro() {
+      return extrairCenasDoConteudoRoteiro(escapeHtml(document.getElementById('ugc-roteiro-rascunho').value));
+    }
+
+    async function ugcPassarParaBlocos() {
+      const msg = document.getElementById('rt-ed-blocos-msg');
+      const achados = ugcParseRascunhoRoteiro(document.getElementById('ugc-roteiro-rascunho').value);
+      if (!achados.length) {
+        msg.textContent = 'Não achei nenhuma linha começando com “Cena 1”. Comece cada cena assim.';
+        return;
+      }
+      if (ugcRoteiroBlocos.length) {
+        const ok = await confirmarAcao('Isso troca os blocos de cena atuais pelos que estão no rascunho. As fotos acompanham a cena pela posição. Dá pra desfazer enquanto esta janela estiver aberta.', {
+          textoConfirmar: 'Passar para blocos',
+          perigo: false,
+        });
+        if (!ok) return;
+      }
+      ugcRoteiroBlocosAnterior = { blocos: ugcCopiarBlocos(ugcRoteiroBlocos), fotosLegado: ugcModalCenasFotos.map((l) => l.map((f) => ({ ...f }))) };
+      const fotosAntes = ugcRoteiroBlocos.length ? ugcRoteiroBlocos.map((b) => b.fotos) : ugcModalCenasFotos;
+      achados.forEach((b, i) => {
+        b.fotos = (fotosAntes[i] || []).map((f) => ({ ...f }));
+      });
+      ugcRoteiroBlocos = achados;
+      ugcModalCenasFotos = [];
+      document.getElementById('rt-ed-desfazer').hidden = false;
+      msg.textContent = `${achados.length} ${achados.length === 1 ? 'cena criada' : 'cenas criadas'}. Só vale depois que você clicar em Salvar.`;
+      ugcRenderizarBlocosRoteiro();
+    }
+
+    function ugcDesfazerBlocos() {
+      if (!ugcRoteiroBlocosAnterior) return;
+      ugcRoteiroBlocos = ugcRoteiroBlocosAnterior.blocos;
+      ugcModalCenasFotos = ugcRoteiroBlocosAnterior.fotosLegado;
+      ugcRoteiroBlocosAnterior = null;
+      document.getElementById('rt-ed-desfazer').hidden = true;
+      document.getElementById('rt-ed-blocos-msg').textContent = 'Blocos anteriores restaurados.';
+      ugcRenderizarBlocosRoteiro();
+    }
+
+    function ugcAdicionarBloco() {
+      ugcRoteiroBlocos.push(ugcNovoBloco({ titulo: 'Nova cena' }));
+      ugcRenderizarBlocosRoteiro();
+    }
+
+    function ugcMostrarLado(lado) {
+      document.getElementById('rt-ed').setAttribute('data-view', lado);
+      document.getElementById('rt-ed-aba-esq').setAttribute('aria-pressed', lado === 'left' ? 'true' : 'false');
+      document.getElementById('rt-ed-aba-dir').setAttribute('aria-pressed', lado === 'right' ? 'true' : 'false');
+    }
+
+    function ugcInserirModeloCena() {
+      const area = document.getElementById('ugc-roteiro-rascunho');
+      const n = ugcParseRascunhoRoteiro(area.value).length + 1;
+      const modelo = [`Cena ${n} — Função`, 'Tempo: ', 'Fala: ', 'Ação: ', 'Enquadramento: ', 'B-roll: ', 'Texto na tela: '].join('\n');
+      area.value = area.value.trim() ? `${area.value.replace(/\s+$/, '')}\n\n${modelo}` : modelo;
+      area.dispatchEvent(new Event('input', { bubbles: true }));
+      area.focus();
+    }
+
+    // ---- ficha da marca ao vivo (direita) ----
+    function ugcRenderizarFichaRoteiro() {
+      const corpo = document.getElementById('rt-f-corpo');
+      if (!corpo) return;
+      let faltam = 0;
+      const vazio = (rotulo) => {
+        faltam++;
+        return `<mark class="rt-f-vazio">[${escapeHtml(rotulo)}]</mark>`;
+      };
+      const valor = (t, rotulo) => (t && String(t).trim() ? escapeHtml(String(t).trim()) : vazio(rotulo));
+      const opcional = (t) => (t && String(t).trim() ? escapeHtml(String(t).trim()) : '<span class="rt-f-opc">—</span>');
+      const pegar = (id) => document.getElementById(id).value;
+
+      const marca = pegar('ugc-roteiro-marca');
+      const tags = pegar('ugc-roteiro-tags')
+        .split(',')
+        .map((t) => t.trim())
+        .filter(Boolean);
+      let h =
+        '<div class="rt-f-listras"></div>' +
+        '<span class="rt-f-mini">Ficha de gravação</span>' +
+        `<div class="rt-f-assunto">Vídeo para ${valor(marca, 'nome da marca')}</div><hr class="rt-f-regra">` +
+        `<div class="rt-f-meta"><p><span class="rt-f-mini">Marca</span>${valor(marca, 'nome da marca')}</p><p><span class="rt-f-mini">Produto</span>${valor(pegar('ugc-roteiro-produto'), 'produto')}</p></div>` +
+        `<div class="rt-f-fichips">${ugcRoteiroFormatos.length ? ugcRoteiroFormatos.map((f) => `<span>${escapeHtml(f)}</span>`).join('') : vazio('formato')}</div>`;
+
+      let secao = 0;
+      const num = () => String(++secao).padStart(2, '0');
+      h += `<div class="rt-f-sec"><h5><i>${num()}</i> Conceito</h5><div>${valor(pegar('ugc-roteiro-conceito'), 'conceito do vídeo')}</div>${
+        tags.length ? `<div class="rt-f-tags">${tags.map((t) => `<span>${escapeHtml(t)}</span>`).join('')}</div>` : ''
+      }</div>`;
+
+      h += `<div class="rt-f-sec"><h5><i>${num()}</i> Roteiro cena a cena</h5>`;
+      if (!ugcRoteiroBlocos.length) {
+        h += `<div>${vazio('cenas do roteiro')}</div>`;
+      } else {
+        h += `<div class="rt-f-tempos">${ugcRoteiroBlocos.map((b, i) => `<span><b>${i + 1} · ${escapeHtml(b.titulo || 'Cena')}</b>${escapeHtml(b.tempo || 'sem tempo')}</span>`).join('')}</div>`;
+        h += ugcRoteiroBlocos
+          .map(
+            (b, i) =>
+              `<div class="rt-f-cena"><div class="rt-f-cena-topo"><span class="rt-f-cena-n">${String(i + 1).padStart(2, '0')}</span><span class="rt-f-cena-t">${escapeHtml(b.titulo || 'Cena ' + (i + 1))}</span><span class="rt-f-pilula">${valor(b.tempo, 'tempo')}</span></div>` +
+              `<div class="rt-f-fala">${valor(b.fala, 'o que eu falo')}</div>` +
+              `<div class="rt-f-grade"><div><small>Ação da criadora</small><p>${valor(b.acao, 'o que eu faço')}</p></div>` +
+              `<div><small>Enquadramento</small><p>${valor(b.enquadramento, 'enquadramento')}</p></div>` +
+              `<div><small>B-roll</small><p>${opcional(b.broll)}</p></div>` +
+              `<div><small>Texto na tela</small><p>${opcional(b.texto)}</p></div></div>` +
+              (b.fotos && b.fotos.length ? `<div class="rt-f-fotos">${b.fotos.map((f) => `<img src="${escapeHtml(f.url)}" alt="">`).join('')}</div>` : '') +
+              '</div>'
+          )
+          .join('');
+      }
+      h += '</div>';
+      h += '<div class="rt-f-assinatura"><strong>Bruna Medeiros</strong>UGC creator · Portfólio: brunamedeiros.com</div>';
+      corpo.innerHTML = h;
+
+      const total = ugcRoteiroBlocos.length;
+      document.getElementById('rt-f-rodape').textContent = `${total} ${total === 1 ? 'cena' : 'cenas'} · ${faltam} ${faltam === 1 ? 'campo por preencher' : 'campos por preencher'}`;
+    }
+
+    // Formatos escolhidos: agora podem ser vários. Roteiro antigo tinha um só (formato_video).
+    function ugcFormatosDoRoteiro(roteiro) {
+      if (!roteiro) return [];
+      if (Array.isArray(roteiro.formatos) && roteiro.formatos.length) return [...roteiro.formatos];
+      if (!roteiro.formato_video) return [];
+      return ugcEditorBlocosOk ? [roteiro.formato_video] : roteiro.formato_video.split(' · ').filter(Boolean);
+    }
+
+    async function abrirModalRoteiro(roteiro) {
+      await ugcCarregarEditorBlocos();
       ugcRoteiroAbertoId = roteiro ? roteiro.id : null;
       document.getElementById('ugc-roteiro-status').value = roteiro ? roteiro.status || 'Rascunho' : 'Rascunho';
 
@@ -19526,16 +19946,26 @@
       // roteiro novo já nasce no nicho que estiver filtrado na lista
       ugcRoteiroNicho = roteiro ? roteiro.nicho || '' : filtroRoteirosNicho && filtroRoteirosNicho !== '__sem__' ? filtroRoteirosNicho : '';
       ugcRenderizarNichoOpcoes();
-      ugcRoteiroFormato = roteiro ? roteiro.formato_video || '' : '';
+      ugcRoteiroFormatos = ugcFormatosDoRoteiro(roteiro);
       document.getElementById('ugc-roteiro-formato-novo').value = '';
       ugcRenderizarFormatoOpcoes();
-      const areaConteudo = document.getElementById('ugc-roteiro-conteudo');
-      areaConteudo.innerHTML = roteiro ? roteiro.conteudo || '' : '';
-      areaConteudo.setAttribute('data-placeholder', tr('ugc_roteiro_conteudo_placeholder'));
-      prepararEstiloPadraoRoteiro(areaConteudo);
+      document.getElementById('ugc-roteiro-tags').value = roteiro ? roteiro.tags_conceito || '' : '';
 
-      ugcModalCenasFotos = fotosDasCenasSalvas(roteiro ? roteiro.id : null);
-      renderizarCenasFotosModal();
+      // Rascunho e blocos. Roteiro antigo (sem blocos) mostra o texto antigo no rascunho, sem a formatação;
+      // se o rascunho não for mexido, o texto original continua intacto no banco.
+      ugcRoteiroConteudoOriginal = roteiro ? roteiro.conteudo || '' : '';
+      const modoBlocos = !!(roteiro && roteiro.modelo_blocos && ugcEditorBlocosOk);
+      ugcRoteiroModoBlocosInicial = modoBlocos;
+      const rascunho = roteiro && typeof roteiro.rascunho === 'string' ? roteiro.rascunho : ugcHtmlParaTextoRoteiro(ugcRoteiroConteudoOriginal);
+      ugcRoteiroRascunhoInicial = rascunho;
+      document.getElementById('ugc-roteiro-rascunho').value = rascunho;
+      document.getElementById('rt-ed-aviso-formatacao').hidden = modoBlocos || !ugcConteudoTemFormatacao(ugcRoteiroConteudoOriginal);
+      document.getElementById('rt-ed-blocos-msg').textContent = '';
+      document.getElementById('rt-ed-desfazer').hidden = true;
+      ugcRoteiroBlocosAnterior = null;
+      ugcRoteiroBlocos = modoBlocos ? ugcBlocosSalvos(roteiro.id) : [];
+      ugcModalCenasFotos = modoBlocos ? [] : fotosDasCenasSalvas(roteiro ? roteiro.id : null);
+      ugcMostrarLado('left');
 
       ugcModalCores = roteiro && roteiro.cores ? roteiro.cores.map((c) => ({ ...c })) : [];
       renderizarCoresModal();
@@ -19559,6 +19989,8 @@
       document.getElementById('ugc-modal-roteiro-compartilhar').hidden = !roteiro;
       document.getElementById('ugc-modal-roteiro-revogar-link').hidden = !roteiro;
       document.getElementById('ugc-modal-roteiro-overlay').hidden = false;
+      ugcAtualizarEditorBlocosUI();
+      ugcRenderizarBlocosRoteiro();
       ugcRoteiroSnapshotInicial = capturarEstadoRoteiro();
     }
 
@@ -19578,8 +20010,10 @@
         direcao_figurino: document.getElementById('ugc-roteiro-direcao-figurino').value,
         direcao_edicao: document.getElementById('ugc-roteiro-direcao-edicao').value,
         nicho: ugcRoteiroNicho,
-        formato_video: ugcRoteiroFormato,
-        conteudo: document.getElementById('ugc-roteiro-conteudo').innerHTML,
+        formatos: ugcRoteiroFormatos,
+        tags: document.getElementById('ugc-roteiro-tags').value,
+        rascunho: document.getElementById('ugc-roteiro-rascunho').value,
+        blocos: ugcRoteiroBlocos,
         corAtiva: document.getElementById('ugc-roteiro-marca-cor-ativa').checked,
         cor: document.getElementById('ugc-roteiro-marca-cor').value,
         moodboard: ugcModalMoodboard,
@@ -19648,6 +20082,13 @@
     }
 
     async function salvarModalRoteiro() {
+      // Com blocos, o texto que o link atual lê é montado a partir deles. Sem blocos, vale o rascunho, mas só se ele foi mexido
+      // (senão o texto original, com a formatação antiga, fica como está).
+      const rascunho = document.getElementById('ugc-roteiro-rascunho').value;
+      const usaBlocos = !!ugcEditorBlocosOk && ugcRoteiroBlocos.length > 0;
+      let conteudo;
+      if (usaBlocos) conteudo = ugcTextoParaHtmlRoteiro(ugcBlocosParaTexto(ugcRoteiroBlocos));
+      else if (rascunho !== ugcRoteiroRascunhoInicial || ugcRoteiroModoBlocosInicial) conteudo = rascunho.trim() ? ugcTextoParaHtmlRoteiro(rascunho) : null;
       const linha = {
         marca: document.getElementById('ugc-roteiro-marca').value.trim() || null,
         status: document.getElementById('ugc-roteiro-status').value,
@@ -19661,8 +20102,11 @@
         direcao_figurino: document.getElementById('ugc-roteiro-direcao-figurino').value.trim() || null,
         direcao_edicao: document.getElementById('ugc-roteiro-direcao-edicao').value.trim() || null,
         ...(ugcRoteiroNichoOk ? { nicho: ugcRoteiroNicho || null } : {}),
-        ...(ugcFormatoColunaOk ? { formato_video: ugcRoteiroFormato || null } : {}),
-        conteudo: conteudoRoteiroVazio(document.getElementById('ugc-roteiro-conteudo')) ? null : document.getElementById('ugc-roteiro-conteudo').innerHTML,
+        ...(ugcFormatoColunaOk ? { formato_video: ugcRoteiroFormatos.join(' · ') || null } : {}),
+        ...(ugcEditorBlocosOk
+          ? { rascunho: rascunho.trim() ? rascunho : null, tags_conceito: document.getElementById('ugc-roteiro-tags').value.trim() || null, formatos: ugcRoteiroFormatos, modelo_blocos: usaBlocos }
+          : {}),
+        ...(conteudo !== undefined ? { conteudo } : {}),
         marca_cor: document.getElementById('ugc-roteiro-marca-cor-ativa').checked
           ? document.getElementById('ugc-roteiro-marca-cor').value
           : null,
@@ -19683,20 +20127,41 @@
           roteiroId = data[0].id;
         }
 
-        // Sincroniza ugc_roteiro_cenas com o que foi reconhecido no texto do
-        // roteiro (ver extrairCenasDeTextoRoteiro) — apaga e reinsere tudo,
-        // sempre (mesmo lista vazia), senão cenas de uma versão anterior do
-        // texto ficam presas no banco e o link público mostra algo
-        // desatualizado em vez de cair pro documento corrido.
-        const cenasParaSalvar = extrairCenasDoConteudoRoteiro(linha.conteudo || '').map((c, i) => ({
-          ordem: i,
-          fala: c.fala || null,
-          descricao_cena: c.descricao_cena || null,
-          funcao_cena: c.funcao_cena || null,
-          referencias_imagens: ugcModalCenasFotos[i] || [],
-        }));
-        const { error: erroCenas } = await Auth.sb.rpc('ugc_substituir_cenas', { p_roteiro_id: roteiroId, p_cenas: cenasParaSalvar });
-        if (erroCenas) console.error('Erro ao sincronizar cenas do roteiro:', erroCenas);
+        // Com blocos: salva cada cena mantendo o código dela (é isso que vai segurar as respostas da marca).
+        // Sem blocos: como sempre, as cenas vêm do que foi reconhecido no texto, com as fotos por posição.
+        if (usaBlocos) {
+          const { error: erroBlocos } = await Auth.sb.rpc('ugc_salvar_blocos', {
+            p_roteiro_id: roteiroId,
+            p_cenas: ugcRoteiroBlocos.map((b, i) => ({
+              id: b.id,
+              ordem: i,
+              funcao_cena: b.titulo.trim() || null,
+              faixa_tempo: b.tempo.trim() || null,
+              fala: b.fala.trim() || null,
+              descricao_cena: b.acao.trim() || null,
+              enquadramento: b.enquadramento.trim() || null,
+              broll: b.broll.trim() || null,
+              texto_tela: b.texto.trim() || null,
+              referencias_imagens: b.fotos || [],
+            })),
+          });
+          if (erroBlocos) {
+            console.error('Erro ao salvar as cenas em blocos:', erroBlocos);
+            alert('O roteiro foi salvo, mas as cenas em blocos não. Confira se o arquivo roteiro-editor-blocos.sql foi rodado no Supabase e tente salvar de novo.');
+            return;
+          }
+        } else {
+          const conteudoParaCenas = conteudo !== undefined ? conteudo || '' : ugcRoteiroConteudoOriginal;
+          const cenasParaSalvar = extrairCenasDoConteudoRoteiro(conteudoParaCenas).map((c, i) => ({
+            ordem: i,
+            fala: c.fala || null,
+            descricao_cena: c.descricao_cena || null,
+            funcao_cena: c.funcao_cena || null,
+            referencias_imagens: ugcModalCenasFotos[i] || [],
+          }));
+          const { error: erroCenas } = await Auth.sb.rpc('ugc_substituir_cenas', { p_roteiro_id: roteiroId, p_cenas: cenasParaSalvar });
+          if (erroCenas) console.error('Erro ao sincronizar cenas do roteiro:', erroCenas);
+        }
 
         // Se o roteiro está vinculado a um Trabalho que ainda não chegou na
         // etapa "Roteiro" (ex: "Aguardando briefing"), avança o status

@@ -29,7 +29,12 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((janelas) => {
       for (const janela of janelas) {
-        if (janela.url.includes('/painel') && 'focus' in janela) return janela.focus();
+        if (janela.url.includes('/painel') && 'focus' in janela) {
+          // painel já aberto: pede pra ele abrir o roteiro do aviso
+          const roteiro = new URL(destino, self.location.origin).searchParams.get('roteiro');
+          if (roteiro) janela.postMessage({ roteiro });
+          return janela.focus();
+        }
       }
       return self.clients.openWindow(destino);
     })

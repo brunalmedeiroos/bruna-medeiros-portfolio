@@ -123,7 +123,7 @@ export default {
         .is("enviado_em", null)
         .lte("quando", agora.toISOString())
         .gte("quando", new Date(agora.getTime() - JANELA_MS).toISOString())
-        .select("id, titulo, quando, corpo");
+        .select("id, titulo, quando, corpo, chave");
       if (erroAvisos) throw erroAvisos;
 
       let enviados = 0;
@@ -132,7 +132,8 @@ export default {
           titulo: aviso.titulo,
           corpo: aviso.corpo || `Importante · aviso das ${textoHora(aviso.quando)}`,
           tag: `aviso-${aviso.id}`,
-          url: "/painel/",
+          // aviso de ajuste num roteiro abre direto nele
+          url: String(aviso.chave || "").startsWith("roteiro:") ? `/painel/?roteiro=${String(aviso.chave).slice(8)}` : "/painel/",
         });
         if (r.enviadas > 0) enviados++;
         // Nenhum aparelho recebeu por falha de envio (não por assinatura morta): libera pra tentar no próximo minuto.

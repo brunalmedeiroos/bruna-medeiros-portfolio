@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="css/painel-theme.css?v=20261129d">
+<link rel="stylesheet" href="css/painel-theme.css?v=20261129e">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
@@ -10086,6 +10086,14 @@
       renderizarSinoNotificacoes(atrasadas, proximas);
       dashAtencaoPronto = true;
       renderizarPrecisaAtencao();
+      ugcMostrarAvisoAjuste();
+      // veio da notificação do celular: abre direto o roteiro
+      if (ugcRoteiroDoAviso && ugcAbrirRoteiroPorId(ugcRoteiroDoAviso)) {
+        ugcRoteiroDoAviso = null;
+        history.replaceState(null, '', window.location.pathname + window.location.hash);
+        const caixa = document.getElementById('rt-aviso-ajuste');
+        if (caixa) caixa.remove();
+      }
     }
 
     // ---- Dashboard: "Precisa da sua atenção" ----
@@ -10210,8 +10218,82 @@
     // prazos de entrega UGC (atrasadas/próximas) por enquanto; reaproveita as
     // listas já calculadas em renderizarAtencaoDashboard(), sem buscar dados
     // de novo nem persistir estado de lido/não lido.
+    // ---- Ajuste pedido pela marca num roteiro ----
+    let ugcAjustesAvisados = new Set();
+    let ugcRoteiroDoAviso = new URLSearchParams(window.location.search).get('roteiro');
+    const ugcRoteirosComAjuste = () => ugcRoteirosCache.filter((r) => r.status === 'Ajustes pedidos');
+    const ugcTextoAjuste = (r) => `Pediram ajuste no roteiro da ${r.marca || 'marca sem nome'}`;
+
+    function ugcAbrirRoteiroPorId(id) {
+      const roteiro = ugcRoteirosCache.find((r) => r.id === id);
+      if (!roteiro) return false;
+      trocarAba('ugc');
+      trocarSubAbaUGC('roteiros');
+      abrirModalRoteiro(roteiro);
+      return true;
+    }
+
+    function ugcMostrarAvisoAjuste() {
+      const lista = ugcRoteirosComAjuste();
+      const novos = lista.filter((r) => !ugcAjustesAvisados.has(r.id));
+      ugcAjustesAvisados = new Set(lista.map((r) => r.id));
+      let caixa = document.getElementById('rt-aviso-ajuste');
+      if (caixa && !lista.length) caixa.remove();
+      // não avisa do roteiro que já está aberto na tela
+      const aviso = novos.filter((r) => r.id !== ugcRoteiroAbertoId);
+      if (!aviso.length) return;
+      if (caixa) caixa.remove();
+      caixa = document.createElement('div');
+      caixa.id = 'rt-aviso-ajuste';
+      caixa.setAttribute('role', 'status');
+      const mais = aviso.length > 1 ? ` (e mais ${aviso.length - 1})` : '';
+      caixa.innerHTML = `<button type="button" class="rt-aviso-ir">🔔 ${escapeHtml(ugcTextoAjuste(aviso[0]))}${mais}<small>Abrir o roteiro</small></button><button type="button" class="rt-aviso-fechar" aria-label="Fechar">×</button>`;
+      caixa.querySelector('.rt-aviso-ir').addEventListener('click', () => {
+        caixa.remove();
+        ugcAbrirRoteiroPorId(aviso[0].id);
+      });
+      caixa.querySelector('.rt-aviso-fechar').addEventListener('click', () => caixa.remove());
+      document.body.appendChild(caixa);
+    }
+
+    // A marca pode responder com o painel aberto: confere de tempos em tempos.
+    async function ugcConferirAjustes() {
+      if (!dashAtencaoPronto || document.hidden) return;
+      try {
+        const { data, error } = await Auth.sb.from('ugc_roteiros').select('id, status');
+        if (error) return;
+        let mudou = false;
+        let faltando = false;
+        data.forEach((novo) => {
+          const atual = ugcRoteirosCache.find((r) => r.id === novo.id);
+          if (!atual) faltando = faltando || novo.status === 'Ajustes pedidos';
+          else if (atual.status !== novo.status) {
+            atual.status = novo.status;
+            mudou = true;
+          }
+        });
+        if (faltando) return carregarUGC();
+        if (!mudou) return;
+        renderizarRoteiros();
+        renderizarAtencaoDashboard();
+      } catch (err) {
+        console.error('Erro ao conferir pedidos de ajuste:', err);
+      }
+    }
+    setInterval(ugcConferirAjustes, 60000);
+    document.addEventListener('visibilitychange', ugcConferirAjustes);
+    // toque na notificação do celular com o painel já aberto
+    if (navigator.serviceWorker) {
+      navigator.serviceWorker.addEventListener('message', (e) => {
+        if (!e.data || !e.data.roteiro) return;
+        ugcRoteiroDoAviso = e.data.roteiro;
+        carregarUGC();
+      });
+    }
+
     function renderizarSinoNotificacoes(atrasadas, proximas) {
-      const total = atrasadas.length + proximas.length;
+      const ajustes = ugcRoteirosComAjuste();
+      const total = atrasadas.length + proximas.length + ajustes.length;
       const badge = document.getElementById('notif-badge');
       badge.textContent = String(total);
       badge.hidden = total === 0;
@@ -10241,6 +10323,17 @@
         return item;
       };
 
+      ajustes.forEach((r) => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'notif-item notif-item-urgente';
+        item.innerHTML = `<span>${escapeHtml(ugcTextoAjuste(r))}</span><span>${escapeHtml(r.produto || '')}</span>`;
+        item.addEventListener('click', () => {
+          fecharDropdownNotificacoes();
+          ugcAbrirRoteiroPorId(r.id);
+        });
+        lista.appendChild(item);
+      });
       atrasadas.forEach((t) => lista.appendChild(itemParaLinha(t, true)));
       proximas.forEach((t) => lista.appendChild(itemParaLinha(t, false)));
     }
@@ -18949,6 +19042,7 @@
             alca.removeEventListener('pointermove', mover);
             alca.removeEventListener('pointerup', soltar);
             alca.removeEventListener('pointercancel', soltar);
+            aoSoltar();
           };
           alca.addEventListener('pointermove', mover);
           alca.addEventListener('pointerup', soltar);
@@ -19317,6 +19411,7 @@
         ugcRoteiroNicho = novo.nicho;
         ugcRenderizarNichoOpcoes();
       }
+      ugcRenderizarFichaRoteiro();
     }
 
     // ---- Reconhecimento de cenas dentro do texto do Roteiro ----
@@ -19877,6 +19972,26 @@
     }
 
     // ---- ficha da marca ao vivo (direita) ----
+    function ugcFolgaDoQuadro(raiz) {
+      raiz.querySelectorAll('.rt-f-quadro').forEach((quadro) => {
+        const medir = () => {
+          const q = quadro.getBoundingClientRect();
+          let acima = 0;
+          let abaixo = 0;
+          quadro.querySelectorAll('.rt-f-quadro-foto').forEach((foto) => {
+            const r = foto.getBoundingClientRect();
+            acima = Math.max(acima, q.top - r.top);
+            abaixo = Math.max(abaixo, r.bottom - q.bottom);
+          });
+          quadro.style.marginTop = Math.ceil(acima) + 'px';
+          quadro.style.marginBottom = Math.ceil(abaixo) + 12 + 'px';
+        };
+        medir();
+        quadro.querySelectorAll('img').forEach((img) => img.addEventListener('load', medir));
+        if (window.ResizeObserver) new ResizeObserver(medir).observe(quadro);
+      });
+    }
+
     function ugcRenderizarFichaRoteiro() {
       const corpo = document.getElementById('rt-f-corpo');
       if (!corpo) return;
@@ -19907,6 +20022,24 @@
         tags.length ? `<div class="rt-f-tags">${tags.map((t) => `<span>${escapeHtml(t)}</span>`).join('')}</div>` : ''
       }</div>`;
 
+      const direcao = [['Cenário', 'cenario'], ['Luz', 'luz'], ['Figurino e beleza', 'figurino'], ['Edição', 'edicao']]
+        .map(([rotulo, k]) => [rotulo, pegar('ugc-roteiro-direcao-' + k).trim()])
+        .filter((par) => par[1]);
+      if (direcao.length) {
+        h += `<div class="rt-f-sec"><h5><i>${num()}</i> Direção de cena</h5><div class="rt-f-grade">${direcao.map((par) => `<div><small>${par[0]}</small><p>${escapeHtml(par[1])}</p></div>`).join('')}</div></div>`;
+      }
+      const cores = ugcModalCores.filter((c) => c.rotulo || c.hex);
+      if (ugcModalMoodboard.length || cores.length) {
+        h += `<div class="rt-f-sec"><h5><i>${num()}</i> Moodboard e cores</h5>`;
+        // mesma colagem do quadro branco: posição, tamanho e ordem das fotos
+        if (ugcModalMoodboard.length) {
+          h += `<div class="rt-f-quadro">${ugcModalMoodboard
+            .map((f) => `<div class="rt-f-quadro-foto" style="left:${Number(f.x ?? 20)}%;top:${Number(f.y ?? 20)}%;width:${Number(f.w ?? 24)}%"><img src="${escapeHtml(f.url)}" alt="">${f.rotulo ? `<span>${escapeHtml(f.rotulo)}</span>` : ''}</div>`)
+            .join('')}</div>`;
+        }
+        if (cores.length) h += `<div class="rt-f-cores">${cores.map((c) => `<span><i style="background:${escapeHtml(c.hex || '#ccc')}"></i>${escapeHtml(c.rotulo || c.hex)}</span>`).join('')}</div>`;
+        h += '</div>';
+      }
       const ganchos = [0, 1, 2].map((i) => ({ t: pegar('ugc-roteiro-gancho-' + i).trim(), i })).filter((g) => g.t);
       h += `<div class="rt-f-sec"><h5><i>${num()}</i> O gancho<small>escolha o preferido</small></h5>${
         ganchos.length ? ganchos.map((g) => `<div class="rt-f-gancho${g.i === ugcRoteiroGanchoEscolhido ? ' escolhido' : ''}"><q>${escapeHtml(g.t)}</q></div>`).join('') : `<div>${vazio('gancho')}</div>`
@@ -19932,21 +20065,9 @@
           .join('');
       }
       h += '</div>';
-      const direcao = [['Cenário', 'cenario'], ['Luz', 'luz'], ['Figurino e beleza', 'figurino'], ['Edição', 'edicao']]
-        .map(([rotulo, k]) => [rotulo, pegar('ugc-roteiro-direcao-' + k).trim()])
-        .filter((par) => par[1]);
-      if (direcao.length) {
-        h += `<div class="rt-f-sec"><h5><i>${num()}</i> Direção de cena</h5><div class="rt-f-grade">${direcao.map((par) => `<div><small>${par[0]}</small><p>${escapeHtml(par[1])}</p></div>`).join('')}</div></div>`;
-      }
-      const cores = ugcModalCores.filter((c) => c.rotulo || c.hex);
-      if (ugcModalMoodboard.length || cores.length) {
-        h += `<div class="rt-f-sec"><h5><i>${num()}</i> Moodboard e cores</h5>`;
-        if (ugcModalMoodboard.length) h += `<div class="rt-f-fotos">${ugcModalMoodboard.map((f) => `<figure><img src="${escapeHtml(f.url)}" alt="">${f.rotulo ? `<figcaption>${escapeHtml(f.rotulo)}</figcaption>` : ''}</figure>`).join('')}</div>`;
-        if (cores.length) h += `<div class="rt-f-cores">${cores.map((c) => `<span><i style="background:${escapeHtml(c.hex || '#ccc')}"></i>${escapeHtml(c.rotulo || c.hex)}</span>`).join('')}</div>`;
-        h += '</div>';
-      }
       h += '<div class="rt-f-assinatura"><strong>Bruna Medeiros</strong>UGC creator · Portfólio: brunamedeiros.com</div>';
       corpo.innerHTML = h;
+      ugcFolgaDoQuadro(corpo);
 
       const total = ugcRoteiroBlocos.length;
       document.getElementById('rt-f-rodape').textContent = `${total} ${total === 1 ? 'cena' : 'cenas'} · ${faltam} ${faltam === 1 ? 'campo por preencher' : 'campos por preencher'}`;

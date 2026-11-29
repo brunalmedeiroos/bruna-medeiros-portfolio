@@ -52,7 +52,7 @@ export default {
     const db = ctx.supabaseAdmin;
     // deno-lint-ignore no-explicit-any
     const { data: roteiro, error } = await (db.from("ugc_roteiros") as any)
-      .select("share_token, share_expira_em, modelo_blocos, ganchos, status")
+      .select("share_token, share_expira_em, modelo_blocos, ganchos, status, marca")
       .eq("id", id)
       .maybeSingle();
 
@@ -124,6 +124,23 @@ export default {
     // deno-lint-ignore no-explicit-any
     const { error: erroStatus } = await (db as any).rpc("ugc_recalcular_status_roteiro", { p_roteiro_id: id });
     if (erroStatus) console.error("Erro ao recalcular o status do roteiro:", erroStatus.message);
+
+    // pediu ajuste: agenda o aviso no celular dela (a função push-avisos envia em até 1 minuto)
+    if (resposta) {
+      // deno-lint-ignore no-explicit-any
+      const { error: erroAviso } = await (db.from("painel_avisos") as any).upsert(
+        {
+          chave: `roteiro:${id}`,
+          titulo: `Pediram ajuste no roteiro da ${roteiro.marca || "marca sem nome"}`,
+          corpo: "Toque pra abrir o roteiro.",
+          quando: new Date().toISOString(),
+          ativo: true,
+          enviado_em: null,
+        },
+        { onConflict: "chave" },
+      );
+      if (erroAviso) console.error("Erro ao agendar o aviso:", erroAviso.message);
+    }
 
     return jsonResponse({ ok: true, situacao, resposta });
   }),

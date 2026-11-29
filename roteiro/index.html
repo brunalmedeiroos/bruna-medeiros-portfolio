@@ -657,7 +657,12 @@
   .ficha-fotos figure{ margin:0; }
   .ficha-fotos img{ display:block; width:100%; height:auto; border-radius:12px; }
   .ficha-fotos figcaption{ font-size:12.5px; color:#8a7c77; margin-top:4px; text-align:center; }
+  body.modo-ficha{ overflow-x:hidden; }
   .ficha .quadro-livre{ margin-bottom:12px; }
+  .ficha .foto-livre{ box-shadow:0 4px 14px rgba(0,0,0,.18); }
+  /* sombra escura só na foto que tem legenda */
+  .ficha .foto-livre::after{ display:none; }
+  .ficha .foto-livre .foto-legenda{ left:0; right:0; bottom:0; padding:12px 8px 5px; background:linear-gradient(180deg, transparent, rgba(0,0,0,.6)); }
   .ficha .cores-lista{ flex-direction:row; flex-wrap:wrap; }
   .ficha-assinatura{ margin-top:26px; padding-top:12px; border-top:1px solid #ebe3d0; font-size:13px; }
   .ficha-assinatura strong{ display:block; font-family:var(--font-display); font-size:1.25rem; color:#5c6e91; }
@@ -1120,6 +1125,26 @@
   // Folha creme com conceito, ganchos e roteiro cena a cena. Roteiros que ainda
   // não viraram blocos continuam na apresentação de antes (renderizar).
   // Campo vazio simplesmente não aparece pra marca.
+  function folgaDoQuadro(raiz) {
+    raiz.querySelectorAll('.quadro-livre').forEach(function (quadro) {
+      var medir = function () {
+        var q = quadro.getBoundingClientRect();
+        var acima = 0;
+        var abaixo = 0;
+        quadro.querySelectorAll('.foto-livre').forEach(function (foto) {
+          var r = foto.getBoundingClientRect();
+          acima = Math.max(acima, q.top - r.top);
+          abaixo = Math.max(abaixo, r.bottom - q.bottom);
+        });
+        quadro.style.marginTop = Math.ceil(acima) + 'px';
+        quadro.style.marginBottom = Math.ceil(abaixo) + 12 + 'px';
+      };
+      medir();
+      quadro.querySelectorAll('img').forEach(function (img) { img.addEventListener('load', medir); });
+      if (window.ResizeObserver) new ResizeObserver(medir).observe(quadro);
+    });
+  }
+
   function renderizarFicha(roteiro, cenas, extra) {
     var interativa = !!(extra && extra.respostas_ativas) && roteiro.status !== 'Entregue';
     var tem = function (t) { return !!(t && String(t).trim()); };
@@ -1170,6 +1195,29 @@
         '</section>';
     }
 
+    var direcao = [
+      ['Cenário', roteiro.direcao_cenario],
+      ['Luz', roteiro.direcao_luz],
+      ['Figurino e beleza', roteiro.direcao_figurino],
+      ['Edição', roteiro.direcao_edicao],
+    ].filter(function (par) { return tem(par[1]); });
+    if (direcao.length) {
+      h += abrirSecao('Direção de cena') + '<div class="ficha-grade">' + direcao.map(function (par) { return '<div><small>' + par[0] + '</small><p>' + e(par[1]) + '</p></div>'; }).join('') + '</div></section>';
+    }
+
+    var mood = roteiro.moodboard_imagens || [];
+    var cores = (roteiro.cores || []).filter(function (c) { return c && (c.hex || c.rotulo); });
+    if (mood.length || cores.length) {
+      h += abrirSecao('Moodboard e cores') +
+        (mood.length ? quadroLivre(mood, 'moodboard') : '') +
+        (cores.length ? '<div class="cores-lista">' + cores.map(function (c) {
+          return '<span class="cor-chip"><span class="cor-chip-topo"><span class="cor-chip-bolinha" style="background:' + e(c.hex || '#ccc') + '"></span>' +
+            (c.rotulo ? '<span class="cor-chip-rotulo">' + e(c.rotulo) + '</span>' : '') + '</span>' +
+            (c.hex ? '<span class="cor-chip-hex">' + e(c.hex) + '</span>' : '') + '</span>';
+        }).join('') + '</div>' : '') +
+        '</section>';
+    }
+
     if (ganchos.length) {
       var abre = abrirSecao(ganchos.length > 1 ? 'Opções de gancho' : 'O gancho');
       if (interativa) abre = abre.replace('</h2>', '<small>escolha o preferido</small></h2>');
@@ -1209,29 +1257,6 @@
     if (interativa) h += '<div class="ficha-progresso"><span id="ficha-contagem"></span><span class="ficha-barra"><i id="ficha-barra"></i></span></div>';
     h += '</section>';
 
-    var direcao = [
-      ['Cenário', roteiro.direcao_cenario],
-      ['Luz', roteiro.direcao_luz],
-      ['Figurino e beleza', roteiro.direcao_figurino],
-      ['Edição', roteiro.direcao_edicao],
-    ].filter(function (par) { return tem(par[1]); });
-    if (direcao.length) {
-      h += abrirSecao('Direção de cena') + '<div class="ficha-grade">' + direcao.map(function (par) { return '<div><small>' + par[0] + '</small><p>' + e(par[1]) + '</p></div>'; }).join('') + '</div></section>';
-    }
-
-    var mood = roteiro.moodboard_imagens || [];
-    var cores = (roteiro.cores || []).filter(function (c) { return c && (c.hex || c.rotulo); });
-    if (mood.length || cores.length) {
-      h += abrirSecao('Moodboard e cores') +
-        (mood.length ? quadroLivre(mood, 'moodboard') : '') +
-        (cores.length ? '<div class="cores-lista">' + cores.map(function (c) {
-          return '<span class="cor-chip"><span class="cor-chip-topo"><span class="cor-chip-bolinha" style="background:' + e(c.hex || '#ccc') + '"></span>' +
-            (c.rotulo ? '<span class="cor-chip-rotulo">' + e(c.rotulo) + '</span>' : '') + '</span>' +
-            (c.hex ? '<span class="cor-chip-hex">' + e(c.hex) + '</span>' : '') + '</span>';
-        }).join('') + '</div>' : '') +
-        '</section>';
-    }
-
     h += '<div class="ficha-assinatura"><strong>Bruna Medeiros</strong>UGC creator · Portfólio: <a href="https://brunamedeiros.com" target="_blank" rel="noopener">brunamedeiros.com</a></div>';
 
     var ficha = document.getElementById('rt-ficha');
@@ -1250,6 +1275,7 @@
     document.getElementById('topo').hidden = true;
     document.getElementById('estado-carregando').hidden = true;
     document.getElementById('conteudo').hidden = false;
+    folgaDoQuadro(ficha);
     document.title = (marca ? marca + ' — ' : '') + 'Roteiro para aprovação';
     if (interativa) ligarRespostas(ficha, roteiro, cenas, (extra && extra.respostas) || []);
   }

@@ -37,11 +37,18 @@ export default {
     const token = url.searchParams.get("token");
     if (!id || !token) return jsonResponse({ ok: false, error: "link inválido" }, 400);
 
-    const { data: roteiro, error } = await ctx.supabaseAdmin
-      .from("ugc_roteiros")
-      .select("marca, produto, campanha, tipo_conteudo, duracao_prevista, conteudo, marca_cor, moodboard_imagens, conceito, direcao_cenario, direcao_luz, direcao_figurino, direcao_edicao, cores, share_token, share_expira_em")
-      .eq("id", id)
-      .maybeSingle();
+    // Lista explícita do que a marca pode ver. NUNCA incluir rascunho, observações,
+    // objetivo, trabalho vinculado nem o token.
+    const CAMPOS = "marca, produto, campanha, tipo_conteudo, duracao_prevista, conteudo, marca_cor, moodboard_imagens, conceito, direcao_cenario, direcao_luz, direcao_figurino, direcao_edicao, cores, share_token, share_expira_em";
+    const CAMPOS_FICHA = CAMPOS + ", formato_video, formatos, tags_conceito, ganchos, modelo_blocos";
+    const buscarRoteiro = (campos: string) => ctx.supabaseAdmin.from("ugc_roteiros").select(campos).eq("id", id).maybeSingle();
+
+    let resposta = await buscarRoteiro(CAMPOS_FICHA);
+    // coluna que ainda não existe no banco (42703): mostra como antes em vez de quebrar o link
+    if (resposta.error?.code === "42703") resposta = await buscarRoteiro(CAMPOS);
+    // deno-lint-ignore no-explicit-any
+    const roteiro = resposta.data as any;
+    const error = resposta.error;
 
     if (error) return jsonResponse({ ok: false, error: error.message }, 500);
     if (!roteiro || roteiro.share_token !== token) return jsonResponse({ ok: false, error: "link inválido" }, 404);
@@ -49,11 +56,12 @@ export default {
       return jsonResponse({ ok: false, error: "link expirado" }, 410);
     }
 
-    const { data: cenas, error: erroCenas } = await ctx.supabaseAdmin
-      .from("ugc_roteiro_cenas")
-      .select("ordem, fala, o_que_fazer, tipo_cena, descricao_cena, faixa_tempo, funcao_cena, referencias_imagens")
-      .eq("roteiro_id", id)
-      .order("ordem", { ascending: true });
+    const CENAS = "ordem, fala, o_que_fazer, tipo_cena, descricao_cena, faixa_tempo, funcao_cena, referencias_imagens";
+    const buscarCenas = (campos: string) => ctx.supabaseAdmin.from("ugc_roteiro_cenas").select(campos).eq("roteiro_id", id).order("ordem", { ascending: true });
+    let respostaCenas = await buscarCenas(CENAS + ", id, enquadramento, broll, texto_tela");
+    if (respostaCenas.error?.code === "42703") respostaCenas = await buscarCenas(CENAS);
+    const cenas = respostaCenas.data;
+    const erroCenas = respostaCenas.error;
 
     if (erroCenas) return jsonResponse({ ok: false, error: erroCenas.message }, 500);
 

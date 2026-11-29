@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="css/painel-theme.css?v=20261129b">
+<link rel="stylesheet" href="css/painel-theme.css?v=20261129c">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
@@ -19910,7 +19910,7 @@
               `<div><small>Enquadramento</small><p>${valor(b.enquadramento, 'enquadramento')}</p></div>` +
               `<div><small>B-roll</small><p>${opcional(b.broll)}</p></div>` +
               `<div><small>Texto na tela</small><p>${opcional(b.texto)}</p></div></div>` +
-              (b.fotos && b.fotos.length ? `<div class="rt-f-fotos">${b.fotos.map((f) => `<img src="${escapeHtml(f.url)}" alt="">`).join('')}</div>` : '') +
+              (b.fotos && b.fotos.length ? `<div class="rt-f-fotos${b.fotos.length === 1 ? ' uma' : ''}">${b.fotos.map((f) => `<figure><img src="${escapeHtml(f.url)}" alt="">${f.rotulo ? `<figcaption>${escapeHtml(f.rotulo)}</figcaption>` : ''}</figure>`).join('')}</div>` : '') +
               '</div>'
           )
           .join('');

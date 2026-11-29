@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="css/painel-theme.css?v=20261129a">
+<link rel="stylesheet" href="css/painel-theme.css?v=20261129b">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
@@ -3211,22 +3211,6 @@
         <div class="rt-ed-esq">
 
         <section class="rt-ed-cartao">
-          <h4>Rascunho</h4>
-          <p class="rt-ed-desc">Escreve solto, como num doc. Comece cada cena com “Cena 1”, “Cena 2”… e use as linhas “Fala:”, “Ação:”, “Enquadramento:”, “B-roll:”, “Texto na tela:” e “Tempo:” pra eu separar nos campos.</p>
-          <div class="cal-form-campo">
-            <label for="ugc-roteiro-rascunho">Minhas ideias</label>
-            <textarea id="ugc-roteiro-rascunho" class="ugc-roteiro-textarea-simples rt-ed-rascunho" placeholder="Ex: Cena 1 – Gancho&#10;Fala: Vem passar o dia comigo…"></textarea>
-          </div>
-          <p class="rt-ed-aviso-formatacao" id="rt-ed-aviso-formatacao" hidden>Este roteiro foi escrito no editor antigo (com negrito e cor). Se você mudar o texto aqui, essa formatação se perde.</p>
-          <div class="rt-ed-acoes">
-            <button type="button" class="cal-btn cal-btn-primario" id="rt-ed-para-blocos">Passar para blocos de cena</button>
-            <button type="button" class="cal-btn" id="rt-ed-desfazer" hidden>Desfazer</button>
-            <button type="button" class="cal-btn" id="ugc-roteiro-modelo-cena">+ Modelo de cena</button>
-            <span class="rt-ed-msg" id="rt-ed-blocos-msg" role="status"></span>
-          </div>
-        </section>
-
-        <section class="rt-ed-cartao">
           <h4>Sobre o vídeo</h4>
           <p class="rt-ed-desc">Quem é a marca e o que você vai gravar. O que ficar vazio aparece destacado na ficha. O nome da marca fica no topo desta janela.</p>
         <div class="pl-modal-linha">
@@ -3315,6 +3299,31 @@
         </div>
 
           </details>
+        </section>
+
+        <section class="rt-ed-cartao">
+          <h4>Rascunho</h4>
+          <p class="rt-ed-desc">Escreve solto, como num doc. Comece cada cena com “Cena 1”, “Cena 2”… e use as linhas “Fala:”, “Ação:”, “Enquadramento:”, “B-roll:”, “Texto na tela:” e “Tempo:” pra eu separar nos campos.</p>
+          <div class="cal-form-campo">
+            <label for="ugc-roteiro-rascunho">Minhas ideias</label>
+            <textarea id="ugc-roteiro-rascunho" class="ugc-roteiro-textarea-simples rt-ed-rascunho" placeholder="Ex: Cena 1 – Gancho&#10;Fala: Vem passar o dia comigo…"></textarea>
+          </div>
+          <p class="rt-ed-aviso-formatacao" id="rt-ed-aviso-formatacao" hidden>Este roteiro foi escrito no editor antigo (com negrito e cor). Se você mudar o texto aqui, essa formatação se perde.</p>
+          <div class="rt-ed-acoes">
+            <button type="button" class="cal-btn cal-btn-primario" id="rt-ed-para-blocos">Passar para blocos de cena</button>
+            <button type="button" class="cal-btn" id="rt-ed-desfazer" hidden>Desfazer</button>
+            <button type="button" class="cal-btn" id="ugc-roteiro-modelo-cena">+ Modelo de cena</button>
+            <span class="rt-ed-msg" id="rt-ed-blocos-msg" role="status"></span>
+          </div>
+        </section>
+
+        <section class="rt-ed-cartao">
+          <h4>Ganchos</h4>
+          <p class="rt-ed-desc">Até 3 opções de abertura. A marca marca o preferido na ficha.</p>
+          <p class="dash-aviso" id="rt-ed-aviso-ganchos" hidden>Pra guardar os ganchos, falta rodar o arquivo roteiro-ganchos.sql no Supabase.</p>
+          <div class="cal-form-campo"><label for="ugc-roteiro-gancho-0">Gancho 1</label><input type="text" id="ugc-roteiro-gancho-0" maxlength="300" placeholder="Ex: Vem ver como é um dia de trabalho meu."></div>
+          <div class="cal-form-campo"><label for="ugc-roteiro-gancho-1">Gancho 2</label><input type="text" id="ugc-roteiro-gancho-1" maxlength="300" placeholder="Ex: O que eu como no meio da gravação?"></div>
+          <div class="cal-form-campo"><label for="ugc-roteiro-gancho-2">Gancho 3</label><input type="text" id="ugc-roteiro-gancho-2" maxlength="300" placeholder="Ex: A pausa de 2 minutos que muda a tarde."></div>
         </section>
 
         <section class="rt-ed-cartao">
@@ -8312,7 +8321,7 @@
       });
       // Marca, produto, conceito e tags aparecem na ficha ao lado na hora.
       document.getElementById('ugc-modal-roteiro-overlay').addEventListener('input', (e) => {
-        if (['ugc-roteiro-marca', 'ugc-roteiro-produto', 'ugc-roteiro-conceito', 'ugc-roteiro-tags'].includes(e.target.id)) ugcRenderizarFichaRoteiro();
+        if (['ugc-roteiro-marca', 'ugc-roteiro-produto', 'ugc-roteiro-conceito', 'ugc-roteiro-tags'].includes(e.target.id) || /^ugc-roteiro-gancho-\d$/.test(e.target.id)) ugcRenderizarFichaRoteiro();
       });
       document.getElementById('rt-ed-para-blocos').addEventListener('click', ugcPassarParaBlocos);
       document.getElementById('rt-ed-desfazer').addEventListener('click', ugcDesfazerBlocos);
@@ -19240,6 +19249,8 @@
       const identificacao = [produto, categoria].filter(Boolean).join(' · ');
       if (identificacao) linhas.push(identificacao);
       if (duracao) linhas.push(`Duração: ${duracao}`);
+      const ganchosTexto = [0, 1, 2].map((i) => document.getElementById('ugc-roteiro-gancho-' + i).value.trim()).filter(Boolean);
+      if (ganchosTexto.length) linhas.push('', 'Ganchos:', ...ganchosTexto.map((g, i) => `${i + 1}. ${g}`));
 
       if (conteudo) linhas.push('', conteudo);
 
@@ -19531,6 +19542,7 @@
     // ==========================================================================
     let ugcEditorBlocosOk = null; // null = verificando, true = roteiro-editor-blocos.sql já rodado, false = falta rodar
     let ugcEditorBlocosPromessa = null;
+    let ugcGanchosOk = null; // roteiro-ganchos.sql já rodado?
     let ugcRoteiroBlocos = [];
     let ugcRoteiroBlocosAnterior = null;
     let ugcRoteiroRascunhoInicial = '';
@@ -19545,6 +19557,8 @@
             const a = await Auth.sb.from('ugc_roteiros').select('rascunho, tags_conceito, formatos, modelo_blocos').limit(1);
             const b = await Auth.sb.from('ugc_roteiro_cenas').select('enquadramento, broll, texto_tela').limit(1);
             ugcEditorBlocosOk = !a.error && !b.error;
+            const g = await Auth.sb.from('ugc_roteiros').select('ganchos, gancho_escolhido').limit(1);
+            ugcGanchosOk = !g.error;
           } catch (err) {
             console.error('Erro ao verificar as colunas do editor de roteiro:', err);
             ugcEditorBlocosOk = false;
@@ -19558,6 +19572,12 @@
     function ugcAtualizarEditorBlocosUI() {
       const aviso = document.getElementById('rt-ed-aviso-sql');
       if (aviso) aviso.hidden = ugcEditorBlocosOk !== false;
+      const avisoGanchos = document.getElementById('rt-ed-aviso-ganchos');
+      if (avisoGanchos) avisoGanchos.hidden = ugcGanchosOk !== false;
+      [0, 1, 2].forEach((i) => {
+        const campo = document.getElementById('ugc-roteiro-gancho-' + i);
+        if (campo) campo.disabled = ugcGanchosOk === false;
+      });
       ['rt-ed-para-blocos', 'rt-ed-add-cena'].forEach((id) => {
         const botao = document.getElementById(id);
         if (!botao) return;
@@ -19871,6 +19891,11 @@
         tags.length ? `<div class="rt-f-tags">${tags.map((t) => `<span>${escapeHtml(t)}</span>`).join('')}</div>` : ''
       }</div>`;
 
+      const ganchos = [0, 1, 2].map((i) => pegar('ugc-roteiro-gancho-' + i).trim()).filter(Boolean);
+      h += `<div class="rt-f-sec"><h5><i>${num()}</i> O gancho<small>escolha o preferido</small></h5>${
+        ganchos.length ? ganchos.map((g) => `<div class="rt-f-gancho"><q>${escapeHtml(g)}</q></div>`).join('') : `<div>${vazio('gancho')}</div>`
+      }</div>`;
+
       h += `<div class="rt-f-sec"><h5><i>${num()}</i> Roteiro cena a cena</h5>`;
       if (!ugcRoteiroBlocos.length) {
         h += `<div>${vazio('cenas do roteiro')}</div>`;
@@ -19950,6 +19975,9 @@
       document.getElementById('ugc-roteiro-formato-novo').value = '';
       ugcRenderizarFormatoOpcoes();
       document.getElementById('ugc-roteiro-tags').value = roteiro ? roteiro.tags_conceito || '' : '';
+      [0, 1, 2].forEach((i) => {
+        document.getElementById('ugc-roteiro-gancho-' + i).value = roteiro && Array.isArray(roteiro.ganchos) ? roteiro.ganchos[i] || '' : '';
+      });
 
       // Rascunho e blocos. Roteiro antigo (sem blocos) mostra o texto antigo no rascunho, sem a formatação;
       // se o rascunho não for mexido, o texto original continua intacto no banco.
@@ -20012,6 +20040,7 @@
         nicho: ugcRoteiroNicho,
         formatos: ugcRoteiroFormatos,
         tags: document.getElementById('ugc-roteiro-tags').value,
+        ganchos: [0, 1, 2].map((i) => document.getElementById('ugc-roteiro-gancho-' + i).value),
         rascunho: document.getElementById('ugc-roteiro-rascunho').value,
         blocos: ugcRoteiroBlocos,
         corAtiva: document.getElementById('ugc-roteiro-marca-cor-ativa').checked,
@@ -20107,6 +20136,9 @@
           ? { rascunho: rascunho.trim() ? rascunho : null, tags_conceito: document.getElementById('ugc-roteiro-tags').value.trim() || null, formatos: ugcRoteiroFormatos, modelo_blocos: usaBlocos }
           : {}),
         ...(conteudo !== undefined ? { conteudo } : {}),
+        ...(ugcGanchosOk
+          ? { ganchos: [0, 1, 2].map((i) => document.getElementById('ugc-roteiro-gancho-' + i).value.trim()).some(Boolean) ? [0, 1, 2].map((i) => document.getElementById('ugc-roteiro-gancho-' + i).value.trim()) : [] }
+          : {}),
         marca_cor: document.getElementById('ugc-roteiro-marca-cor-ativa').checked
           ? document.getElementById('ugc-roteiro-marca-cor').value
           : null,

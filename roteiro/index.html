@@ -668,6 +668,34 @@
     .ficha-fotos{ grid-template-columns:minmax(0,1fr); }
   }
 
+  /* respostas da marca na ficha */
+  .ficha-sec h2 small{ margin-left:auto; font-family:var(--font-body); font-size:12px; font-weight:600; color:#8a7c77; }
+  button.ficha-gancho{ display:flex; gap:12px; align-items:flex-start; width:100%; text-align:left; color:inherit; cursor:pointer; }
+  button.ficha-gancho::before{ content:''; flex:none; width:18px; height:18px; border-radius:50%; border:2px solid #8da6bf; margin-top:4px; }
+  button.ficha-gancho[aria-pressed="true"]{ border-color:#5c6e91; background:#f1f5fa; }
+  button.ficha-gancho[aria-pressed="true"]::before{ border-color:#5c6e91; background:#5c6e91; box-shadow:inset 0 0 0 3px #fff; }
+  .ficha-cena.ok{ border-color:#3f7d5c; background:#f4faf6; }
+  .ficha-cena.adj{ border-color:#b0702a; background:#fff8ef; }
+  .ficha-estado{ border-radius:99px; padding:1px 11px; font-size:11.5px; font-weight:700; background:#efeae0; color:#8a7c77; }
+  .ficha-estado.ok{ background:#dcefe4; color:#3f7d5c; }
+  .ficha-estado.adj{ background:#fbe8cf; color:#b0702a; }
+  .ficha-botoes{ display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+  .ficha-botoes button{ font:inherit; font-size:13px; font-weight:700; cursor:pointer; border-radius:99px; border:1px solid #5c6e91; background:#fff; color:#5c6e91; padding:8px 16px; }
+  .ficha-botoes button.on{ background:#3f7d5c; border-color:#3f7d5c; color:#fff; }
+  .ficha-botoes button.cheio{ background:#5c6e91; color:#fff; }
+  .ficha-botoes button:disabled{ opacity:.5; cursor:default; }
+  .ficha-resp{ margin-top:12px; }
+  .ficha-resp textarea, .ficha-nome input{ width:100%; font:inherit; font-size:15px; color:inherit; background:#fff; border:1px solid #e6e1da; border-radius:10px; padding:10px 12px; }
+  .ficha-resp textarea{ min-height:90px; resize:vertical; }
+  .ficha-enviado{ margin-top:10px; font-size:13.5px; background:#fff; border:1px dashed #b0702a; border-radius:10px; padding:7px 12px; line-height:1.55; white-space:pre-wrap; }
+  .ficha-enviado b{ color:#b0702a; }
+  .ficha-erro{ margin-top:8px; font-size:13px; color:var(--erro); }
+  .ficha-nome{ margin-bottom:14px; }
+  .ficha-nome label{ display:block; font-size:13px; margin-bottom:4px; }
+  .ficha-progresso{ display:flex; align-items:center; gap:12px; font-size:13px; font-weight:600; color:#8a7c77; margin-top:6px; }
+  .ficha-barra{ flex:1; max-width:180px; height:7px; border-radius:99px; background:#ebe3d0; overflow:hidden; }
+  .ficha-barra i{ display:block; height:100%; width:0; background:#3f7d5c; }
+
   [hidden]{ display:none !important; }
 
   @media (max-width:480px){
@@ -798,6 +826,7 @@
 (function () {
   var FUNCTION_URL = 'https://trfoymytrvdbslwizfqs.supabase.co/functions/v1/roteiro-publico';
   var COMENTAR_URL = 'https://trfoymytrvdbslwizfqs.supabase.co/functions/v1/roteiro-comentar';
+  var RESPONDER_URL = 'https://trfoymytrvdbslwizfqs.supabase.co/functions/v1/roteiro-responder';
 
   function texto(el, valor) {
     el.textContent = valor || '';
@@ -1091,7 +1120,8 @@
   // Folha creme com conceito, ganchos e roteiro cena a cena. Roteiros que ainda
   // não viraram blocos continuam na apresentação de antes (renderizar).
   // Campo vazio simplesmente não aparece pra marca.
-  function renderizarFicha(roteiro, cenas) {
+  function renderizarFicha(roteiro, cenas, extra) {
+    var interativa = !!(extra && extra.respostas_ativas) && roteiro.status !== 'Entregue';
     var tem = function (t) { return !!(t && String(t).trim()); };
     var e = escapeHtml;
     var secao = 0;
@@ -1117,7 +1147,7 @@
     var marca = tem(roteiro.marca) ? roteiro.marca : '';
     var formatos = roteiro.formatos && roteiro.formatos.length ? roteiro.formatos : tem(roteiro.formato_video) ? [roteiro.formato_video] : [];
     var tags = String(roteiro.tags_conceito || '').split(',').map(function (t) { return t.trim(); }).filter(Boolean);
-    var ganchos = (roteiro.ganchos || []).filter(tem);
+    var ganchos = (roteiro.ganchos || []).map(function (g, i) { return { t: g, i: i }; }).filter(function (g) { return tem(g.t); });
 
     var h = '<div class="ficha-listras"></div>' +
       '<span class="ficha-mini">Ficha de gravação</span>' +
@@ -1127,7 +1157,6 @@
       ['Marca', marca],
       ['Produto', roteiro.produto],
       ['Campanha', roteiro.campanha],
-      ['Duração', roteiro.duracao_prevista],
     ].filter(function (par) { return tem(par[1]); });
     if (meta.length) {
       h += '<div class="ficha-meta">' + meta.map(function (par) { return '<p><span class="ficha-mini">' + par[0] + '</span>' + e(par[1]) + '</p>'; }).join('') + '</div>';
@@ -1142,12 +1171,20 @@
     }
 
     if (ganchos.length) {
-      h += abrirSecao(ganchos.length > 1 ? 'Opções de gancho' : 'O gancho') +
-        ganchos.map(function (g) { return '<div class="ficha-gancho">“' + e(g) + '”</div>'; }).join('') +
+      var abre = abrirSecao(ganchos.length > 1 ? 'Opções de gancho' : 'O gancho');
+      if (interativa) abre = abre.replace('</h2>', '<small>escolha o preferido</small></h2>');
+      h += abre +
+        ganchos.map(function (g) {
+          return interativa
+            ? '<button type="button" class="ficha-gancho" data-gancho="' + g.i + '" aria-pressed="' + (roteiro.gancho_escolhido === g.i) + '">“' + e(g.t) + '”</button>'
+            : '<div class="ficha-gancho">“' + e(g.t) + '”</div>';
+        }).join('') +
+        (interativa ? '<p class="ficha-erro" id="ficha-erro-gancho" hidden></p>' : '') +
         '</section>';
     }
 
     h += abrirSecao('Roteiro cena a cena');
+    if (interativa) h += '<div class="ficha-nome"><label for="ficha-nome">Seu nome (opcional)</label><input type="text" id="ficha-nome" maxlength="100"></div>';
     h += '<div class="ficha-tempos">' + cenas.map(function (c, i) {
       return '<span><b>' + (i + 1) + ' · ' + e(c.funcao_cena || 'Cena') + '</b>' + e(c.faixa_tempo || '') + '</span>';
     }).join('') + '</div>';
@@ -1159,15 +1196,17 @@
         ['Texto na tela', c.texto_tela],
       ].filter(function (par) { return tem(par[1]); });
       return (
-        '<article class="ficha-cena">' +
+        '<article class="ficha-cena" data-cena="' + e(c.id || '') + '">' +
         '<div class="ficha-cena-topo"><span class="ficha-cena-n">' + String(i + 1).padStart(2, '0') + '</span><h3>' + e(c.funcao_cena || 'Cena ' + (i + 1)) + '</h3>' +
         (tem(c.faixa_tempo) ? '<span class="ficha-pilula">' + e(c.faixa_tempo) + '</span>' : '') + '</div>' +
         (tem(c.fala) ? '<p class="ficha-fala">' + e(c.fala) + '</p>' : '') +
         (campos.length ? '<div class="ficha-grade">' + campos.map(function (par) { return '<div><small>' + par[0] + '</small><p>' + e(par[1]) + '</p></div>'; }).join('') + '</div>' : '') +
         fotos(c.referencias_imagens) +
+        (interativa ? '<div class="ficha-acoes"></div>' : '') +
         '</article>'
       );
     }).join('');
+    if (interativa) h += '<div class="ficha-progresso"><span id="ficha-contagem"></span><span class="ficha-barra"><i id="ficha-barra"></i></span></div>';
     h += '</section>';
 
     var direcao = [
@@ -1212,6 +1251,135 @@
     document.getElementById('estado-carregando').hidden = true;
     document.getElementById('conteudo').hidden = false;
     document.title = (marca ? marca + ' — ' : '') + 'Roteiro para aprovação';
+    if (interativa) ligarRespostas(ficha, roteiro, cenas, (extra && extra.respostas) || []);
+  }
+
+  // Botões da marca: escolher gancho, aprovar cena, comentar e sugerir outro texto.
+  function ligarRespostas(ficha, roteiro, cenas, respostas) {
+    var porId = {};
+    cenas.forEach(function (c) { porId[c.id] = { fala: c.fala || '', situacao: c.status_marca || null, modo: null, texto: '', enviando: false, erro: '' }; });
+    var campoNome = document.getElementById('ficha-nome');
+    try { campoNome.value = localStorage.getItem('roteiro-nome') || ''; } catch (err) { /* sem armazenamento */ }
+    campoNome.addEventListener('input', function () {
+      try { localStorage.setItem('roteiro-nome', campoNome.value); } catch (err) { /* sem armazenamento */ }
+    });
+
+    function enviar(dados) {
+      var params = new URLSearchParams(window.location.search);
+      dados.id = params.get('id');
+      dados.token = params.get('token');
+      dados.autor = campoNome.value.trim();
+      return fetch(RESPONDER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(dados) })
+        .then(function (r) { return r.json(); })
+        .then(function (resp) {
+          if (!resp || !resp.ok) throw new Error((resp && resp.error) || 'erro');
+          return resp;
+        });
+    }
+
+    function pintarContagem() {
+      var aprovadas = cenas.filter(function (c) { return porId[c.id].situacao === 'aprovada'; }).length;
+      document.getElementById('ficha-contagem').textContent = aprovadas + ' de ' + cenas.length + (cenas.length === 1 ? ' cena aprovada' : ' cenas aprovadas');
+      document.getElementById('ficha-barra').style.width = (cenas.length ? Math.round((aprovadas * 100) / cenas.length) : 0) + '%';
+    }
+
+    function pintarCena(id) {
+      var s = porId[id];
+      var artigo = ficha.querySelector('.ficha-cena[data-cena="' + id + '"]');
+      if (!artigo) return;
+      artigo.classList.toggle('ok', s.situacao === 'aprovada');
+      artigo.classList.toggle('adj', s.situacao === 'ajuste');
+      var estado = s.situacao === 'aprovada' ? '<span class="ficha-estado ok">Aprovada</span>' : s.situacao === 'ajuste' ? '<span class="ficha-estado adj">Ajuste pedido</span>' : '<span class="ficha-estado">Aguardando</span>';
+      var antigo = artigo.querySelector('.ficha-estado');
+      if (antigo) antigo.remove();
+      artigo.querySelector('.ficha-cena-topo').insertAdjacentHTML('beforeend', estado);
+
+      var h = '<div class="ficha-botoes">' +
+        '<button type="button" data-acao="aprovar" class="' + (s.situacao === 'aprovada' ? 'on' : '') + '">' + (s.situacao === 'aprovada' ? '✓ Cena aprovada' : 'Aprovar cena') + '</button>' +
+        '<button type="button" data-acao="comentario">Comentar</button>' +
+        '<button type="button" data-acao="sugestao">Sugerir outro texto</button></div>';
+      if (s.modo) {
+        h += '<div class="ficha-resp"><textarea maxlength="2000" aria-label="' + (s.modo === 'sugestao' ? 'Seu texto sugerido' : 'Seu comentário') + '" placeholder="' + (s.modo === 'sugestao' ? 'Escreva como ficaria a fala' : 'Escreva seu comentário') + '">' + escapeHtml(s.texto) + '</textarea>' +
+          '<div class="ficha-botoes"><button type="button" data-acao="enviar" class="cheio">Enviar</button><button type="button" data-acao="cancelar">Cancelar</button></div></div>';
+      }
+      respostas.filter(function (r) { return r.cena_id === id; }).forEach(function (r) {
+        h += '<div class="ficha-enviado"><b>' + (r.tipo === 'sugestao' ? 'Texto sugerido' : 'Comentário') + (r.autor ? ' de ' + escapeHtml(r.autor) : '') + ':</b> ' + escapeHtml(r.texto) + '</div>';
+      });
+      if (s.erro) h += '<p class="ficha-erro">' + escapeHtml(s.erro) + '</p>';
+      var acoes = artigo.querySelector('.ficha-acoes');
+      acoes.innerHTML = h;
+      if (s.enviando) acoes.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
+    }
+
+    function mandarDaCena(id, dados) {
+      var s = porId[id];
+      s.enviando = true;
+      s.erro = '';
+      pintarCena(id);
+      dados.cena_id = id;
+      enviar(dados)
+        .then(function (resp) {
+          s.situacao = resp.situacao;
+          if (resp.resposta) respostas.push(resp.resposta);
+          s.modo = null;
+          s.texto = '';
+        })
+        .catch(function (err) {
+          console.error('Erro ao responder:', err);
+          s.erro = 'Não deu pra enviar agora. Tenta de novo em instantes.';
+        })
+        .then(function () {
+          s.enviando = false;
+          pintarCena(id);
+          pintarContagem();
+        });
+    }
+
+    ficha.addEventListener('input', function (ev) {
+      if (ev.target.tagName !== 'TEXTAREA') return;
+      porId[ev.target.closest('.ficha-cena').getAttribute('data-cena')].texto = ev.target.value;
+    });
+
+    ficha.addEventListener('click', function (ev) {
+      var gancho = ev.target.closest('button[data-gancho]');
+      if (gancho) {
+        var escolhido = Number(gancho.getAttribute('data-gancho'));
+        var novo = gancho.getAttribute('aria-pressed') === 'true' ? null : escolhido;
+        var aviso = document.getElementById('ficha-erro-gancho');
+        aviso.hidden = true;
+        enviar({ tipo: 'gancho', gancho: novo })
+          .then(function () {
+            ficha.querySelectorAll('button[data-gancho]').forEach(function (b) {
+              b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-gancho')) === novo));
+            });
+          })
+          .catch(function (err) {
+            console.error('Erro ao escolher o gancho:', err);
+            aviso.textContent = 'Não deu pra salvar a escolha. Tenta de novo.';
+            aviso.hidden = false;
+          });
+        return;
+      }
+      var botao = ev.target.closest('button[data-acao]');
+      if (!botao) return;
+      var id = botao.closest('.ficha-cena').getAttribute('data-cena');
+      var s = porId[id];
+      var acao = botao.getAttribute('data-acao');
+      if (acao === 'aprovar') return mandarDaCena(id, { tipo: s.situacao === 'aprovada' ? 'desaprovar' : 'aprovar' });
+      if (acao === 'enviar') {
+        if (!s.texto.trim()) return;
+        return mandarDaCena(id, { tipo: s.modo, texto: s.texto });
+      }
+      s.modo = acao === 'cancelar' ? null : acao;
+      s.texto = acao === 'sugestao' ? s.fala : '';
+      s.erro = '';
+      pintarCena(id);
+      var area = ficha.querySelector('.ficha-cena[data-cena="' + id + '"] textarea');
+      if (area) area.focus();
+    });
+
+    cenas.forEach(function (c) { pintarCena(c.id); });
+    pintarContagem();
   }
 
   function renderizar(roteiro, cenasBanco) {
@@ -1323,7 +1491,7 @@
     .then(function (r) { return r.json(); })
     .then(function (resp) {
       if (!resp || !resp.ok) throw new Error(resp && resp.error === 'link expirado' ? 'expirado' : 'invalido');
-      if (resp.roteiro.modelo_blocos && resp.cenas && resp.cenas.length) renderizarFicha(resp.roteiro, resp.cenas);
+      if (resp.roteiro.modelo_blocos && resp.cenas && resp.cenas.length) renderizarFicha(resp.roteiro, resp.cenas, resp);
       else renderizar(resp.roteiro, resp.cenas);
     })
     .catch(function (err) {

@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../painel-admin/css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261129c">
+<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261129d">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
@@ -3222,10 +3222,6 @@
             <label for="ugc-roteiro-trabalho" data-i18n="ugc_trabalho_vinculado">Trabalho vinculado</label>
             <select id="ugc-roteiro-trabalho"></select>
           </div>
-          <div class="cal-form-campo">
-            <label for="ugc-roteiro-duracao" data-i18n="ugc_duracao_prevista">Duração prevista</label>
-            <input type="text" id="ugc-roteiro-duracao" placeholder="Ex: 30s">
-          </div>
         </div>
 
         <div class="cal-form-campo" id="ugc-roteiro-nicho-campo">
@@ -3345,13 +3341,23 @@
 
         <section class="rt-ed-cartao">
           <h4>Enviar</h4>
-          <p class="rt-ed-desc">“Link para aprovação” copia o link pra você mandar no WhatsApp. “Gerar novo link” faz o link antigo parar de funcionar.</p>
+          <p class="rt-ed-desc">“Link para aprovação” salva o roteiro e copia o link pra você mandar no WhatsApp. “Gerar novo link” faz o link antigo parar de funcionar.</p>
           <div class="rt-ed-acoes">
             <button type="button" id="ugc-modal-roteiro-compartilhar" class="cal-btn cal-btn-primario" data-i18n="ugc_compartilhar_roteiro">Link para aprovação</button>
             <button type="button" id="ugc-modal-roteiro-revogar-link" class="cal-btn" data-i18n="ugc_revogar_link">Gerar novo link</button>
             <button type="button" id="ugc-copiar-roteiro" class="cal-btn" data-i18n="ugc_copiar_roteiro">Copiar roteiro completo</button>
           </div>
+          <div class="rt-ed-link" id="rt-ed-link-caixa" hidden>
+            <input type="text" id="rt-ed-link" readonly aria-label="Link para a marca">
+            <button type="button" class="cal-btn" id="rt-ed-link-copiar">Copiar link</button>
+          </div>
           <p id="ugc-roteiro-link-validade-info" class="ugc-roteiro-link-validade-info"></p>
+          <p class="dash-aviso" id="rt-ed-aviso-respostas" hidden>Pra marca aprovar e comentar cena por cena, falta rodar o arquivo roteiro-respostas.sql no Supabase.</p>
+          <div class="rt-ed-respostas" id="rt-ed-respostas" hidden>
+            <strong>Respostas da marca</strong>
+            <p id="rt-ed-respostas-texto"></p>
+            <button type="button" class="cal-btn" id="rt-ed-zerar-respostas" hidden>Zerar respostas da marca</button>
+          </div>
         <div id="ugc-roteiro-comentarios-secao" hidden>
           <h4 class="ugc-modal-secao-titulo" data-i18n="ugc_comentarios_titulo">Comentários da marca</h4>
           <div id="ugc-roteiro-comentarios-lista" class="ugc-roteiro-comentarios-lista"></div>
@@ -8321,11 +8327,17 @@
       });
       // Marca, produto, conceito e tags aparecem na ficha ao lado na hora.
       document.getElementById('ugc-modal-roteiro-overlay').addEventListener('input', (e) => {
-        if (['ugc-roteiro-marca', 'ugc-roteiro-produto', 'ugc-roteiro-conceito', 'ugc-roteiro-tags'].includes(e.target.id) || /^ugc-roteiro-gancho-\d$/.test(e.target.id)) ugcRenderizarFichaRoteiro();
+        if (['ugc-roteiro-marca', 'ugc-roteiro-produto', 'ugc-roteiro-conceito', 'ugc-roteiro-tags'].includes(e.target.id) || /^ugc-roteiro-(gancho-\d|direcao-)/.test(e.target.id) || e.target.closest('#ugc-roteiro-cores-lista, #ugc-roteiro-moodboard-lista')) ugcRenderizarFichaRoteiro();
       });
       document.getElementById('rt-ed-para-blocos').addEventListener('click', ugcPassarParaBlocos);
       document.getElementById('rt-ed-desfazer').addEventListener('click', ugcDesfazerBlocos);
       document.getElementById('rt-ed-add-cena').addEventListener('click', ugcAdicionarBloco);
+      document.getElementById('rt-ed-zerar-respostas').addEventListener('click', ugcZerarRespostas);
+      document.getElementById('rt-ed-link-copiar').addEventListener('click', () => ugcMostrarLink(document.getElementById('rt-ed-link').value));
+      document.getElementById('rt-ed-cenas-lista').addEventListener('click', (e) => {
+        const botao = e.target.closest('[data-aplicar], [data-resolver]');
+        if (botao) ugcCliqueResposta(botao);
+      });
       document.getElementById('rt-ed-aba-esq').addEventListener('click', () => ugcMostrarLado('left'));
       document.getElementById('rt-ed-aba-dir').addEventListener('click', () => ugcMostrarLado('right'));
       document.getElementById('rt-ed-cenas-lista').addEventListener('input', (e) => {
@@ -18977,6 +18989,7 @@
     function renderizarMoodboardModal() {
       renderizarQuadroArrastavel(document.getElementById('ugc-roteiro-moodboard-canvas'), ugcModalMoodboard, renderizarMoodboardModal, 24);
       renderizarControlesReferencias(document.getElementById('ugc-roteiro-moodboard-lista'), ugcModalMoodboard, renderizarMoodboardModal);
+      ugcRenderizarFichaRoteiro();
     }
 
     // Posição inicial em cascata pra uma nova imagem (não empilhada
@@ -19237,7 +19250,6 @@
       const marca = document.getElementById('ugc-roteiro-marca').value.trim();
       const produto = document.getElementById('ugc-roteiro-produto').value.trim();
       const categoria = document.getElementById('ugc-roteiro-categoria').value.trim();
-      const duracao = document.getElementById('ugc-roteiro-duracao').value.trim();
       const textoBlocos = ugcRoteiroBlocos.length ? ugcBlocosParaTexto(ugcRoteiroBlocos) : '';
       const auxTexto = document.createElement('div');
       // Troca o fechamento das tags de bloco por quebra de linha ANTES de
@@ -19248,7 +19260,6 @@
       const linhas = [`ROTEIRO — ${marca || tr('ugc_sem_marca')}`];
       const identificacao = [produto, categoria].filter(Boolean).join(' · ');
       if (identificacao) linhas.push(identificacao);
-      if (duracao) linhas.push(`Duração: ${duracao}`);
       const ganchosTexto = [0, 1, 2].map((i) => document.getElementById('ugc-roteiro-gancho-' + i).value.trim()).filter(Boolean);
       if (ganchosTexto.length) linhas.push('', 'Ganchos:', ...ganchosTexto.map((g, i) => `${i + 1}. ${g}`));
 
@@ -19531,6 +19542,7 @@
         el.addEventListener('click', () => {
           ugcModalCores.splice(Number(el.dataset.indice), 1);
           renderizarCoresModal();
+          ugcRenderizarFichaRoteiro();
         });
       });
     }
@@ -19686,7 +19698,8 @@
       texto.split(/\r?\n/).forEach((linha) => {
         const h = linha.match(cabecalho);
         if (h) {
-          atual = ugcNovoBloco({ titulo: (h[2] || '').trim() || 'Cena ' + h[1] });
+          const nome = (h[2] || '').trim();
+          atual = ugcNovoBloco({ titulo: nome && nome !== 'Função' ? nome : 'Cena ' + h[1] });
           blocos.push(atual);
           ultimo = 'fala';
           return;
@@ -19742,6 +19755,7 @@
               <button type="button" class="rt-bloco-icone" data-act="down" aria-label="Descer cena"${i === n - 1 ? ' disabled' : ''}>↓</button>
               <button type="button" class="rt-bloco-icone" data-act="del" aria-label="Apagar cena">×</button>
             </div>
+            <div class="rt-bloco-resp" id="rt-b-resp-${id}"></div>
             <div class="cal-form-campo"><label for="rt-b-${id}-fala">Fala <span class="rt-lhint">O que eu falo nessa cena.</span></label><textarea id="rt-b-${id}-fala" class="ugc-roteiro-textarea-simples" rows="2" data-f="fala" placeholder="Ex: Vem passar o dia comigo.">${escapeHtml(b.fala)}</textarea></div>
             <div class="rt-ed-grade2">
               <div class="cal-form-campo"><label for="rt-b-${id}-acao">Ação da criadora</label><textarea id="rt-b-${id}-acao" class="ugc-roteiro-textarea-simples" rows="2" data-f="acao" placeholder="Ex: eu ajeitando a mesa">${escapeHtml(b.acao)}</textarea></div>
@@ -19762,6 +19776,8 @@
         })
         .join('');
       ugcRoteiroBlocos.forEach(ugcRenderizarFotosBloco);
+      ugcRoteiroBlocos.forEach(ugcRenderizarRespostasDoBloco);
+      ugcRenderizarResumoRespostas();
       ugcAtualizarLegadoRoteiro();
       ugcRenderizarFichaRoteiro();
     }
@@ -19891,9 +19907,9 @@
         tags.length ? `<div class="rt-f-tags">${tags.map((t) => `<span>${escapeHtml(t)}</span>`).join('')}</div>` : ''
       }</div>`;
 
-      const ganchos = [0, 1, 2].map((i) => pegar('ugc-roteiro-gancho-' + i).trim()).filter(Boolean);
+      const ganchos = [0, 1, 2].map((i) => ({ t: pegar('ugc-roteiro-gancho-' + i).trim(), i })).filter((g) => g.t);
       h += `<div class="rt-f-sec"><h5><i>${num()}</i> O gancho<small>escolha o preferido</small></h5>${
-        ganchos.length ? ganchos.map((g) => `<div class="rt-f-gancho"><q>${escapeHtml(g)}</q></div>`).join('') : `<div>${vazio('gancho')}</div>`
+        ganchos.length ? ganchos.map((g) => `<div class="rt-f-gancho${g.i === ugcRoteiroGanchoEscolhido ? ' escolhido' : ''}"><q>${escapeHtml(g.t)}</q></div>`).join('') : `<div>${vazio('gancho')}</div>`
       }</div>`;
 
       h += `<div class="rt-f-sec"><h5><i>${num()}</i> Roteiro cena a cena</h5>`;
@@ -19904,7 +19920,7 @@
         h += ugcRoteiroBlocos
           .map(
             (b, i) =>
-              `<div class="rt-f-cena"><div class="rt-f-cena-topo"><span class="rt-f-cena-n">${String(i + 1).padStart(2, '0')}</span><span class="rt-f-cena-t">${escapeHtml(b.titulo || 'Cena ' + (i + 1))}</span><span class="rt-f-pilula">${valor(b.tempo, 'tempo')}</span></div>` +
+              `<div class="rt-f-cena"><div class="rt-f-cena-topo"><span class="rt-f-cena-n">${String(i + 1).padStart(2, '0')}</span><span class="rt-f-cena-t">${escapeHtml(b.titulo || 'Cena ' + (i + 1))}</span><span class="rt-f-pilula">${valor(b.tempo, 'tempo')}</span>${ugcRoteiroSituacoes[b.id] ? ugcSeloSituacao(ugcRoteiroSituacoes[b.id]) : ''}</div>` +
               `<div class="rt-f-fala">${valor(b.fala, 'o que eu falo')}</div>` +
               `<div class="rt-f-grade"><div><small>Ação da criadora</small><p>${valor(b.acao, 'o que eu faço')}</p></div>` +
               `<div><small>Enquadramento</small><p>${valor(b.enquadramento, 'enquadramento')}</p></div>` +
@@ -19916,6 +19932,19 @@
           .join('');
       }
       h += '</div>';
+      const direcao = [['Cenário', 'cenario'], ['Luz', 'luz'], ['Figurino e beleza', 'figurino'], ['Edição', 'edicao']]
+        .map(([rotulo, k]) => [rotulo, pegar('ugc-roteiro-direcao-' + k).trim()])
+        .filter((par) => par[1]);
+      if (direcao.length) {
+        h += `<div class="rt-f-sec"><h5><i>${num()}</i> Direção de cena</h5><div class="rt-f-grade">${direcao.map((par) => `<div><small>${par[0]}</small><p>${escapeHtml(par[1])}</p></div>`).join('')}</div></div>`;
+      }
+      const cores = ugcModalCores.filter((c) => c.rotulo || c.hex);
+      if (ugcModalMoodboard.length || cores.length) {
+        h += `<div class="rt-f-sec"><h5><i>${num()}</i> Moodboard e cores</h5>`;
+        if (ugcModalMoodboard.length) h += `<div class="rt-f-fotos">${ugcModalMoodboard.map((f) => `<figure><img src="${escapeHtml(f.url)}" alt="">${f.rotulo ? `<figcaption>${escapeHtml(f.rotulo)}</figcaption>` : ''}</figure>`).join('')}</div>`;
+        if (cores.length) h += `<div class="rt-f-cores">${cores.map((c) => `<span><i style="background:${escapeHtml(c.hex || '#ccc')}"></i>${escapeHtml(c.rotulo || c.hex)}</span>`).join('')}</div>`;
+        h += '</div>';
+      }
       h += '<div class="rt-f-assinatura"><strong>Bruna Medeiros</strong>UGC creator · Portfólio: brunamedeiros.com</div>';
       corpo.innerHTML = h;
 
@@ -19931,8 +19960,193 @@
       return ugcEditorBlocosOk ? [roteiro.formato_video] : roteiro.formato_video.split(' · ').filter(Boolean);
     }
 
+    // ---- Respostas da marca (roteiro-respostas.sql) ----
+    let ugcRespostasOk = false;
+    let ugcRoteiroRespostas = [];
+    let ugcRoteiroSituacoes = {}; // id da cena -> 'aprovada' | 'ajuste'
+    let ugcRoteiroGanchoEscolhido = null;
+    let ugcRoteiroGanchosIniciais = '';
+    let ugcRoteiroStatusInicial = '';
+
+    // Busca o que está no banco agora (a marca pode ter respondido depois que o painel carregou).
+    async function ugcBuscarRespostasRoteiro(roteiroId) {
+      const vazio = { ok: false, roteiro: null, cenas: null, respostas: [] };
+      if (!roteiroId) return vazio;
+      try {
+        const [r, c, p] = await Promise.all([
+          Auth.sb.from('ugc_roteiros').select('*').eq('id', roteiroId).single(),
+          Auth.sb.from('ugc_roteiro_cenas').select('*').eq('roteiro_id', roteiroId),
+          Auth.sb.from('ugc_roteiro_respostas').select('*').eq('roteiro_id', roteiroId).order('created_at', { ascending: true }),
+        ]);
+        return { ok: !p.error, roteiro: r.error ? null : r.data, cenas: c.error ? null : c.data, respostas: p.error ? [] : p.data || [] };
+      } catch (err) {
+        console.error('Erro ao buscar as respostas da marca:', err);
+        return vazio;
+      }
+    }
+
+    function ugcGuardarRespostas(dados) {
+      ugcRespostasOk = dados.ok;
+      ugcRoteiroRespostas = dados.respostas;
+      ugcRoteiroSituacoes = {};
+      (dados.cenas || []).forEach((c) => {
+        if (c.status_marca) ugcRoteiroSituacoes[c.id] = c.status_marca;
+      });
+      ugcRoteiroGanchoEscolhido = dados.roteiro && Number.isInteger(dados.roteiro.gancho_escolhido) ? dados.roteiro.gancho_escolhido : null;
+    }
+
+    const ugcSeloSituacao = (situacao) =>
+      situacao === 'aprovada' ? '<span class="rt-selo ok">Aprovada</span>' : situacao === 'ajuste' ? '<span class="rt-selo adj">Ajuste pedido</span>' : '<span class="rt-selo">Aguardando</span>';
+
+    function ugcRenderizarRespostasDoBloco(b) {
+      const caixa = document.getElementById('rt-b-resp-' + b.id);
+      if (!caixa) return;
+      const situacao = ugcRoteiroSituacoes[b.id];
+      const lista = ugcRoteiroRespostas.filter((r) => r.cena_id === b.id);
+      if (!situacao && !lista.length) {
+        caixa.innerHTML = '';
+        return;
+      }
+      caixa.innerHTML =
+        `<div class="rt-resp-topo">${ugcSeloSituacao(situacao)}${situacao === 'aprovada' ? '<span class="rt-ed-msg">A marca aprovou: melhor não mudar o texto desta cena.</span>' : ''}</div>` +
+        lista
+          .map((r) => {
+            const quem = `${r.tipo === 'sugestao' ? 'Texto sugerido' : 'Comentário'}${r.autor ? ' de ' + escapeHtml(r.autor) : ''}`;
+            const botoes = r.resolvida_em
+              ? '<span class="rt-ed-msg">Resolvido</span>'
+              : `${r.tipo === 'sugestao' ? `<button type="button" class="cal-btn" data-aplicar="${escapeHtml(r.id)}">Aplicar sugestão</button>` : ''}<button type="button" class="cal-btn" data-resolver="${escapeHtml(r.id)}">Marcar como resolvido</button>`;
+            return `<div class="rt-resp${r.resolvida_em ? ' resolvida' : ''}"><p><b>${quem}:</b> ${escapeHtml(r.texto)}</p><div class="rt-ed-acoes">${botoes}</div></div>`;
+          })
+          .join('');
+    }
+
+    function ugcRenderizarResumoRespostas() {
+      const caixa = document.getElementById('rt-ed-respostas');
+      if (!caixa) return;
+      const situacoes = Object.values(ugcRoteiroSituacoes);
+      const aprovadas = situacoes.filter((s) => s === 'aprovada').length;
+      const ajustes = situacoes.filter((s) => s === 'ajuste').length;
+      const gancho = ugcRoteiroGanchoEscolhido === null ? '' : document.getElementById('ugc-roteiro-gancho-' + ugcRoteiroGanchoEscolhido).value.trim();
+      caixa.hidden = !ugcRoteiroAbertoId || !ugcRespostasOk;
+      document.getElementById('rt-ed-respostas-texto').textContent =
+        `${aprovadas} ${aprovadas === 1 ? 'cena aprovada' : 'cenas aprovadas'} · ${ajustes} ${ajustes === 1 ? 'pedido de ajuste' : 'pedidos de ajuste'}` +
+        (gancho ? ` · Gancho escolhido: “${gancho}”` : '');
+      document.getElementById('rt-ed-zerar-respostas').hidden = !aprovadas && !ajustes && !ugcRoteiroRespostas.length && ugcRoteiroGanchoEscolhido === null;
+      const aviso = document.getElementById('rt-ed-aviso-respostas');
+      if (aviso) aviso.hidden = !ugcRoteiroAbertoId || ugcRespostasOk;
+    }
+
+    // Relê as respostas sem perder o que ainda não foi salvo na janela.
+    async function ugcAtualizarRespostas() {
+      const dados = await ugcBuscarRespostasRoteiro(ugcRoteiroAbertoId);
+      ugcGuardarRespostas(dados);
+      if (dados.roteiro) {
+        const campo = document.getElementById('ugc-roteiro-status');
+        const semMudanca = campo.value === ugcRoteiroStatusInicial;
+        ugcRoteiroStatusInicial = dados.roteiro.status || 'Rascunho';
+        if (semMudanca) {
+          campo.value = ugcRoteiroStatusInicial;
+          const foto = JSON.parse(ugcRoteiroSnapshotInicial);
+          foto.status = campo.value;
+          ugcRoteiroSnapshotInicial = JSON.stringify(foto);
+        }
+      }
+      ugcRoteiroBlocos.forEach(ugcRenderizarRespostasDoBloco);
+      ugcRenderizarResumoRespostas();
+      ugcRenderizarFichaRoteiro();
+    }
+
+    async function ugcResolverResposta(resposta) {
+      const { error } = await Auth.sb.from('ugc_roteiro_respostas').update({ resolvida_em: new Date().toISOString() }).eq('id', resposta.id);
+      if (error) throw error;
+      const restam = ugcRoteiroRespostas.some((r) => r.cena_id === resposta.cena_id && r.id !== resposta.id && !r.resolvida_em);
+      if (!restam && ugcRoteiroSituacoes[resposta.cena_id] === 'ajuste') {
+        const { error: erroCena } = await Auth.sb.from('ugc_roteiro_cenas').update({ status_marca: null }).eq('id', resposta.cena_id);
+        if (erroCena) throw erroCena;
+      }
+      const { error: erroStatus } = await Auth.sb.rpc('ugc_recalcular_status_roteiro', { p_roteiro_id: ugcRoteiroAbertoId });
+      if (erroStatus) throw erroStatus;
+    }
+
+    async function ugcCliqueResposta(botao) {
+      const resposta = ugcRoteiroRespostas.find((r) => r.id === (botao.dataset.aplicar || botao.dataset.resolver));
+      if (!resposta) return;
+      botao.disabled = true;
+      try {
+        if (botao.dataset.aplicar) {
+          const bloco = ugcRoteiroBlocos.find((b) => b.id === resposta.cena_id);
+          if (!bloco) return;
+          const ok = await confirmarAcao('A fala desta cena troca pelo texto sugerido e o roteiro é salvo. A cena volta para “Aguardando”, pra marca conferir.', { textoConfirmar: 'Aplicar sugestão', perigo: false });
+          if (!ok) return;
+          bloco.fala = resposta.texto;
+          const id = await salvarModalRoteiro({ semFechar: true });
+          if (!id) return;
+          await ugcResolverResposta(resposta);
+          await ugcReabrirRoteiro(id);
+        } else {
+          await ugcResolverResposta(resposta);
+          await ugcAtualizarRespostas();
+          await carregarUGC();
+        }
+      } catch (err) {
+        console.error('Erro ao tratar a resposta da marca:', err);
+        alert(tr('erro_salvar_generico'));
+      } finally {
+        botao.disabled = false;
+      }
+    }
+
+    async function ugcZerarRespostas() {
+      if (!ugcRoteiroAbertoId) return;
+      if (!(await confirmarAcao('Zerar as respostas da marca deste roteiro? Aprovações, comentários, sugestões e o gancho escolhido são apagados.', { textoConfirmar: 'Zerar respostas' }))) return;
+      try {
+        const passos = [
+          () => Auth.sb.from('ugc_roteiro_respostas').delete().eq('roteiro_id', ugcRoteiroAbertoId),
+          () => Auth.sb.from('ugc_roteiro_cenas').update({ status_marca: null }).eq('roteiro_id', ugcRoteiroAbertoId),
+          () => Auth.sb.from('ugc_roteiros').update({ gancho_escolhido: null }).eq('id', ugcRoteiroAbertoId),
+          () => Auth.sb.rpc('ugc_recalcular_status_roteiro', { p_roteiro_id: ugcRoteiroAbertoId }),
+        ];
+        for (const passo of passos) {
+          const { error } = await passo();
+          if (error) throw error;
+        }
+        await ugcAtualizarRespostas();
+        await carregarUGC();
+      } catch (err) {
+        console.error('Erro ao zerar as respostas:', err);
+        alert(tr('erro_excluir_generico'));
+      }
+    }
+
+    async function ugcReabrirRoteiro(id) {
+      await carregarUGC();
+      const roteiro = ugcRoteirosCache.find((r) => r.id === id);
+      if (roteiro) await abrirModalRoteiro(roteiro);
+    }
+
+    // O link fica sempre visível numa caixinha: se o navegador não deixar copiar sozinho, dá pra copiar na mão.
+    async function ugcMostrarLink(link) {
+      document.getElementById('rt-ed-link').value = link;
+      document.getElementById('rt-ed-link-caixa').hidden = false;
+      try {
+        await navigator.clipboard.writeText(link);
+        return true;
+      } catch (err) {
+        console.error('Não consegui copiar o link sozinho:', err);
+        document.getElementById('rt-ed-link').select();
+        return false;
+      }
+    }
+
     async function abrirModalRoteiro(roteiro) {
       await ugcCarregarEditorBlocos();
+      const frescos = await ugcBuscarRespostasRoteiro(roteiro ? roteiro.id : null);
+      if (frescos.roteiro) roteiro = frescos.roteiro;
+      if (frescos.cenas && roteiro) ugcRoteiroCenasCache = [...ugcRoteiroCenasCache.filter((c) => c.roteiro_id !== roteiro.id), ...frescos.cenas];
+      ugcGuardarRespostas(frescos);
+      ugcRoteiroStatusInicial = roteiro ? roteiro.status || 'Rascunho' : 'Rascunho';
+      ugcRoteiroGanchosIniciais = JSON.stringify([0, 1, 2].map((i) => (roteiro && Array.isArray(roteiro.ganchos) ? (roteiro.ganchos[i] || '').trim() : '')));
+      document.getElementById('rt-ed-link-caixa').hidden = true;
       ugcRoteiroAbertoId = roteiro ? roteiro.id : null;
       document.getElementById('ugc-roteiro-status').value = roteiro ? roteiro.status || 'Rascunho' : 'Rascunho';
 
@@ -19961,7 +20175,6 @@
 
       document.getElementById('ugc-roteiro-marca').value = roteiro ? roteiro.marca || '' : '';
       document.getElementById('ugc-roteiro-produto').value = roteiro ? roteiro.produto || '' : '';
-      document.getElementById('ugc-roteiro-duracao').value = roteiro ? roteiro.duracao_prevista || '' : '';
       document.getElementById('ugc-roteiro-categoria').value = roteiro ? roteiro.categoria || '' : '';
       document.getElementById('ugc-roteiro-conceito').value = roteiro ? roteiro.conceito || '' : '';
       document.getElementById('ugc-roteiro-direcao-cenario').value = roteiro ? roteiro.direcao_cenario || '' : '';
@@ -20014,7 +20227,7 @@
       renderizarMoodboardModal();
 
       document.getElementById('ugc-modal-roteiro-excluir').hidden = !roteiro;
-      document.getElementById('ugc-modal-roteiro-compartilhar').hidden = !roteiro;
+      document.getElementById('ugc-modal-roteiro-compartilhar').hidden = false;
       document.getElementById('ugc-modal-roteiro-revogar-link').hidden = !roteiro;
       document.getElementById('ugc-modal-roteiro-overlay').hidden = false;
       ugcAtualizarEditorBlocosUI();
@@ -20030,7 +20243,6 @@
         status: document.getElementById('ugc-roteiro-status').value,
         produto: document.getElementById('ugc-roteiro-produto').value,
         trabalho: document.getElementById('ugc-roteiro-trabalho').value,
-        duracao: document.getElementById('ugc-roteiro-duracao').value,
         categoria: document.getElementById('ugc-roteiro-categoria').value,
         conceito: document.getElementById('ugc-roteiro-conceito').value,
         direcao_cenario: document.getElementById('ugc-roteiro-direcao-cenario').value,
@@ -20110,7 +20322,8 @@
       document.getElementById('ugc-modal-roteiro-overlay').hidden = true;
     }
 
-    async function salvarModalRoteiro() {
+    async function salvarModalRoteiro(opcoes) {
+      const semFechar = !!opcoes && opcoes.semFechar === true;
       // Com blocos, o texto que o link atual lê é montado a partir deles. Sem blocos, vale o rascunho, mas só se ele foi mexido
       // (senão o texto original, com a formatação antiga, fica como está).
       const rascunho = document.getElementById('ugc-roteiro-rascunho').value;
@@ -20120,10 +20333,9 @@
       else if (rascunho !== ugcRoteiroRascunhoInicial || ugcRoteiroModoBlocosInicial) conteudo = rascunho.trim() ? ugcTextoParaHtmlRoteiro(rascunho) : null;
       const linha = {
         marca: document.getElementById('ugc-roteiro-marca').value.trim() || null,
-        status: document.getElementById('ugc-roteiro-status').value,
+        ...(!ugcRoteiroAbertoId || document.getElementById('ugc-roteiro-status').value !== ugcRoteiroStatusInicial ? { status: document.getElementById('ugc-roteiro-status').value } : {}),
         produto: document.getElementById('ugc-roteiro-produto').value.trim() || null,
         trabalho_id: document.getElementById('ugc-roteiro-trabalho').value || null,
-        duracao_prevista: document.getElementById('ugc-roteiro-duracao').value.trim() || null,
         categoria: document.getElementById('ugc-roteiro-categoria').value.trim() || null,
         conceito: document.getElementById('ugc-roteiro-conceito').value.trim() || null,
         direcao_cenario: document.getElementById('ugc-roteiro-direcao-cenario').value.trim() || null,
@@ -20139,6 +20351,8 @@
         ...(ugcGanchosOk
           ? { ganchos: [0, 1, 2].map((i) => document.getElementById('ugc-roteiro-gancho-' + i).value.trim()).some(Boolean) ? [0, 1, 2].map((i) => document.getElementById('ugc-roteiro-gancho-' + i).value.trim()) : [] }
           : {}),
+        // gancho reescrito: a escolha antiga da marca deixa de valer
+        ...(ugcRespostasOk && ugcGanchosOk && JSON.stringify([0, 1, 2].map((i) => document.getElementById('ugc-roteiro-gancho-' + i).value.trim())) !== ugcRoteiroGanchosIniciais ? { gancho_escolhido: null } : {}),
         marca_cor: document.getElementById('ugc-roteiro-marca-cor-ativa').checked
           ? document.getElementById('ugc-roteiro-marca-cor').value
           : null,
@@ -20211,8 +20425,13 @@
           }
         }
 
-        fecharModalRoteiroForcado();
-        await carregarUGC();
+        if (semFechar) {
+          ugcRoteiroAbertoId = roteiroId;
+        } else {
+          fecharModalRoteiroForcado();
+          await carregarUGC();
+        }
+        return roteiroId;
       } catch (err) {
         console.error('Erro ao salvar roteiro:', err);
         alert(tr('erro_salvar_generico'));
@@ -20239,10 +20458,16 @@
     // share_token da própria linha como segredo, então não precisa de RLS
     // pública nem de login da marca pra ela conseguir ler.
     async function compartilharModalRoteiro() {
-      if (!ugcRoteiroAbertoId) return;
       const btn = document.getElementById('ugc-modal-roteiro-compartilhar');
       btn.disabled = true;
       try {
+        // roteiro novo ou com mudanças: salva primeiro, pra marca ver o que está na tela
+        if (!ugcRoteiroAbertoId || ugcRoteiroTemAlteracoes()) {
+          const id = await salvarModalRoteiro({ semFechar: true });
+          if (!id) return;
+          await ugcReabrirRoteiro(id);
+        }
+        if (!ugcRoteiroAbertoId) return;
         const { data, error } = await Auth.sb
           .from('ugc_roteiros')
           .select('share_token, status')
@@ -20250,7 +20475,7 @@
           .single();
         if (error) throw error;
         const link = `https://brunamedeiros.com/roteiro/?id=${ugcRoteiroAbertoId}&token=${data.share_token}`;
-        await navigator.clipboard.writeText(link);
+        const copiou = await ugcMostrarLink(link);
 
         // Cada vez que o link é (re)compartilhado, a validade é renovada pra
         // mais 30 dias — e o primeiro compartilhamento marca o roteiro como
@@ -20260,14 +20485,18 @@
         if (data.status === 'Rascunho') atualizacoes.status = 'Enviado';
         const { error: erroAtualizar } = await Auth.sb.from('ugc_roteiros').update(atualizacoes).eq('id', ugcRoteiroAbertoId);
         if (!erroAtualizar) {
-          if (atualizacoes.status) document.getElementById('ugc-roteiro-status').value = atualizacoes.status;
+          if (atualizacoes.status) {
+            document.getElementById('ugc-roteiro-status').value = atualizacoes.status;
+            ugcRoteiroStatusInicial = atualizacoes.status;
+            ugcRoteiroSnapshotInicial = capturarEstadoRoteiro();
+          }
           const infoValidade = document.getElementById('ugc-roteiro-link-validade-info');
           infoValidade.textContent = `${tr('ugc_link_valido_prefixo')}${formatarDataHora(new Date(novaExpiracao))}`;
           infoValidade.classList.remove('ugc-link-expirado');
           await carregarUGC();
         }
 
-        alert(tr('ugc_link_roteiro_copiado'));
+        alert(copiou ? tr('ugc_link_roteiro_copiado') : 'O link está na caixinha abaixo do botão: selecione e copie.');
       } catch (err) {
         console.error('Erro ao gerar link do roteiro:', err);
         alert(tr('ugc_erro_copiar'));
@@ -20289,7 +20518,7 @@
         const { error } = await Auth.sb.from('ugc_roteiros').update({ share_token: novoToken, share_expira_em: novaExpiracao }).eq('id', ugcRoteiroAbertoId);
         if (error) throw error;
         const link = `https://brunamedeiros.com/roteiro/?id=${ugcRoteiroAbertoId}&token=${novoToken}`;
-        await navigator.clipboard.writeText(link);
+        await ugcMostrarLink(link);
         const infoValidade = document.getElementById('ugc-roteiro-link-validade-info');
         infoValidade.textContent = `${tr('ugc_link_valido_prefixo')}${formatarDataHora(new Date(novaExpiracao))}`;
         infoValidade.classList.remove('ugc-link-expirado');

@@ -40,7 +40,7 @@ export default {
     // Lista explícita do que a marca pode ver. NUNCA incluir rascunho, observações,
     // objetivo, trabalho vinculado nem o token.
     const CAMPOS = "marca, produto, campanha, tipo_conteudo, duracao_prevista, conteudo, marca_cor, moodboard_imagens, conceito, direcao_cenario, direcao_luz, direcao_figurino, direcao_edicao, cores, share_token, share_expira_em";
-    const CAMPOS_FICHA = CAMPOS + ", formato_video, formatos, tags_conceito, ganchos, modelo_blocos";
+    const CAMPOS_FICHA = CAMPOS + ", formato_video, formatos, tags_conceito, ganchos, modelo_blocos, status, gancho_escolhido";
     const buscarRoteiro = (campos: string) => ctx.supabaseAdmin.from("ugc_roteiros").select(campos).eq("id", id).maybeSingle();
 
     let resposta = await buscarRoteiro(CAMPOS_FICHA);
@@ -58,12 +58,27 @@ export default {
 
     const CENAS = "ordem, fala, o_que_fazer, tipo_cena, descricao_cena, faixa_tempo, funcao_cena, referencias_imagens";
     const buscarCenas = (campos: string) => ctx.supabaseAdmin.from("ugc_roteiro_cenas").select(campos).eq("roteiro_id", id).order("ordem", { ascending: true });
-    let respostaCenas = await buscarCenas(CENAS + ", id, enquadramento, broll, texto_tela");
+    let respostaCenas = await buscarCenas(CENAS + ", id, enquadramento, broll, texto_tela, status_marca");
+    // sem roteiro-respostas.sql a ficha aparece só pra leitura
+    let respostasAtivas = !respostaCenas.error;
+    if (respostaCenas.error?.code === "42703") respostaCenas = await buscarCenas(CENAS + ", id, enquadramento, broll, texto_tela");
     if (respostaCenas.error?.code === "42703") respostaCenas = await buscarCenas(CENAS);
     const cenas = respostaCenas.data;
     const erroCenas = respostaCenas.error;
 
     if (erroCenas) return jsonResponse({ ok: false, error: erroCenas.message }, 500);
+
+    // o que a própria marca já respondeu neste roteiro
+    let respostas: unknown[] = [];
+    if (respostasAtivas) {
+      const r = await ctx.supabaseAdmin
+        .from("ugc_roteiro_respostas")
+        .select("cena_id, tipo, texto, autor, created_at")
+        .eq("roteiro_id", id)
+        .order("created_at", { ascending: true });
+      if (r.error) respostasAtivas = false;
+      else respostas = r.data || [];
+    }
 
     // Best-effort: registra que a marca abriu o link, pra Bruna ver isso no
     // painel. Se falhar, não impede a marca de ver o roteiro.
@@ -73,6 +88,6 @@ export default {
     if (erroVisualizacao) console.error("Erro ao registrar visualização do roteiro:", erroVisualizacao.message);
 
     const { share_token: _descartado, share_expira_em: _tambemDescartado, ...roteiroSeguro } = roteiro;
-    return jsonResponse({ ok: true, roteiro: roteiroSeguro, cenas });
+    return jsonResponse({ ok: true, roteiro: roteiroSeguro, cenas, respostas, respostas_ativas: respostasAtivas });
   }),
 };

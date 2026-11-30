@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="css/painel-theme.css?v=20261130b">
+<link rel="stylesheet" href="css/painel-theme.css?v=20261130c">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
@@ -1230,6 +1230,7 @@
             <button class="ugc-subnav-btn" data-ugc-pagina="roteiros" type="button" data-i18n="ugc_roteiros">Roteiros</button>
             <button class="ugc-subnav-btn" data-ugc-pagina="ganchos" type="button" data-i18n="ugc_ganchos">Ganchos</button>
             <button class="ugc-subnav-btn" data-ugc-pagina="prospeccao" type="button" data-i18n="ugc_prospeccao">Prospecção</button>
+            <button class="ugc-subnav-btn" data-ugc-pagina="abordagem" type="button" data-i18n="ugc_abordagem">Abordagem</button>
             <button class="ugc-subnav-btn" data-ugc-pagina="contratos" type="button" data-i18n="ugc_contratos">Contratos</button>
           </div>
 
@@ -1328,6 +1329,10 @@
             <div id="ugc-roteiros-grade" class="ugc-roteiros-grade"></div>
           </div>
           <div id="ugc-pagina-ganchos" class="ugc-pagina" hidden></div>
+
+          <div id="ugc-pagina-abordagem" class="ugc-pagina" hidden>
+            <div id="abd-aba" class="gl-vista"></div>
+          </div>
 
           <div id="ugc-pagina-prospeccao" class="ugc-pagina" hidden>
             <div id="prospeccao-vista-contatos">
@@ -1568,21 +1573,10 @@
                     <p class="cal-todas-resumo" id="ferr-pasta-resumo"></p>
                   </div>
                   <div class="ferr-pasta-acoes">
-                    <button type="button" id="btn-abd-voltar-modelos" class="cal-btn" hidden>💌 Modelos</button>
                     <button type="button" id="btn-ferr-reorganizar" class="cal-btn">Reorganizar</button>
                     <button type="button" id="btn-ferr-editar-pasta" class="cal-btn">Editar pasta</button>
                     <button type="button" id="btn-ferr-nova-ferramenta" class="cal-btn cal-btn-primario">+ Nova ferramenta</button>
                   </div>
-                </div>
-                <!-- Central de modelos: só aparece na pasta "Abordagem" -->
-                <div id="abd-central" class="abd-central" hidden>
-                  <div class="abd-central-topo">
-                    <h3 class="abd-central-titulo">💌 Modelos de abordagem</h3>
-                    <p class="abd-central-resumo">Escolha um modelo, responda os campos e copie a abordagem pronta.</p>
-                  </div>
-                  <div class="cal-filtro-grupo abd-abas" id="abd-abas"></div>
-                  <div id="abd-modelo-area"></div>
-                  <div class="abd-central-rodape"><button type="button" id="btn-abd-ver-itens" class="abd-link-discreto">Ver os itens da pasta</button></div>
                 </div>
                 <div id="ferr-itens-lista" class="ferr-itens-grade"></div>
               </div>
@@ -3567,7 +3561,7 @@
     </div>
 
 
-    <!-- Modal: abordagem de uma marca (usa os modelos de Ferramentas > Abordagem) -->
+    <!-- Modal: abordagem de uma marca (modelos I.M.Ã. e os "prompt com campos" da pasta Abordagem) -->
     <div id="abd-modal-overlay" class="pl-modal-overlay" hidden>
       <div class="pl-modal ferr-item-modal abd-modal-largo">
         <div class="pl-modal-topo">
@@ -5530,6 +5524,7 @@
         ugc_roteiros: '📝 Roteiros',
         ugc_prospeccao: '🎯 Prospecção',
         ugc_ganchos: '🪝 Ganchos',
+        ugc_abordagem: '💌 Abordagem',
         ugc_contratos: '📄 Contratos',
         ugc_precos: '💰 Preços',
         ugc_resultados: '📈 Resultados',
@@ -6922,6 +6917,7 @@
         ugc_roteiros: '📝 Scripts',
         ugc_prospeccao: '🎯 Prospecting',
         ugc_ganchos: '🪝 Hooks',
+        ugc_abordagem: '💌 Pitch',
         ugc_contratos: '📄 Contracts',
         ugc_precos: '💰 Pricing',
         ugc_resultados: '📈 Results',
@@ -8418,7 +8414,7 @@
       });
       document.getElementById('btn-contatos-novo').addEventListener('click', () => abrirModalContato(null));
       abdLigarEventos();
-      abdCentralLigarEventos();
+      abdAbaLigarEventos();
       dashLigarEventos();
       document.getElementById('btn-contatos-baixar-csv').addEventListener('click', exportarContatosCSV);
       document.getElementById('btn-contatos-selecionar-todas').addEventListener('click', selecionarTodosContatosFiltrados);
@@ -17555,6 +17551,7 @@ Antes de desistir de [resultado], vê isso.`;
       document.querySelectorAll('.ugc-subnav-btn').forEach((b) => b.classList.toggle('ativo', b.dataset.ugcPagina === pagina));
       document.querySelectorAll('.ugc-pagina').forEach((p) => (p.hidden = p.id !== 'ugc-pagina-' + pagina));
       if (pagina === 'ganchos') glAbrir('ugc-pagina-ganchos');
+      if (pagina === 'abordagem') abdAbaRenderizar();
     }
 
     function trocarSubAbaFinanceiro(pagina) {
@@ -26901,21 +26898,8 @@ Antes de desistir de [resultado], vê isso.`;
       btnReorganizar.classList.toggle('cal-btn-primario', ferrModoEdicao);
       btnReorganizar.disabled = itens.length < 2 && !ferrModoEdicao;
 
-      // A pasta "Abordagem" abre na central de modelos (o resto continua igual).
-      const ehAbordagem = abdNormalizar(pasta.nome) === 'abordagem';
-      if (!ehAbordagem || abdPastaUltima !== pasta.id) abdMostrarItens = false;
-      abdPastaUltima = pasta.id;
-      const emCentral = ehAbordagem && !abdMostrarItens;
-      document.getElementById('abd-central').hidden = !emCentral;
-      document.getElementById('ferr-itens-lista').hidden = emCentral;
-      btnReorganizar.hidden = emCentral;
-      document.getElementById('btn-ferr-nova-ferramenta').hidden = emCentral;
-      document.getElementById('btn-abd-voltar-modelos').hidden = !(ehAbordagem && abdMostrarItens);
-      if (emCentral) {
-        document.getElementById('ferr-pasta-resumo').textContent = 'Modelos reutilizáveis de abordagem.';
-        abdCentralRenderizar(pasta);
-        return;
-      }
+      btnReorganizar.hidden = false;
+      document.getElementById('btn-ferr-nova-ferramenta').hidden = false;
 
       const lista = document.getElementById('ferr-itens-lista');
       lista.classList.toggle('ferr-modo-reorganizar', ferrModoEdicao);
@@ -28443,6 +28427,9 @@ Antes de desistir de [resultado], vê isso.`;
       aviso.hidden = !msg;
       document.getElementById('abdm-acoes-versao').hidden = !(modeloAtual && modeloAtual.embutido);
       document.getElementById('abdm-copiar-assunto').hidden = !(modeloAtual && modeloAtual.embutido && ABD_EMBUTIDOS[modeloAtual.embutido].temAssunto);
+      const variasVersoes = !!(modeloAtual && modeloAtual.embutido && ABD_EMBUTIDOS[modeloAtual.embutido].versoes.length > 1);
+      document.getElementById('abdm-outra-versao').hidden = !variasVersoes;
+      document.getElementById('abdm-original').hidden = !variasVersoes;
 
       abdRenderizarCampos();
       abdAtualizarPrevia();
@@ -29637,573 +29624,442 @@ Antes de desistir de [resultado], vê isso.`;
 
 
     // ==========================================================================
-    // Ferramentas > Abordagem: central de "Modelos de abordagem". Cada modelo tem
-    // os próprios campos e gera o próprio resultado (com prévia em celular).
-    // - E-mail: modelo embutido (campos e versões definidos abaixo).
-    // - Seu Influencer: continua sendo a ferramenta "Prompt com campos" que já
-    //   existe na pasta; aqui só ganha uma apresentação nova.
-    // - Versão de DM e Segundo e-mail: reservados, ainda sem estrutura.
-    // Para adicionar um modelo novo, é só incluir uma entrada em ABD_MODELOS.
+    // Abordagem pelo método I.M.Ã. (UGC/Publi > Abordagem)
     // ==========================================================================
+    // I (Impacto): a primeira linha fala do produto, de uma dor ou de uma oportunidade, nunca da creator.
+    // M (Magnetismo): vivência real e prova. A (Ação): convite leve.
+    // Os mesmos modelos (ABD_EMBUTIDOS) servem à aba e à abordagem salva em cada marca.
 
-    const ABD_MODELOS = [
-      { id: 'email', rotulo: 'E-mail', tipo: 'embutido' },
-      { id: 'dm', rotulo: 'Versão de DM', tipo: 'embutido' },
-      { id: 'segundo-email', rotulo: 'Segundo e-mail', tipo: 'embutido' },
-      { id: 'seu-influencer', rotulo: 'Seu Influencer', tipo: 'ferramenta', nomeFerramenta: 'si', plataforma: 'seuinfluencer' },
+    // Os 30 nichos da biblioteca. A ideia só preenche dor, gancho e cena: vivência e prova são sempre dela.
+    // [id, emoji, nome, dor, gancho, cena]
+    const ABD_NICHOS = [
+      ['beleza-cabelo', '💄', 'Beleza & Cabelo', 'cabelo que perde o brilho rápido', 'Seu cabelo fica opaco dois dias depois de lavar?', 'a textura do produto de perto, a aplicação e o cabelo seco na luz natural'],
+      ['papelaria', '🖊️', 'Papelaria & Estudos', 'anotação bagunçada', 'Se você reescreve tudo porque ficou bagunçado, olha isso.', 'a mesa antes e depois, a caneta no papel de perto e a página pronta'],
+      ['skincare', '🧴', 'Skincare & Dermocosméticos', 'pele brilhando no meio do dia', 'Passou protetor de manhã e a pele já está brilhando?', 'a textura no dedo, a aplicação de perto e a pele na luz da janela'],
+      ['perfumaria', '🌸', 'Perfumaria', 'perfume que some em pouco tempo', 'Seu perfume some antes do almoço?', 'o frasco na penteadeira, a borrifada e o momento do dia em que ele entra'],
+      ['unhas', '💅', 'Unhas & Esmaltes', 'esmalte que descasca rápido', 'Esmalte descascando no terceiro dia, de novo?', 'o passo a passo nas mãos, de perto, e como fica depois de alguns dias'],
+      ['clinicas', '✨', 'Clínicas & Estética', 'medo de não gostar do resultado', 'Quer fazer o procedimento, mas tem medo de se arrepender?', 'a chegada, o atendimento, o processo explicado e a sensação depois'],
+      ['moda-feminina', '👗', 'Moda Feminina', 'não saber como combinar a peça', 'Três jeitos de usar a mesma peça sem parecer repetida.', 'a mesma peça em três combinações, de casa para a rua'],
+      ['moda-praia', '👙', 'Moda Praia', 'dúvida sobre o que usar por cima na praia', 'A saída de praia que também funciona no almoço.', 'a saída de praia por cima da roupa, o tecido de perto e o passeio'],
+      ['moda-fitness', '🏋️‍♀️', 'Moda Fitness', 'roupa de treino que sai do lugar', 'Ajeitando a roupa a cada exercício?', 'o tecido e o cós de perto e um treino de verdade'],
+      ['calcados', '👟', 'Calçados', 'sapato bonito que machuca', 'Será que esse sapato aguenta um dia inteiro?', 'o sapato nos pés ao longo do dia, andando na rua'],
+      ['bolsas', '👜', 'Bolsas & Acessórios', 'bolsa em que nada se acha', 'O que cabe nessa bolsa? Vamos testar.', 'os itens do dia entrando um a um e a bolsa em uso'],
+      ['joias', '💍', 'Joias & Semijoias', 'acessório que escurece', 'Acessório que escurece em um mês, de novo?', 'as peças de perto, na luz natural, e a combinação no dia a dia'],
+      ['oculos', '🕶️', 'Óculos', 'armação que não combina com o rosto', 'Como escolher óculos sem provar cinquenta?', 'os modelos no rosto, o detalhe da armação e o uso na rua'],
+      ['home-decor', '🏡', 'Home & Decor', 'canto da casa que parece sempre bagunçado', 'Um item que muda a cara desse canto.', 'o canto antes, a montagem e o depois'],
+      ['velas', '🕯️', 'Velas & Aromas', 'casa sem sensação de aconchego', 'O que acender quando o dia acaba.', 'a vela sendo acesa, a luz no ambiente e o momento de descanso'],
+      ['limpeza', '🧼', 'Limpeza & Organização', 'faxina que leva o sábado inteiro', 'Sua faxina leva o sábado todo?', 'a sujeira de verdade, o produto em ação e o antes e depois'],
+      ['cozinha', '🍳', 'Eletroportáteis & Cozinha', 'falta de tempo para cozinhar', 'O jantar de quem chegou tarde e não quer pedir delivery.', 'os ingredientes, o aparelho funcionando e o prato pronto'],
+      ['alimentacao', '🍔', 'Alimentação & Delivery', 'nunca saber o que pedir', 'Se você nunca sabe o que pedir, começa por esse.', 'o pedido chegando, a comida de perto e a primeira mordida'],
+      ['suplementos', '💪', 'Suplementos & Wellness', 'comprar o pote e esquecer de tomar', 'Compra o pote e esquece de tomar?', 'o preparo dentro de uma rotina real, sem prometer resultado'],
+      ['mercado', '🛒', 'Supermercado & Varejo local', 'ir ao mercado e esquecer o que importa', 'Uma compra rápida que resolve a semana.', 'o corredor, os itens escolhidos e o carrinho pronto'],
+      ['cafes', '☕', 'Cafés & Bebidas', 'café sem graça em casa', 'Seu café em casa é sempre sem graça?', 'o preparo de perto, o som e a xícara pronta'],
+      ['tecnologia', '🎧', 'Tecnologia & Eletrônicos', 'acessório que falha na hora que precisa', 'Seu fone descarrega bem na hora que você precisa?', 'o produto saindo da caixa, o uso na rua e a bateria'],
+      ['gamer', '🎮', 'Gamer & Setup', 'setup bonito e desconfortável', 'Seu setup é bonito, mas cansa depois de uma hora?', 'o setup antes, a troca da peça e o uso'],
+      ['financas', '💳', 'Finanças & Apps', 'não saber para onde o dinheiro vai', 'Fim do mês e você não sabe para onde foi o dinheiro?', 'a tela do aplicativo em uso, com dados fictícios, resolvendo uma tarefa'],
+      ['relacionamento', '💘', 'Apps de Relacionamento', 'conversa que não passa do oi', 'Sua conversa morre no segundo oi?', 'a tela com perfil fictício e um recurso do aplicativo em uso'],
+      ['educacao', '📚', 'Educação & Cursos', 'começar um curso e não terminar', 'Já começou o mesmo curso três vezes?', 'a rotina de estudo, a tela da aula e o caderno'],
+      ['maternidade', '🧸', 'Maternidade & Bebê', 'bolsa do bebê desorganizada', 'A bolsa do bebê vira bagunça a cada saída?', 'a bolsa sendo organizada e o item em uso na rotina'],
+      ['pets', '🐾', 'Pets & Acessórios', 'pet que enjoa do brinquedo rápido', 'Seu pet larga o brinquedo em cinco minutos?', 'a reação do pet de verdade, sem forçar'],
+      ['viagem', '🌴', 'Viagem & Hotelaria', 'escolher hospedagem no escuro', 'Antes de reservar, vê como é de verdade.', 'a chegada, o quarto, o café e um detalhe que não aparece nas fotos'],
+      ['livros', '📖', 'Livros & Clubes de leitura', 'não saber o que ler depois', 'Sem saber qual vai ser o próximo livro?', 'o livro nas mãos, uma página marcada e o cantinho de leitura'],
     ];
-    const ABD_RESPOSTAS_KEY = 'painel_abordagem_respostas';
 
-    const ABD_EMAIL = {
-      resumo: 'Um e-mail em quatro parágrafos: quem sou e como cheguei até a marca, a conexão entre a gente, a ideia de conteúdo e o convite final. Responda os campos e o e-mail se monta ao lado.',
-      grupos: [
-        {
-          n: 1,
-          titulo: 'Quem sou + como cheguei até a marca',
-          dica: 'Apresenta você e conta, de forma natural, como a marca apareceu no seu caminho.',
-          campos: [
-            { k: 'contato', rotulo: 'Nome da pessoa ou da equipe', ph: 'Ex: Marina, ou equipe Solar', req: true },
-            { k: 'marca', rotulo: 'Nome da marca', ph: 'Ex: Solar', req: true },
-            { k: 'como', rotulo: 'Como você conheceu a marca', leadin: 'Cheguei até a marca…', ph: 'Ex: pesquisando produtos de skincare e caí no perfil de vocês', req: true, area: true },
-            { k: 'atencao', rotulo: 'O que chamou sua atenção', leadin: 'O que mais chamou minha atenção foi…', ph: 'Ex: o cuidado com os ingredientes', req: true, area: true },
-          ],
-        },
-        {
-          n: 2,
-          titulo: 'Conexão',
-          dica: 'Por que vocês fazem sentido juntas. Preencha só o que for verdade e útil, o que ficar vazio some do texto.',
-          campos: [
-            { k: 'rotina', rotulo: 'Minha rotina', leadin: 'Na minha rotina…', ph: 'Ex: uso esse tipo de produto todos os dias', area: true },
-            { k: 'estilo', rotulo: 'Meu estilo de conteúdo', leadin: 'Meu conteúdo é…', ph: 'Ex: leve, do dia a dia, mostrando o uso real', area: true },
-            { k: 'publico', rotulo: 'Meu público', leadin: 'Meu público é…', ph: 'Ex: formado por pessoas que gostam de descobrir marcas novas', area: true },
-            { k: 'conexao', rotulo: 'O que me conecta à marca ou ao produto', leadin: 'O que me conecta à marca é…', ph: 'Ex: o mesmo cuidado com o que a gente consome', area: true },
-          ],
-        },
-        {
-          n: 3,
-          titulo: 'Ideia de conteúdo',
-          dica: 'A ideia que você pensou para a marca, clara e interessante, sem tom de proposta formal.',
-          campos: [
-            { k: 'produto', rotulo: 'Produto', ph: 'Ex: o sérum, a linha de cuidados, o kit', req: true },
-            { k: 'ideia', rotulo: 'Ideia ou conceito', leadin: 'A ideia é…', ph: 'Ex: mostrar a rotina da manhã com o produto do início ao fim', req: true, area: true },
-            { k: 'gancho', rotulo: 'Gancho', leadin: 'A primeira frase ou cena do vídeo', ph: 'Ex: Achei que esse produto era só mais um…', req: true, area: true },
-            { k: 'formato', rotulo: 'Formato (opcional)', leadin: 'O formato seria…', ph: 'Ex: um Reels vertical de 30 a 40 segundos', area: true },
-            { k: 'desenvolvimento', rotulo: 'Como o conteúdo seria desenvolvido (opcional)', leadin: 'Na prática…', ph: 'Ex: começo mostrando o problema, depois o uso e termino com o resultado', area: true },
-            { k: 'detalhe', rotulo: 'Detalhe importante da execução (opcional)', ph: 'Ex: Gravo em casa com luz natural.', area: true },
-          ],
-        },
-        {
-          n: 4,
-          titulo: 'Convite e portfólio',
-          dica: 'Convite para conversar e, logo depois, o link do seu portfólio.',
-          campos: [
-            { k: 'convite', rotulo: 'Convite final (opcional)', ph: 'Deixe vazio para usar o convite padrão de cada versão', area: true },
-            { k: 'portfolio', rotulo: 'Link do portfólio', padrao: 'brunamedeiros.com', req: true },
-          ],
-        },
-        {
-          n: 0,
-          titulo: 'Assunto do e-mail',
-          dica: 'Deixe vazio para usar o assunto sugerido em cada versão.',
-          campos: [{ k: 'assunto', rotulo: 'Assunto (opcional)', ph: 'Ex: Ideia de conteúdo para a Solar' }],
-        },
-      ],
-      versoes: 3,
+    const ABD_CAMPOS = {
+      marca: { k: 'marca', rotulo: 'Nome da marca', ph: 'Ex: Solar', req: true },
+      contato: { k: 'contato', rotulo: 'Nome de quem recebe (opcional)', ph: 'Ex: Marina. Vazio usa "equipe + marca"' },
+      produto: { k: 'produto', rotulo: 'Produto, com o artigo', ph: 'Ex: o sérum de vitamina C', req: true },
+      oportunidade: { k: 'oportunidade', rotulo: 'Oportunidade que você viu', leadin: 'Vi que vocês estão…', ph: 'Ex: lançando a linha de verão', area: true },
+      dor: { k: 'dor', rotulo: 'Dor que o produto resolve', leadin: 'Um problema comum é…', ph: 'Ex: pele brilhando no meio do dia', area: true },
+      rotina: { k: 'rotina', rotulo: 'Sua vivência real', leadin: 'Na minha rotina…', ph: 'Ex: passo sérum toda manhã antes de maquiar', area: true },
+      prova: { k: 'prova', rotulo: 'Prova ou demonstração (opcional)', ph: 'Ex: Já gravei a textura de 5 marcas de skincare', area: true },
+      gancho: { k: 'gancho', rotulo: 'Gancho do vídeo', leadin: 'A primeira frase falada', ph: 'Ex: Passou protetor e a pele já está brilhando?', area: true, req: true },
+      cena: { k: 'cena', rotulo: 'O que o vídeo mostra', leadin: 'O vídeo mostra…', ph: 'Ex: a textura no dedo e a aplicação de perto', area: true, req: true },
+      final: { k: 'final', rotulo: 'Como o vídeo termina (opcional)', ph: 'Ex: Termina com a pele no fim do dia', area: true },
+      convite: { k: 'convite', rotulo: 'Convite (opcional)', ph: 'Vazio usa o convite padrão', area: true },
+      portfolio: { k: 'portfolio', rotulo: 'Link do portfólio', padrao: 'brunamedeiros.com', req: true },
+      assunto: { k: 'assunto', rotulo: 'Assunto do e-mail (opcional)', ph: 'Vazio usa o assunto sugerido' },
     };
 
-    // Gera assunto e corpo do e-mail de acordo com as respostas e a versão (0 = original).
-    function abdEmailGerar(vals, versao) {
-      const faltando = new Set();
-      const rotulos = {};
-      ABD_EMAIL.grupos.forEach((g) => g.campos.forEach((c) => { rotulos[c.k] = c.rotulo.replace(/\s*\(opcional\)/, ''); }));
-      const limpo = (t) => (t || '').trim().replace(/[\s.!?]+$/, '');
-      const obrig = (k) => {
-        const t = limpo(vals[k]);
-        if (t) return t;
-        faltando.add(rotulos[k]);
-        return '[' + rotulos[k].toLowerCase() + ']';
-      };
-      const opc = (k) => limpo(vals[k]);
-      const V = versao;
-
-      // Parágrafo 1
-      const contato = obrig('contato');
-      const marca = obrig('marca');
-      const como = obrig('como');
-      const atencao = obrig('atencao');
-      const abertura = [
-        `Oi, ${contato}! Tudo bem? ✨`,
-        `Olá, ${contato}! Tudo bem por aí?`,
-        `Oi, ${contato}! Espero que sua semana esteja ótima :)`,
-      ][V];
-      const apresentacao = [
-        `Aqui é a Bruna, criadora de conteúdo UGC (@brunalmedeiroos). Cheguei até a marca ${marca} ${como}. Olhando com calma, o que mais chamou minha atenção foi ${atencao}.`,
-        `Me chamo Bruna, sou criadora de conteúdo UGC (@brunalmedeiroos) e queria contar como a marca ${marca} apareceu no meu caminho: ${como}. Desde então, o que mais ficou na minha cabeça foi ${atencao}.`,
-        `Sou a Bruna, criadora de conteúdo UGC (@brunalmedeiroos), e a marca ${marca} cruzou meu caminho ${como}. Fiquei especialmente encantada com ${atencao}.`,
-      ][V];
-      const p1 = abertura + '\n\n' + apresentacao;
-
-      // Parágrafo 2
-      const rotina = opc('rotina');
-      const estilo = opc('estilo');
-      const publico = opc('publico');
-      const conexao = opc('conexao');
-      const R = rotina ? `Na minha rotina, ${rotina}.` : '';
-      let E = '';
-      if (estilo && publico) E = `Meu conteúdo é ${estilo}, e meu público é ${publico}.`;
-      else if (estilo) E = `Meu conteúdo é ${estilo}.`;
-      else if (publico) E = `Meu público é ${publico}.`;
-      const C = conexao ? `O que me conecta à marca é ${conexao}.` : '';
-      const intro2 = ['Acho que a gente faz muito sentido junto.', 'Por que acho que temos tudo a ver?', 'Sinto que existe uma conexão real entre a gente.'][V];
-      const ordem = [[R, E, C], [C, R, E], [E, R, C]][V].filter(Boolean);
-      let miolo2 = ordem.join(' ');
-      if (!miolo2) {
-        faltando.add('Conexão com a marca');
-        miolo2 = '[conexão com a marca]';
-      }
-      const p2 = intro2 + ' ' + miolo2;
-
-      // Parágrafo 3
-      const produto = obrig('produto');
-      const ideia = obrig('ideia');
-      const gancho = obrig('gancho').replace(/^[“”"']+|[“”"']+$/g, '');
-      const formato = opc('formato');
-      const desenv = opc('desenvolvimento');
-      let detalhe = opc('detalhe');
-      if (detalhe) detalhe = detalhe.charAt(0).toUpperCase() + detalhe.slice(1) + '.';
-      const p3partes = [
-        [
-          `Pensei em um conteúdo com ${produto}, e a ideia é ${ideia}. O vídeo começaria com o gancho: “${gancho}”.`,
-          formato && `O formato seria ${formato}.`,
-          desenv && `Na prática, ${desenv}.`,
-          detalhe,
-        ],
-        [
-          `A ideia de conteúdo que pensei envolve ${produto}: ${ideia}. Para abrir o vídeo, eu usaria este gancho: “${gancho}”.`,
-          formato && `Seria ${formato}.`,
-          desenv && `Ao longo do vídeo, ${desenv}.`,
-          detalhe,
-        ],
-        [
-          `Minha ideia é criar um conteúdo com ${produto}: ${ideia}. Ele começaria assim: “${gancho}”.`,
-          formato && `Pensei em ${formato}.`,
-          desenv && `O desenvolvimento seria simples: ${desenv}.`,
-          detalhe,
-        ],
-      ][V];
-      const p3 = p3partes.filter(Boolean).join(' ');
-
-      // Parágrafo 4
-      const conviteBruto = (vals.convite || '').trim();
-      const convite =
-        conviteBruto ||
-        [
-          'Se fizer sentido para vocês, vou adorar conversar melhor sobre essa ideia. :)',
-          'O que acham de conversarmos mais sobre essa ideia? Vou adorar construir isso junto com vocês. :)',
-          'Se essa ideia fizer sentido para vocês, me contam o que acham? Vou adorar conversar mais sobre ela. :)',
-        ][V];
-      const portfolio = (vals.portfolio || '').trim() || (faltando.add(rotulos.portfolio), '[' + rotulos.portfolio.toLowerCase() + ']');
-      const p4 = convite + '\n\nPortfólio: ' + portfolio;
-
-      const assuntoManual = (vals.assunto || '').trim();
-      const marcaAssunto = (vals.marca || '').trim() || '[nome da marca]';
-      const assunto =
-        assuntoManual ||
-        [`Ideia de conteúdo para ${marcaAssunto}`, `Uma ideia de conteúdo pensada para ${marcaAssunto}`, `Parceria de conteúdo com ${marcaAssunto}`][V];
-
-      const corpo = [p1, p2, p3, p4].join('\n\n');
-      return { assunto, corpo, faltando: [...faltando], palavras: corpo.trim().split(/\s+/).length };
+    // Monta os grupos I, M e A só com os campos que o modelo usa.
+    function abdGrupos(chaves) {
+      const grupos = [
+        { n: 'I', titulo: 'Impacto', dica: 'A primeira linha: o produto, a dor ou a oportunidade. Nunca sobre você.', chaves: ['marca', 'contato', 'produto', 'oportunidade', 'dor'] },
+        { n: 'M', titulo: 'Magnetismo', dica: 'O que é verdade na sua vida e como o vídeo prova. Não invente.', chaves: ['rotina', 'prova', 'gancho', 'cena', 'final'] },
+        { n: 'A', titulo: 'Ação', dica: 'O convite leve para o próximo passo.', chaves: ['convite', 'portfolio', 'assunto'] },
+      ];
+      return grupos
+        .map((g) => ({ n: g.n, titulo: g.titulo, dica: g.dica, campos: g.chaves.filter((k) => chaves.includes(k)).map((k) => ABD_CAMPOS[k]) }))
+        .filter((g) => g.campos.length);
     }
 
-    // ---- Versão de DM e Segundo e-mail: cada um com os próprios campos e versões ----
-
-    // Auxiliares dos geradores: obrigatório (vira [campo] destacado quando vazio) e opcional.
-    function abdAuxGerador(grupos, vals) {
+    // Um modelo escreve o texto uma vez; \u0001..\u0002 marca o que ela preencheu e \u0003..\u0004 o que falta.
+    function abdMontar(escrever, vals) {
       const faltando = new Set();
-      const rotulos = {};
-      grupos.forEach((g) =>
-        g.campos.forEach((c) => {
-          rotulos[c.k] = c.rotulo.replace(/\s*\(opcional\)/, '');
-        })
-      );
-      const limpo = (t) => (t || '').trim().replace(/[\s.!?]+$/, '');
+      const bruto = (k) => String(vals[k] || '').trim();
+      const sem = (t) => t.replace(/[\s.!?…]+$/, '');
+      const maiuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+      const minuscula = (t) => (/^[A-ZÀ-Ú][a-zà-ú\s]/.test(t) ? t.charAt(0).toLowerCase() + t.slice(1) : t);
+      const posto = (t) => '\u0001' + t + '\u0002';
+      const falta = (nome) => {
+        faltando.add(nome);
+        return '\u0003' + nome + '\u0004';
+      };
+      const t = {
+        tem: (k) => !!bruto(k),
+        // obrigatório que continua a frase
+        meio: (k, nome) => (bruto(k) ? posto(minuscula(sem(bruto(k)))) : falta(nome)),
+        // obrigatório do jeito que ela escreveu (nomes)
+        nome: (k, nome) => (bruto(k) ? posto(sem(bruto(k))) : falta(nome)),
+        // frase inteira
+        frase: (k) => posto(maiuscula(sem(bruto(k)))),
+        gancho: () => (bruto('gancho') ? posto(maiuscula(bruto('gancho').replace(/^[“”"']+|[“”"']+$/g, ''))) : falta('gancho')),
+        livre: (k) => posto(bruto(k)),
+        falta,
+      };
+      const partes = escrever(t);
+      const limpar = (s) => (s || '').replace(/[\u0001\u0002]/g, '').replace(/\u0003([^\u0004]*)\u0004/g, '[$1]');
+      const corpo = limpar(partes.corpo);
       return {
-        faltando,
-        limpo,
-        obrig: (k) => {
-          const t = limpo(vals[k]);
-          if (t) return t;
-          faltando.add(rotulos[k]);
-          return '[' + rotulos[k].toLowerCase() + ']';
-        },
-        opc: (k) => limpo(vals[k]),
+        assunto: limpar(partes.assunto),
+        corpo,
+        marcadoCorpo: partes.corpo,
+        marcadoAssunto: partes.assunto || '',
+        faltando: [...faltando],
+        palavras: corpo.trim().split(/\s+/).length,
       };
     }
 
-    function abdMontarResultado(assunto, corpo, faltando) {
-      return { assunto, corpo, faltando: [...faltando], palavras: corpo.trim().split(/\s+/).length };
+    // I: a oportunidade ou a dor, sempre ligada ao produto.
+    function abdImpacto(t, soUma) {
+      const produto = t.nome('produto', 'produto');
+      if (t.tem('oportunidade')) {
+        const frase = `Vi que vocês estão ${t.meio('oportunidade', 'oportunidade')}, e é uma boa hora para mostrar ${produto} em uso.`;
+        return !soUma && t.tem('dor') ? `${frase} Um problema comum é ${t.meio('dor', 'dor')}, e é aí que o vídeo entra.` : frase;
+      }
+      return `Um problema comum é ${t.meio('dor', 'dor ou oportunidade')}, e ${produto} tem tudo para aparecer como solução.`;
     }
 
-    function abdRotuloVersao(def, i) {
-      const nome = def.versoes[i];
-      return `Versão ${i + 1} de ${def.versoes.length}${nome ? ' · ' + nome : i === 0 ? ' · original' : ''}`;
+    // M: vivência e prova. Pelo menos uma das duas.
+    function abdMagnetismo(t, soUma) {
+      const partes = [];
+      if (t.tem('rotina')) partes.push(`Na minha rotina, ${t.meio('rotina', 'sua vivência')}.`);
+      if (t.tem('prova') && !(soUma && partes.length)) partes.push(`${t.frase('prova')}.`);
+      return partes.length ? partes.join(' ') : `Na minha rotina, ${t.falta('sua vivência')}.`;
     }
 
-    const ABD_DM_GRUPOS = [
-      {
-        n: 1,
-        titulo: 'Quem sou e para quem escrevo',
-        dica: 'A DM é curta: só diz quem você é.',
-        campos: [
-          { k: 'marca', rotulo: 'Nome da marca', ph: 'Ex: Solar', req: true },
-          { k: 'quem', rotulo: 'Quem você é, em uma linha', leadin: 'Sou a Bruna…', padrao: 'criadora de conteúdo UGC', ph: 'Ex: criadora de conteúdo UGC' },
-        ],
-      },
-      {
-        n: 2,
-        titulo: 'O que quero pedir',
-        dica: 'A DM não vende: ela pede o canal certo para enviar a proposta. Vazio usa o pedido padrão.',
-        campos: [{ k: 'pedido', rotulo: 'O que você quer pedir (opcional)', leadin: 'Poderiam me passar…', ph: 'Ex: o e-mail da equipe de parcerias', area: true }],
-      },
-      {
-        n: 3,
-        titulo: 'Só para algumas versões',
-        dica: 'Cada campo entra só na versão que usa ele; nas outras, é ignorado.',
-        campos: [
-          { k: 'perfil', rotulo: 'O que você viu no perfil deles (opcional)', leadin: 'Estive olhando o perfil e vi…', ph: 'Ex: como vocês mostram o produto no dia a dia', area: true },
-          { k: 'cliente', rotulo: 'Você já é cliente ou fã? (opcional)', leadin: 'Sobre a minha relação com a marca…', ph: 'Ex: uso os produtos de vocês há um bom tempo', area: true },
-        ],
-      },
-    ];
+    const abdConvite = (t, padrao) => (t.tem('convite') ? t.livre('convite') : padrao);
+    const abdSaudacao = (t) => `Oi, equipe ${t.nome('marca', 'marca')}!`;
+    const abdQuemRecebe = (t) => (t.tem('contato') ? `Oi, ${t.nome('contato', 'nome')}!` : abdSaudacao(t));
 
-    function abdDmGerar(vals, V) {
-      const { faltando, obrig, opc } = abdAuxGerador(ABD_DM_GRUPOS, vals);
-      const marca = obrig('marca');
-      const quem = opc('quem') || 'criadora de conteúdo UGC';
-      const pedido = opc('pedido') || 'um e-mail ou contato específico';
-      const corpo = [
-        () => `Oi, equipe ${marca}! Tudo bem?\n\nSou a Bruna, ${quem}. Tenho uma proposta de conteúdo que gostaria de enviar para vocês. Poderiam me passar ${pedido} para esse tipo de proposta?\n\nAgradeço desde já! 💙`,
-        () => `Oi, equipe ${marca}! Tudo bem?\n\nSou a Bruna, ${quem}. Estive olhando o perfil de vocês e vi ${obrig('perfil')}.\n\nTenho uma ideia de conteúdo pensada para a marca e queria saber se vocês poderiam me passar ${pedido} para enviar minha proposta. Obrigada! 💙`,
-        () => `Oi, equipe ${marca}! Sou a Bruna, ${quem}.\nPoderiam me passar ${pedido} para eu enviar uma proposta?`,
-        () => `Oi, equipe ${marca}! Tudo bem?\n\nSou a Bruna, ${quem}, e ${obrig('cliente')}. Por isso, queria muito enviar uma proposta de conteúdo pensada para vocês.\n\nPoderiam me passar ${pedido} para enviar essa proposta? Obrigada! 💙`,
-      ][V]();
-      return abdMontarResultado('', corpo, faltando);
-    }
-
-    const ABD_SEGUNDO_GRUPOS = [
-      {
-        n: 1,
-        titulo: 'Quem recebe',
-        dica: 'Para quem você está escrevendo de novo.',
-        campos: [
-          { k: 'contato', rotulo: 'Nome da pessoa ou da equipe', ph: 'Ex: Marina, ou equipe Solar', req: true },
-          { k: 'marca', rotulo: 'Nome da marca (opcional)', ph: 'Ex: Solar' },
-        ],
-      },
-      {
-        n: 2,
-        titulo: 'O primeiro e-mail',
-        dica: 'Uma linha para a pessoa lembrar de você.',
-        campos: [
-          { k: 'primeiro', rotulo: 'Sobre o que era o primeiro e-mail', leadin: 'No primeiro e-mail, eu falei sobre…', ph: 'Ex: uma ideia de vídeo para o sérum', req: true, area: true },
-          { k: 'quando', rotulo: 'Quando você mandou o primeiro (opcional)', leadin: 'Mandei o primeiro e-mail…', ph: 'Ex: na semana passada' },
-        ],
-      },
-      {
-        n: 3,
-        titulo: 'O que quero pedir',
-        dica: 'Esse e-mail não insiste na proposta: reabre a conversa e pede outro canal.',
-        campos: [
-          { k: 'outro', rotulo: 'Qual segundo contato você quer pedir (opcional)', leadin: 'Posso falar com vocês por…', ph: 'Ex: WhatsApp ou Instagram' },
-          { k: 'assunto', rotulo: 'Assunto (opcional)', ph: 'Deixe vazio para usar o assunto sugerido' },
-        ],
-      },
-    ];
-
-    function abdSegundoEmailGerar(vals, V) {
-      const { faltando, obrig, opc } = abdAuxGerador(ABD_SEGUNDO_GRUPOS, vals);
-      const contato = obrig('contato');
-      const primeiro = obrig('primeiro');
-      const quando = opc('quando');
-      const outro = opc('outro') || 'outro canal';
-      const corpo = [
-        `Oi, ${contato}! Tudo bem?\n\nPassando para saber se vocês conseguiram dar uma olhada no meu último e-mail${quando ? ', que enviei ' + quando : ''}, sobre ${primeiro}.\n\nSem pressa! Se for melhor, fico à disposição para conversarmos e entender o momento de vocês.\n\nVocês teriam um segundo contato para eu falar com vocês? Se preferirem, posso chamar por ${outro}.\n\nObrigada, fico no aguardo!\nBruna Medeiros`,
-        `Oi, ${contato}! Tudo bem?\n\nPassando para saber se vocês viram meu último e-mail sobre ${primeiro}. Se preferirem, posso falar com vocês por ${outro}.\n\nObrigada!\nBruna Medeiros`,
-      ][V];
-      const marca = opc('marca');
-      const assunto = (vals.assunto || '').trim() || (marca ? `Sobre a ideia de conteúdo para ${marca}` : 'Sobre a minha ideia de conteúdo');
-      return abdMontarResultado(assunto, corpo, faltando);
-    }
-
-    // Modelos que vivem no código (cada um com campos, versões e gerador próprios).
-    const ABD_EMBUTIDOS = {
-      email: {
-        nome: 'E-mail',
-        resumo: ABD_EMAIL.resumo,
-        grupos: ABD_EMAIL.grupos,
-        versoes: [null, null, null],
-        gerar: abdEmailGerar,
-        temAssunto: true,
-        botao: 'Copiar e-mail',
-        canais: ['email'],
-      },
-      dm: {
-        nome: 'Versão de DM',
-        resumo: 'A DM não vende: ela pede o canal certo para você enviar a proposta. Poucos campos, quatro versões de tom.',
-        grupos: ABD_DM_GRUPOS,
-        versoes: ['Educada', 'Com elogio ao perfil', 'Curta, em duas linhas', 'De cliente para a marca'],
-        gerar: abdDmGerar,
+    const ABD_BASE = ['marca', 'produto'];
+    function abdModelo(def) {
+      return {
+        versoes: [null],
         temAssunto: false,
-        botao: 'Copiar DM',
+        botao: 'Copiar mensagem',
+        ...def,
+        grupos: abdGrupos(def.chaves),
+        gerar: (vals) => abdMontar(def.escrever, vals),
+      };
+    }
+
+    // Modelos que vivem no código. "limite" é o máximo de caracteres; "linhas", o máximo de linhas.
+    const ABD_EMBUTIDOS = {
+      plataforma: abdModelo({
+        nome: 'Plataforma: completa',
+        canais: ['plataforma'],
+        limite: 900,
+        meta: 850,
+        chaves: [...ABD_BASE, 'oportunidade', 'dor', 'rotina', 'prova', 'gancho', 'cena', 'final', 'convite'],
+        escrever: (t) => ({
+          corpo:
+            `${abdSaudacao(t)} ✨ ${abdImpacto(t)}\n\n${abdMagnetismo(t)}\n\nA ideia começa pelo gancho:\n📹 “${t.gancho()}”\n\n` +
+            `O vídeo mostra ${t.meio('cena', 'o que o vídeo mostra')}.${t.tem('final') ? ` ${t.frase('final')}.` : ''}\n\n${abdConvite(t, 'Posso seguir com essa ideia para vocês? 💙')}`,
+        }),
+      }),
+      'plataforma-curta': abdModelo({
+        nome: 'Plataforma: curta',
+        canais: ['plataforma'],
+        limite: 500,
+        chaves: [...ABD_BASE, 'oportunidade', 'dor', 'rotina', 'prova', 'gancho', 'convite'],
+        escrever: (t) => ({
+          corpo: `${abdSaudacao(t)} ✨ ${abdImpacto(t, true)}\n${abdMagnetismo(t, true)}\n📹 “${t.gancho()}”\n${abdConvite(t, 'Posso seguir? 💙')}`,
+        }),
+      }),
+      'dm-abertura': abdModelo({
+        nome: 'DM: abertura',
         canais: ['instagram', 'whatsapp'],
-      },
-      'segundo-email': {
-        nome: 'Segundo e-mail',
-        resumo: 'Para quando o primeiro e-mail ficou sem resposta: ele não insiste na proposta, só reabre a conversa e pede outro canal.',
-        grupos: ABD_SEGUNDO_GRUPOS,
-        versoes: ['Padrão', 'Bem curto'],
-        gerar: abdSegundoEmailGerar,
+        linhas: 4,
+        chaves: [...ABD_BASE, 'oportunidade', 'dor', 'convite'],
+        escrever: (t) => ({ corpo: `${abdSaudacao(t)} ${abdImpacto(t, true)}\n\n${abdConvite(t, 'Posso te mandar uma ideia de vídeo?')}` }),
+      }),
+      'dm-proposta': abdModelo({
+        nome: 'DM: proposta',
+        canais: ['instagram', 'whatsapp'],
+        chaves: [...ABD_BASE, 'rotina', 'prova', 'gancho', 'cena', 'convite', 'portfolio'],
+        escrever: (t) => ({
+          corpo:
+            `Que bom! Para ${t.nome('produto', 'produto')}, o vídeo abre assim:\n📹 “${t.gancho()}”\n\n` +
+            `Ele mostra ${t.meio('cena', 'o que o vídeo mostra')}.\n\n${abdMagnetismo(t)}\n\n${abdConvite(t, 'Faz sentido para vocês?')}\nPortfólio: ${t.nome('portfolio', 'portfólio')}`,
+        }),
+      }),
+      'dm-followup': abdModelo({
+        nome: 'DM: follow-up',
+        canais: ['instagram', 'whatsapp'],
+        chaves: [...ABD_BASE, 'gancho', 'convite'],
+        escrever: (t) => ({
+          corpo: `${abdSaudacao(t)} A ideia para ${t.nome('produto', 'produto')} segue de pé: o vídeo abre com “${t.gancho()}”\n\n${abdConvite(t, 'Posso te mandar mais detalhes?')}`,
+        }),
+      }),
+      email: abdModelo({
+        nome: 'E-mail: primeiro contato',
+        canais: ['email'],
         temAssunto: true,
         botao: 'Copiar e-mail',
+        chaves: [...ABD_BASE, 'contato', 'oportunidade', 'dor', 'rotina', 'prova', 'gancho', 'cena', 'convite', 'portfolio', 'assunto'],
+        escrever: (t) => ({
+          assunto: t.tem('assunto') ? t.livre('assunto') : `Uma ideia de vídeo com ${t.nome('produto', 'produto')} para ${t.nome('marca', 'marca')}`,
+          corpo:
+            `${abdQuemRecebe(t)} ${abdImpacto(t)}\n\nSou a Bruna, criadora de conteúdo UGC (@brunalmedeiroos). ${abdMagnetismo(t)}\n\n` +
+            `A ideia: o vídeo abre com “${t.gancho()}” e mostra ${t.meio('cena', 'o que o vídeo mostra')}.\n\n` +
+            `${abdConvite(t, 'Podemos conversar sobre essa ideia?')}\n\nPortfólio: ${t.nome('portfolio', 'portfólio')}\n\nBruna Medeiros`,
+        }),
+      }),
+      'email-followup': abdModelo({
+        nome: 'E-mail: follow-up',
         canais: ['email'],
-      },
+        temAssunto: true,
+        botao: 'Copiar e-mail',
+        chaves: [...ABD_BASE, 'contato', 'gancho', 'convite', 'assunto'],
+        escrever: (t) => ({
+          assunto: t.tem('assunto') ? t.livre('assunto') : `Sobre a ideia de vídeo para ${t.nome('marca', 'marca')}`,
+          corpo:
+            `${abdQuemRecebe(t)} A ideia de vídeo com ${t.nome('produto', 'produto')} segue de pé: ele abre com “${t.gancho()}”\n\n` +
+            `${abdConvite(t, 'Se preferirem, posso falar com vocês por outro canal. Qual é o melhor?')}\n\nBruna Medeiros`,
+        }),
+      }),
     };
 
-    let abdCentral = { aba: 'email', versao: 0, valores: null };
-    let abdMostrarItens = false;
-    let abdPastaUltima = null;
+    function abdRotuloVersao(def) {
+      return def.nome;
+    }
 
-    function abdRespostasCarregar() {
-      if (abdCentral.valores) return abdCentral.valores;
+    // ---- A aba: campos à esquerda, mensagem se montando à direita ----
+    const ABD_ESTILOS = {
+      plataforma: { rotulo: '🧩 Plataforma', resumo: 'Para Seu Influencer e outras plataformas: sem link e sem @, a marca já vê o seu perfil por lá.', modelos: ['plataforma', 'plataforma-curta'], juntos: true },
+      redes: { rotulo: '📱 Redes sociais', resumo: 'DM em três tempos: abra, mande a proposta quando responderem, e volte em 48h.', modelos: ['dm-abertura', 'dm-proposta', 'dm-followup'], passos: ['1. Abertura', '2. Proposta', '3. Follow-up (48h)'] },
+      email: { rotulo: '✉️ E-mail', resumo: 'Primeiro contato e, se não houver resposta, o follow-up em 48h.', modelos: ['email', 'email-followup'], passos: ['1. Primeiro contato', '2. Follow-up (48h)'] },
+    };
+    const ABD_ABA_KEY = 'painel_abordagem_ima';
+    let abdAba = null;
+
+    function abdAbaEstado() {
+      if (abdAba) return abdAba;
       let salvo = {};
       try {
-        salvo = JSON.parse(localStorage.getItem(ABD_RESPOSTAS_KEY) || '{}');
-      } catch (e) {
+        salvo = JSON.parse(localStorage.getItem(ABD_ABA_KEY) || '{}');
+      } catch (err) {
         salvo = {};
       }
-      abdCentral.valores = salvo;
-      return salvo;
+      abdAba = { estilo: 'plataforma', passo: 0, nicho: '', valores: {}, ajustes: {}, ...salvo };
+      if (!ABD_ESTILOS[abdAba.estilo]) abdAba.estilo = 'plataforma';
+      if (abdAba.valores.portfolio === undefined) abdAba.valores.portfolio = ABD_CAMPOS.portfolio.padrao;
+      return abdAba;
     }
 
-    function abdRespostasGuardar() {
+    function abdAbaGuardar() {
       try {
-        localStorage.setItem(ABD_RESPOSTAS_KEY, JSON.stringify(abdCentral.valores || {}));
-      } catch (e) {
-        /* sem localStorage: as respostas valem só nesta visita */
+        localStorage.setItem(ABD_ABA_KEY, JSON.stringify(abdAba));
+      } catch (err) {
+        console.error('Não deu pra guardar o rascunho da abordagem:', err);
       }
     }
 
-    function abdValoresDoModelo(id) {
-      const todos = abdRespostasCarregar();
-      if (!todos[id]) todos[id] = {};
-      return todos[id];
+    function abdAbaModelos() {
+      const e = abdAbaEstado();
+      const estilo = ABD_ESTILOS[e.estilo];
+      if (estilo.juntos) return estilo.modelos;
+      return [estilo.modelos[Math.min(e.passo, estilo.modelos.length - 1)]];
     }
 
-    function abdModeloAtualDef() {
-      return ABD_MODELOS.find((m) => m.id === abdCentral.aba) || ABD_MODELOS[0];
-    }
-
-    function abdCentralRenderizar(pasta) {
-      const abas = document.getElementById('abd-abas');
-      abas.innerHTML = ABD_MODELOS.map(
-        (m) => `<button type="button" class="cal-filtro-btn${m.id === abdCentral.aba ? ' ativo' : ''}" data-modelo="${m.id}">${escapeHtml(m.rotulo)}</button>`
-      ).join('');
-      abas.querySelectorAll('.cal-filtro-btn').forEach((b) =>
-        b.addEventListener('click', () => {
-          abdCentral.aba = b.dataset.modelo;
-          abdCentral.versao = 0;
-          abdCentralRenderizar(pasta);
-        })
-      );
-
-      const area = document.getElementById('abd-modelo-area');
-      const modelo = abdModeloAtualDef();
-      if (modelo.tipo === 'embutido') abdRenderizarConstrutor(area, modelo, ABD_EMBUTIDOS[modelo.id].resumo, ABD_EMBUTIDOS[modelo.id].grupos, true);
-      else if (modelo.tipo === 'ferramenta') abdRenderizarFerramenta(area, modelo, pasta);
-      else {
-        area.innerHTML = `
-          <div class="card abd-em-construcao">
-            <h4>${escapeHtml(modelo.rotulo)}</h4>
-            <p>Este modelo ainda está em construção. Quando a estrutura dele estiver pronta, ela aparece aqui.</p>
-          </div>`;
-      }
-    }
-
-    // Monta a tela de um modelo: campos à esquerda, resultado (celular) à direita.
-    function abdRenderizarConstrutor(area, modelo, resumo, grupos, comVersoes, extraTopo) {
-      const valores = abdValoresDoModelo(modelo.id);
-      const def = modelo.tipo === 'embutido' ? ABD_EMBUTIDOS[modelo.id] : null;
-      grupos.forEach((g) =>
-        g.campos.forEach((c) => {
-          if (c.padrao !== undefined && valores[c.k] === undefined) valores[c.k] = c.padrao;
-        })
-      );
-      const campoHtml = (c) => {
-        const id = `abd-c-${modelo.id}-${c.k}`;
-        const entrada = c.area
-          ? `<textarea id="${id}" data-k="${escapeHtml(c.k)}" rows="2" placeholder="${escapeHtml(c.ph || '')}"></textarea>`
-          : `<input type="text" id="${id}" data-k="${escapeHtml(c.k)}" placeholder="${escapeHtml(c.ph || '')}" autocomplete="off">`;
-        return `
-          <div class="abd-campo">
-            <label for="${id}">${escapeHtml(c.rotulo)}</label>
-            ${c.leadin ? `<span class="abd-leadin">${escapeHtml(c.leadin)}</span>` : ''}
-            ${entrada}
-          </div>`;
-      };
-      const blocos = grupos
-        .map(
-          (g) => `
-          <section class="abd-bloco">
-            <h5 class="abd-bloco-titulo">${g.n ? `<span class="abd-bloco-num">${g.n}</span>` : ''}${escapeHtml(g.titulo)}</h5>
-            <p class="abd-bloco-dica">${escapeHtml(g.dica)}</p>
-            ${g.campos.map(campoHtml).join('')}
-          </section>`
-        )
+    function abdAbaRenderizar() {
+      const area = document.getElementById('abd-aba');
+      if (!area) return;
+      const e = abdAbaEstado();
+      const estilo = ABD_ESTILOS[e.estilo];
+      const chaves = abdAbaModelos();
+      const usados = new Set(chaves.flatMap((c) => ABD_EMBUTIDOS[c].grupos.flatMap((g) => g.campos.map((f) => f.k))));
+      const chip = (attr, valor, rotulo, ativo) => `<button type="button" class="rt-chip${ativo ? ' ativo' : ''}" ${attr}="${valor}">${rotulo}</button>`;
+      const nicho = ABD_NICHOS.find((n) => n[0] === e.nicho);
+      const campo = (c) => `
+        <div class="abd-campo">
+          <label for="abdt-${c.k}">${escapeHtml(c.rotulo)}</label>
+          ${c.leadin ? `<span class="abd-leadin">${escapeHtml(c.leadin)}</span>` : ''}
+          ${c.area ? `<textarea id="abdt-${c.k}" data-abd-campo="${c.k}" rows="2" placeholder="${escapeHtml(c.ph || '')}">${escapeHtml(e.valores[c.k] || '')}</textarea>` : `<input type="text" id="abdt-${c.k}" data-abd-campo="${c.k}" placeholder="${escapeHtml(c.ph || '')}" autocomplete="off" value="${escapeHtml(e.valores[c.k] || '')}">`}
+        </div>`;
+      const grupos = abdGrupos([...usados])
+        .map((g) => `<section class="abd-bloco"><h5 class="abd-bloco-titulo"><span class="abd-bloco-num">${g.n}</span>${g.titulo}</h5><p class="abd-bloco-dica">${g.dica}</p>${g.campos.map(campo).join('')}</section>`)
         .join('');
 
       area.innerHTML = `
-        <p class="abd-modelo-resumo">${escapeHtml(resumo)}</p>
-        <div class="abd-construtor">
-          <article class="abd-doc" aria-label="Resultado">
+        <h3 class="card-titulo">💌 Abordagem <small class="abd-metodo">método I.M.Ã.</small></h3>
+        <div class="rt-chips">${Object.entries(ABD_ESTILOS).map(([k, v]) => chip('data-abd-estilo', k, v.rotulo, k === e.estilo)).join('')}</div>
+        <p class="cal-todas-resumo">${estilo.resumo}</p>
+        ${estilo.passos ? `<div class="rt-chips">${estilo.passos.map((p, i) => chip('data-abd-passo', i, p, i === e.passo)).join('')}</div>` : ''}
+        <div class="abd-tela">
+          <div class="abd-coluna-campos">
+            <section class="abd-bloco">
+              <div class="abd-campo">
+                <label for="abdt-nicho">Biblioteca de nichos</label>
+                <select id="abdt-nicho"><option value="">Escolha um nicho para ver uma ideia</option>${ABD_NICHOS.map((n) => `<option value="${n[0]}"${n[0] === e.nicho ? ' selected' : ''}>${n[1]} ${escapeHtml(n[2])}</option>`).join('')}</select>
+              </div>
+              ${nicho ? `<div class="abd-ideia"><p><strong>Dor:</strong> ${escapeHtml(nicho[3])}</p><p><strong>Gancho:</strong> ${escapeHtml(nicho[4])}</p><p><strong>O vídeo mostra:</strong> ${escapeHtml(nicho[5])}</p><button type="button" class="cal-btn" data-abd-acao="usar-ideia">Usar essa ideia</button></div>` : ''}
+            </section>
+            ${grupos}
+            <div class="ferr-linha-acao"><button type="button" class="cal-btn" data-abd-acao="limpar">Limpar os campos</button></div>
+          </div>
+          <div class="abd-coluna-previa" id="abdt-previa" aria-live="polite"></div>
+        </div>`;
+      abdAbaPrevia();
+    }
+
+    const abdPintar = (marcado) =>
+      escapeHtml(marcado)
+        .replace(/\u0001/g, '<mark class="abd-ok">')
+        .replace(/\u0002/g, '</mark>')
+        .replace(/\u0003([^\u0004]*)\u0004/g, '<mark class="abd-falta">[$1]</mark>');
+
+    // Contagem e avisos de um texto, conforme o modelo.
+    function abdMedir(def, texto) {
+      const avisos = [];
+      let contagem = `${texto.length} caracteres`;
+      let estourou = false;
+      if (def.limite) {
+        contagem = `${texto.length} de ${def.limite} caracteres`;
+        estourou = texto.length > def.limite;
+        if (estourou) avisos.push('Passou do limite: a plataforma corta o final.');
+        else if (def.meta && texto.length > def.meta) avisos.push(`Perto do limite. O ideal é até ${def.meta}.`);
+        if (/https?:|www\.|\.com\b|@\w/i.test(texto)) avisos.push('Tem link, @ ou e-mail. Muitas plataformas não permitem.');
+      }
+      if (def.linhas) {
+        const n = texto.split('\n').filter((l) => l.trim()).length;
+        contagem += ` · ${n} ${n === 1 ? 'linha' : 'linhas'}`;
+        if (n > def.linhas) avisos.push(`A abertura funciona melhor com até ${def.linhas} linhas.`);
+      }
+      return { contagem, avisos, estourou };
+    }
+
+    function abdAbaPrevia() {
+      const previa = document.getElementById('abdt-previa');
+      if (!previa) return;
+      const e = abdAbaEstado();
+      previa.innerHTML = abdAbaModelos()
+        .map((chave) => {
+          const def = ABD_EMBUTIDOS[chave];
+          const res = def.gerar(e.valores);
+          const ajuste = e.ajustes[chave];
+          const editando = ajuste !== undefined;
+          const texto = editando ? ajuste : res.corpo;
+          const m = abdMedir(def, texto);
+          return `<article class="abd-doc" data-abd-doc="${chave}">
             <header class="abd-doc-topo">
-              <span class="abd-doc-versao" id="abd-versao"></span>
+              <span class="abd-doc-versao">${escapeHtml(def.nome)}${editando ? ' · editado à mão' : ''}</span>
               <div class="abd-doc-acoes">
-                ${comVersoes ? '<button type="button" class="cal-btn" id="abd-outra-versao">Outra versão</button><button type="button" class="cal-btn" id="abd-original">Voltar ao original</button>' : ''}
-                ${comVersoes && def && def.temAssunto ? '<button type="button" class="cal-btn" id="abd-copiar-assunto">Copiar assunto</button>' : ''}
+                <button type="button" class="cal-btn" data-abd-acao="${editando ? 'remontar' : 'ajustar'}">${editando ? '↺ Montar de novo' : '✏️ Ajustar'}</button>
+                ${def.temAssunto ? '<button type="button" class="cal-btn" data-abd-acao="copiar-assunto">Copiar assunto</button>' : ''}
               </div>
             </header>
             <div class="abd-doc-corpo">
-              <div class="abd-doc-assunto" id="abd-assunto" hidden></div>
-              <div class="abd-doc-texto" id="abd-resultado"></div>
+              ${def.temAssunto ? `<div class="abd-doc-assunto"><span class="abd-doc-rotulo">Assunto</span>${abdPintar(res.marcadoAssunto)}</div>` : ''}
+              ${editando ? `<textarea class="abd-ajuste" data-abd-ajuste="${chave}" rows="12" aria-label="Ajustar o texto">${escapeHtml(ajuste)}</textarea>` : `<div class="abd-doc-texto">${abdPintar(res.marcadoCorpo)}</div>`}
+              <p class="abd-aviso-doc"${m.avisos.length ? '' : ' hidden'}>${escapeHtml(m.avisos.join(' '))}</p>
             </div>
             <footer class="abd-doc-rodape">
-              <span class="abd-doc-info" id="abd-info"></span>
-              <button type="button" class="cal-btn cal-btn-primario" id="abd-copiar">${def ? def.botao : 'Copiar abordagem'}</button>
+              <span class="abd-doc-info${m.estourou ? ' abd-estourou' : ''}">${m.contagem}${editando || !res.faltando.length ? '' : ` · ${res.faltando.length} por preencher`}</span>
+              <button type="button" class="cal-btn cal-btn-primario" data-abd-acao="copiar">${def.botao}</button>
             </footer>
-          </article>
-          <div class="abd-coluna-campos">
-            ${extraTopo || ''}
-            ${blocos}
-            <div class="ferr-linha-acao"><button type="button" class="cal-btn" id="abd-limpar-respostas">Limpar minhas respostas</button></div>
-          </div>
-        </div>`;
-
-      area.querySelectorAll('[data-k]').forEach((el) => {
-        el.value = valores[el.dataset.k] || '';
-        el.addEventListener('input', () => {
-          valores[el.dataset.k] = el.value;
-          abdRespostasGuardar();
-          abdAtualizarResultado(modelo);
-        });
-      });
-      const on = (id, fn) => {
-        const el = document.getElementById(id);
-        if (el) el.addEventListener('click', fn);
-      };
-      on('abd-outra-versao', () => {
-        abdCentral.versao = (abdCentral.versao + 1) % ABD_EMBUTIDOS[modelo.id].versoes.length;
-        abdAtualizarResultado(modelo);
-      });
-      on('abd-original', () => {
-        abdCentral.versao = 0;
-        abdAtualizarResultado(modelo);
-      });
-      on('abd-limpar-respostas', async () => {
-        if (!(await confirmarAcao('Limpar todas as respostas desse modelo?', { textoConfirmar: 'Limpar' }))) return;
-        Object.keys(valores).forEach((k) => delete valores[k]);
-        abdRespostasGuardar();
-        abdCentralRenderizar(ferrPastas.find((p) => p.id === ferrPastaAbertaId));
-      });
-      on('abd-copiar-assunto', (e) => ferrCopiar(abdResultadoAtual(modelo).assunto || '', e.currentTarget));
-      on('abd-copiar', async (e) => {
-        const res = abdResultadoAtual(modelo);
-        const btn = e.currentTarget;
-        if (res.faltando.length && !(await confirmarAcao(`Ainda tem campo sem preencher (${res.faltando.join(', ')}). Copiar assim mesmo?`, { perigo: false, textoConfirmar: 'Copiar assim' }))) return;
-        ferrCopiar(res.corpo, btn);
-      });
-      abdAtualizarResultado(modelo);
+          </article>`;
+        })
+        .join('');
     }
 
-    // Resultado atual do modelo aberto (e-mail embutido ou ferramenta existente).
-    function abdResultadoAtual(modelo) {
-      const valores = abdValoresDoModelo(modelo.id);
-      if (modelo.tipo === 'embutido') return ABD_EMBUTIDOS[modelo.id].gerar(valores, abdCentral.versao);
-      const item = abdAcharFerramenta(modelo);
-      const texto = item ? ferrPreencher(item.conteudo || '', valores) : '';
-      const faltando = item ? ferrVariaveis(texto).map((n) => ferrNomeVariavel(n)) : [];
-      return { assunto: '', corpo: texto, faltando, palavras: texto.trim() ? texto.trim().split(/\s+/).length : 0 };
+    async function abdAbaCopiar(chave, botao) {
+      const e = abdAbaEstado();
+      const res = ABD_EMBUTIDOS[chave].gerar(e.valores);
+      const ajuste = e.ajustes[chave];
+      const texto = ajuste !== undefined ? ajuste : res.corpo;
+      const pendente = ajuste !== undefined ? /\[[^\]\n]+\]/.test(texto) : res.faltando.length > 0;
+      if (pendente && !(await confirmarAcao('Ainda tem campo sem preencher (aparece entre colchetes). Copiar assim mesmo?', { perigo: false, textoConfirmar: 'Copiar assim' }))) return;
+      ferrCopiar(texto, botao);
     }
 
-    function abdAtualizarResultado(modelo) {
-      const res = abdResultadoAtual(modelo);
-      const corpo = document.getElementById('abd-resultado');
-      if (!corpo) return;
-      const vazio = !res.corpo.trim();
-      corpo.classList.toggle('vazio', vazio);
-      // Campos ainda sem resposta aparecem destacados: [assim] ou {{ASSIM}}.
-      corpo.innerHTML = vazio
-        ? 'A abordagem aparece aqui.'
-        : escapeHtml(res.corpo).replace(/(\[[^\]\n]+\]|\{\{[^}\n]+\}\})/g, '<mark class="abd-falta">$1</mark>');
-      const assunto = document.getElementById('abd-assunto');
-      assunto.hidden = !res.assunto;
-      assunto.innerHTML = res.assunto ? '<span class="abd-doc-rotulo">Assunto</span>' + escapeHtml(res.assunto).replace(/(\[[^\]\n]+\])/g, '<mark class="abd-falta">$1</mark>') : '';
-
-      const versao =
-        modelo.tipo === 'embutido'
-          ? abdRotuloVersao(ABD_EMBUTIDOS[modelo.id], abdCentral.versao)
-          : modelo.rotulo;
-      document.getElementById('abd-versao').textContent = versao;
-      const info = [];
-      if (res.palavras) info.push(`${res.palavras} palavras`);
-      info.push(res.faltando.length ? `${res.faltando.length} ${res.faltando.length === 1 ? 'campo' : 'campos'} por preencher` : 'Tudo preenchido');
-      const infoEl = document.getElementById('abd-info');
-      infoEl.textContent = info.join(' · ');
-      infoEl.classList.toggle('abd-tudo-ok', res.faltando.length === 0 && res.palavras > 0);
-      const original = document.getElementById('abd-original');
-      if (original) original.disabled = abdCentral.versao === 0;
-    }
-
-    // ---- Seu Influencer: a ferramenta "Prompt com campos" que já existe ----
-
-    function abdAcharFerramenta(modelo) {
-      const pasta = ferrPastas.find((p) => p.id === ferrPastaAbertaId);
-      if (!pasta) return null;
-      return (
-        ferrItensDaPasta(pasta.id).find(
-          (i) => i.tipo === 'prompt_campos' && (abdNormalizar(i.nome) === modelo.nomeFerramenta || abdNormalizar(i.plataforma) === modelo.plataforma)
-        ) || null
-      );
-    }
-
-    function abdRenderizarFerramenta(area, modelo, pasta) {
-      const item = abdAcharFerramenta(modelo);
-      if (!item) {
-        area.innerHTML = `<div class="card abd-em-construcao"><h4>${escapeHtml(modelo.rotulo)}</h4><p>Não achei o modelo "Seu Influencer" nesta pasta.</p></div>`;
-        return;
-      }
-      // Os campos vêm das variáveis {{...}} do próprio modelo; nada é copiado ou alterado.
-      const vars = ferrVariaveis(item.conteudo);
-      const grupos = [
-        {
-          n: 0,
-          titulo: 'Campos do modelo',
-          dica: 'Responda os campos e a abordagem se monta ao lado, do jeito que já funcionava.',
-          campos: vars.map((nome) => ({ k: nome, rotulo: ferrNomeVariavel(nome), area: true })),
-        },
-      ];
-      const editar = '<div class="ferr-linha-acao"><button type="button" class="cal-btn" id="abd-editar-modelo">Editar modelo</button></div>';
-      abdRenderizarConstrutor(area, { id: modelo.id, rotulo: modelo.rotulo, tipo: 'ferramenta', nomeFerramenta: modelo.nomeFerramenta, plataforma: modelo.plataforma }, item.descricao || 'Modelo de abordagem do Seu Influencer.', grupos, false, editar);
-      document.getElementById('abd-editar-modelo').addEventListener('click', () => ferrAbrirItem(item));
-    }
-
-    function abdCentralLigarEventos() {
-      document.getElementById('btn-abd-ver-itens').addEventListener('click', () => {
-        abdMostrarItens = true;
-        ferrRenderizar();
+    function abdAbaLigarEventos() {
+      const area = document.getElementById('abd-aba');
+      area.addEventListener('click', async (ev) => {
+        const e = abdAbaEstado();
+        const estilo = ev.target.closest('[data-abd-estilo]');
+        const passo = ev.target.closest('[data-abd-passo]');
+        if (estilo || passo) {
+          if (estilo) {
+            e.estilo = estilo.dataset.abdEstilo;
+            e.passo = 0;
+          } else e.passo = Number(passo.dataset.abdPasso);
+          abdAbaGuardar();
+          return abdAbaRenderizar();
+        }
+        const botao = ev.target.closest('[data-abd-acao]');
+        if (!botao) return;
+        const acao = botao.dataset.abdAcao;
+        const doc = botao.closest('[data-abd-doc]');
+        const chave = doc && doc.dataset.abdDoc;
+        if (acao === 'usar-ideia') {
+          const n = ABD_NICHOS.find((x) => x[0] === e.nicho);
+          if (!n) return;
+          const novos = { dor: n[3], gancho: n[4], cena: n[5] };
+          const trocaria = Object.keys(novos).some((k) => (e.valores[k] || '').trim() && e.valores[k] !== novos[k]);
+          if (trocaria && !(await confirmarAcao('Trocar a dor, o gancho e a cena que você já escreveu pela ideia desse nicho?', { perigo: false, textoConfirmar: 'Trocar' }))) return;
+          Object.assign(e.valores, novos);
+        } else if (acao === 'limpar') {
+          if (!(await confirmarAcao('Limpar todos os campos da abordagem?', { textoConfirmar: 'Limpar' }))) return;
+          e.valores = { portfolio: ABD_CAMPOS.portfolio.padrao };
+          e.ajustes = {};
+          e.nicho = '';
+        } else if (acao === 'ajustar') e.ajustes[chave] = ABD_EMBUTIDOS[chave].gerar(e.valores).corpo;
+        else if (acao === 'remontar') delete e.ajustes[chave];
+        else if (acao === 'copiar') return abdAbaCopiar(chave, botao);
+        else if (acao === 'copiar-assunto') return ferrCopiar(ABD_EMBUTIDOS[chave].gerar(e.valores).assunto, botao);
+        abdAbaGuardar();
+        if (acao === 'ajustar' || acao === 'remontar') abdAbaPrevia();
+        else abdAbaRenderizar();
       });
-      document.getElementById('btn-abd-voltar-modelos').addEventListener('click', () => {
-        abdMostrarItens = false;
-        ferrRenderizar();
+      area.addEventListener('input', (ev) => {
+        const e = abdAbaEstado();
+        const campo = ev.target.dataset.abdCampo;
+        const ajuste = ev.target.dataset.abdAjuste;
+        if (campo) {
+          e.valores[campo] = ev.target.value;
+          abdAbaGuardar();
+          abdAbaPrevia();
+        } else if (ajuste) {
+          e.ajustes[ajuste] = ev.target.value;
+          abdAbaGuardar();
+          // só atualiza a contagem, pra não tirar o cursor do texto
+          const doc = ev.target.closest('[data-abd-doc]');
+          const m = abdMedir(ABD_EMBUTIDOS[ajuste], ev.target.value);
+          const info = doc.querySelector('.abd-doc-info');
+          info.textContent = m.contagem;
+          info.classList.toggle('abd-estourou', m.estourou);
+          const aviso = doc.querySelector('.abd-aviso-doc');
+          aviso.textContent = m.avisos.join(' ');
+          aviso.hidden = !m.avisos.length;
+        }
+      });
+      area.addEventListener('change', (ev) => {
+        if (ev.target.id !== 'abdt-nicho') return;
+        abdAbaEstado().nicho = ev.target.value;
+        abdAbaGuardar();
+        abdAbaRenderizar();
       });
     }
 

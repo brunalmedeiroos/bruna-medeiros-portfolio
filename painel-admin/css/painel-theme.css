@@ -15014,3 +15014,96 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* ---- UGC/Publi > Abordagem: campos à esquerda, mensagem à direita ---- */
+.painel-body .abd-metodo {
+  font-family: var(--fonte-corpo);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--texto-suave);
+}
+
+.painel-body .abd-tela {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.painel-body .abd-coluna-previa {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  position: sticky;
+  top: 12px;
+  max-height: calc(100vh - 24px);
+  overflow-y: auto;
+}
+
+.painel-body .abd-coluna-previa .abd-doc {
+  flex-shrink: 0;
+}
+
+.painel-body .abd-ideia {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(var(--grafite-rgb), 0.05);
+  font-size: 13px;
+}
+
+.painel-body .abd-ideia p {
+  margin: 0;
+}
+
+.painel-body .abd-doc-texto,
+.painel-body .abd-doc-assunto {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.painel-body .abd-coluna-previa mark.abd-ok {
+  background: #f5e1b4;
+  color: inherit;
+  border-radius: 4px;
+}
+
+.painel-body .abd-ajuste {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: var(--fonte-corpo);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.painel-body .abd-aviso-doc {
+  margin: 10px 0 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--erro);
+}
+
+.painel-body .abd-aviso-doc[hidden] {
+  display: none;
+}
+
+.painel-body .abd-doc-info.abd-estourou {
+  color: var(--erro);
+  font-weight: 700;
+}
+
+@media (max-width: 900px) {
+  .painel-body .abd-tela {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .painel-body .abd-coluna-previa {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}

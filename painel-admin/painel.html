@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="css/painel-theme.css?v=20261130c">
+<link rel="stylesheet" href="css/painel-theme.css?v=20261130e">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
@@ -3581,6 +3581,7 @@
               <button type="button" class="cal-filtro-btn" data-canal="email">E-mail</button>
               <button type="button" class="cal-filtro-btn" data-canal="whatsapp">WhatsApp</button>
               <button type="button" class="cal-filtro-btn" data-canal="instagram">Instagram</button>
+              <button type="button" class="cal-filtro-btn" data-canal="plataforma">Plataforma</button>
             </div>
           </div>
           <div class="cal-form-campo">
@@ -4984,6 +4985,8 @@
         atencao_tarefas_atrasadas: 'Tarefas atrasadas',
         atencao_conteudo_aprovacao: 'Conteúdo aguardando aprovação',
         atencao_roteiros_aprovacao: 'Roteiros aguardando aprovação',
+        atencao_followup: 'Follow-up de abordagem',
+        atencao_followup_com: 'Fazer follow-up com',
         notif_titulo: 'Notificações',
         notif_vazio: 'Nenhum aviso por enquanto.',
         saudacao_bom_dia: 'Bom dia',
@@ -6377,6 +6380,8 @@
         atencao_tarefas_atrasadas: 'Overdue tasks',
         atencao_conteudo_aprovacao: 'Content awaiting approval',
         atencao_roteiros_aprovacao: 'Scripts awaiting approval',
+        atencao_followup: 'Pitch follow-up',
+        atencao_followup_com: 'Follow up with',
         notif_titulo: 'Notifications',
         notif_vazio: 'No alerts for now.',
         saudacao_bom_dia: 'Good morning',
@@ -10169,6 +10174,9 @@
       add('atencao_conteudo_aprovacao', false, ugcTrabalhosCache
         .filter((t) => ativo(t) && t.conteudo_enviado_aprovacao && !t.conteudo_entregue)
         .map((t) => ({ texto: nome(t), detalhe: tr('dash_aguardando_marca'), onClick: irTrabalho(t) })));
+
+      add('atencao_followup', false, abdPendentesFollowup()
+        .map((a) => ({ texto: `${tr('atencao_followup_com')} ${abdMarcaDe(a)}`, detalhe: formatarDataCurta(new Date(a.enviada_em)), onClick: abdAbrirEnviadas })));
 
       add('atencao_roteiros_aprovacao', false, ugcRoteirosCache
         .filter((r) => r.status === 'Enviado')
@@ -17515,6 +17523,7 @@ Antes de desistir de [resultado], vê isso.`;
         ugcRoteiroComentariosCache = comentarios;
         ugcBaseContatosCache = contatos;
         ugcContratosCache = contratos;
+        if (abdAba && abdAba.vista === 'enviadas') abdAbaRenderizar();
         ugcPrecosCache = precos;
         ugcPacotesCache = pacotes;
         ugcOrcPagina = orcamento.find((o) => !o.tipo || o.tipo === 'padrao') || null;
@@ -28215,6 +28224,7 @@ Antes de desistir de [resultado], vê isso.`;
       email: { rotulo: 'E-mail', emoji: '✉️' },
       whatsapp: { rotulo: 'WhatsApp', emoji: '💬' },
       instagram: { rotulo: 'Instagram', emoji: '📸' },
+      plataforma: { rotulo: 'Plataforma', emoji: '🧩' },
     };
     // Nomes de campo (sem acento, maiúscula ou separador) que recebem a marca sozinhos.
     const ABD_CAMPOS_MARCA = ['nomedamarca', 'marca', 'nomemarca', 'nomedaempresa', 'empresa', 'nomedaloja'];
@@ -28300,6 +28310,7 @@ Antes de desistir de [resultado], vê isso.`;
         return;
       }
       botao.hidden = false;
+      if (abdEnvioOk === null) abdVerEnvio().then((ok) => ok && contatoAbertoId && abdRenderizarLista());
       const itens = abdDoContato(contatoAbertoId);
       if (itens.length === 0) {
         lista.innerHTML = '<p class="abd-vazio">Nenhuma abordagem criada para esta marca.</p>';
@@ -28314,13 +28325,31 @@ Antes de desistir de [resultado], vê isso.`;
           <div class="abd-item-topo">
             <span class="abd-canal">${canal.emoji} ${escapeHtml(canal.rotulo)}</span>
             <span class="abd-item-titulo">${escapeHtml(a.titulo)}</span>
+            ${a.enviada_em ? `<span class="abd-situacao ok">Enviada em ${formatarDataCurta(new Date(a.enviada_em))}</span>` : ''}
           </div>
           <p class="abd-item-texto">${escapeHtml(a.conteudo || '')}</p>
           <div class="abd-item-acoes">
             <button type="button" class="cal-btn" data-acao="abrir">Ver / editar</button>
             <button type="button" class="cal-btn" data-acao="copiar">Copiar</button>
+            ${abdEnvioOk && !a.enviada_em ? '<button type="button" class="cal-btn" data-acao="enviei">✅ Enviei</button>' : ''}
             <button type="button" class="cal-btn pl-btn-excluir" data-acao="excluir">Excluir</button>
           </div>`;
+        const enviei = card.querySelector('[data-acao="enviei"]');
+        if (enviei) {
+          enviei.addEventListener('click', async () => {
+            const contato = abdContatoAberto();
+            if (!contato) return;
+            enviei.disabled = true;
+            try {
+              await abdMarcarEnviada(a, contato, abdAbaEstado().lembrar !== false);
+              abdRedesenhar();
+            } catch (err) {
+              console.error('Erro ao marcar como enviada:', err);
+              alert(tr('erro_salvar_generico'));
+              enviei.disabled = false;
+            }
+          });
+        }
         card.querySelector('[data-acao="abrir"]').addEventListener('click', () => abdAbrirModal(a));
         card.querySelector('[data-acao="copiar"]').addEventListener('click', (e) => ferrCopiar(a.conteudo || '', e.currentTarget));
         card.querySelector('[data-acao="excluir"]').addEventListener('click', () => abdExcluir(a));
@@ -28636,6 +28665,10 @@ Antes de desistir de [resultado], vê isso.`;
 
       // O modelo E-mail não é uma linha de Ferramentas: guardo só a marca dele nos valores.
       const valoresSalvos = estado.livre ? { _livre: true } : { ...estado.valores };
+      // o que identifica a mensagem enviada não se perde quando ela edita
+      ['_ima', '_nicho'].forEach((k) => {
+        if (estado.valores[k]) valoresSalvos[k] = estado.valores[k];
+      });
       if (!estado.livre) delete valoresSalvos._livre;
       delete valoresSalvos._modelo;
       delete valoresSalvos._versao;
@@ -29862,7 +29895,7 @@ Antes de desistir de [resultado], vê isso.`;
       } catch (err) {
         salvo = {};
       }
-      abdAba = { estilo: 'plataforma', passo: 0, nicho: '', valores: {}, ajustes: {}, ...salvo };
+      abdAba = { vista: 'escrever', lembrar: true, estilo: 'plataforma', passo: 0, nicho: '', valores: {}, ajustes: {}, ...salvo };
       if (!ABD_ESTILOS[abdAba.estilo]) abdAba.estilo = 'plataforma';
       if (abdAba.valores.portfolio === undefined) abdAba.valores.portfolio = ABD_CAMPOS.portfolio.padrao;
       return abdAba;
@@ -29887,6 +29920,14 @@ Antes de desistir de [resultado], vê isso.`;
       const area = document.getElementById('abd-aba');
       if (!area) return;
       const e = abdAbaEstado();
+      if (abdEnvioOk === null) abdVerEnvio().then(abdAbaRenderizar);
+      const vistas = `<div class="rt-chips">${[['escrever', '✍️ Escrever'], ['enviadas', `📊 Enviadas${abdPendentesFollowup().length ? ` (${abdPendentesFollowup().length} follow-up)` : ''}`]]
+        .map(([k, r]) => `<button type="button" class="rt-chip${k === e.vista ? ' ativo' : ''}" data-abd-vista="${k}">${r}</button>`)
+        .join('')}</div>`;
+      if (e.vista === 'enviadas') {
+        area.innerHTML = `<h3 class="card-titulo">💌 Abordagem <small class="abd-metodo">método I.M.Ã.</small></h3>${vistas}${abdHtmlEnviadas()}`;
+        return;
+      }
       const estilo = ABD_ESTILOS[e.estilo];
       const chaves = abdAbaModelos();
       const usados = new Set(chaves.flatMap((c) => ABD_EMBUTIDOS[c].grupos.flatMap((g) => g.campos.map((f) => f.k))));
@@ -29903,21 +29944,27 @@ Antes de desistir de [resultado], vê isso.`;
         .join('');
 
       area.innerHTML = `
-        <h3 class="card-titulo">💌 Abordagem <small class="abd-metodo">método I.M.Ã.</small></h3>
+        <div class="abd-cabecalho">
+          <h3 class="card-titulo">💌 Abordagem <small class="abd-metodo">método I.M.Ã.</small></h3>
+          <button type="button" class="cal-btn abd-limpar" data-abd-acao="limpar">🧹 Limpar os campos</button>
+        </div>
+        ${vistas}
+        ${e.vinculo ? `<p class="abd-vinculo">🔗 Vinculada a <strong>${escapeHtml(e.vinculo.marca)}</strong><button type="button" data-abd-acao="desvincular" aria-label="Desvincular">×</button></p>` : ''}
         <div class="rt-chips">${Object.entries(ABD_ESTILOS).map(([k, v]) => chip('data-abd-estilo', k, v.rotulo, k === e.estilo)).join('')}</div>
         <p class="cal-todas-resumo">${estilo.resumo}</p>
         ${estilo.passos ? `<div class="rt-chips">${estilo.passos.map((p, i) => chip('data-abd-passo', i, p, i === e.passo)).join('')}</div>` : ''}
+        ${e.estilo === 'plataforma' ? '' : `<label class="ugc-orc-ativa abd-lembrar"><input type="checkbox" id="abdt-lembrar"${e.lembrar !== false ? ' checked' : ''}><span>🔔 Me lembrar no celular 48h depois que eu marcar como enviada</span></label>`}
         <div class="abd-tela">
           <div class="abd-coluna-campos">
             <section class="abd-bloco">
-              <div class="abd-campo">
-                <label for="abdt-nicho">Biblioteca de nichos</label>
-                <select id="abdt-nicho"><option value="">Escolha um nicho para ver uma ideia</option>${ABD_NICHOS.map((n) => `<option value="${n[0]}"${n[0] === e.nicho ? ' selected' : ''}>${n[1]} ${escapeHtml(n[2])}</option>`).join('')}</select>
+              <div class="abd-menu">
+                <span class="abd-menu-rotulo">Biblioteca de nichos</span>
+                <button type="button" class="abd-menu-botao" data-abd-acao="nichos" aria-expanded="false"><span>${nicho ? `${nicho[1]} ${escapeHtml(nicho[2])}` : 'Escolha um nicho para ver uma ideia'}</span><span class="abd-menu-seta" aria-hidden="true"></span></button>
+                <div class="abd-menu-lista" hidden>${ABD_NICHOS.map((n) => `<button type="button" class="abd-menu-opcao${n[0] === e.nicho ? ' ativo' : ''}" data-abd-nicho="${n[0]}"><span aria-hidden="true">${n[1]}</span>${escapeHtml(n[2])}</button>`).join('')}</div>
               </div>
               ${nicho ? `<div class="abd-ideia"><p><strong>Dor:</strong> ${escapeHtml(nicho[3])}</p><p><strong>Gancho:</strong> ${escapeHtml(nicho[4])}</p><p><strong>O vídeo mostra:</strong> ${escapeHtml(nicho[5])}</p><button type="button" class="cal-btn" data-abd-acao="usar-ideia">Usar essa ideia</button></div>` : ''}
             </section>
             ${grupos}
-            <div class="ferr-linha-acao"><button type="button" class="cal-btn" data-abd-acao="limpar">Limpar os campos</button></div>
           </div>
           <div class="abd-coluna-previa" id="abdt-previa" aria-live="polite"></div>
         </div>`;
@@ -29977,7 +30024,11 @@ Antes de desistir de [resultado], vê isso.`;
             </div>
             <footer class="abd-doc-rodape">
               <span class="abd-doc-info${m.estourou ? ' abd-estourou' : ''}">${m.contagem}${editando || !res.faltando.length ? '' : ` · ${res.faltando.length} por preencher`}</span>
-              <button type="button" class="cal-btn cal-btn-primario" data-abd-acao="copiar">${def.botao}</button>
+              <span class="abd-doc-acoes">
+                <button type="button" class="cal-btn" data-abd-acao="vincular">🔗 Vincular a marca</button>
+                <button type="button" class="cal-btn" data-abd-acao="enviei">✅ Enviei</button>
+                <button type="button" class="cal-btn cal-btn-primario" data-abd-acao="copiar">${def.botao}</button>
+              </span>
             </footer>
           </article>`;
         })
@@ -29996,10 +30047,20 @@ Antes de desistir de [resultado], vê isso.`;
 
     function abdAbaLigarEventos() {
       const area = document.getElementById('abd-aba');
+      document.addEventListener('click', (ev) => {
+        if (ev.target.closest('.abd-menu')) return;
+        area.querySelectorAll('.abd-menu-lista').forEach((l) => (l.hidden = true));
+      });
       area.addEventListener('click', async (ev) => {
         const e = abdAbaEstado();
         const estilo = ev.target.closest('[data-abd-estilo]');
         const passo = ev.target.closest('[data-abd-passo]');
+        const vista = ev.target.closest('[data-abd-vista]');
+        if (vista) {
+          e.vista = vista.dataset.abdVista;
+          abdAbaGuardar();
+          return abdAbaRenderizar();
+        }
         if (estilo || passo) {
           if (estilo) {
             e.estilo = estilo.dataset.abdEstilo;
@@ -30008,11 +30069,27 @@ Antes de desistir de [resultado], vê isso.`;
           abdAbaGuardar();
           return abdAbaRenderizar();
         }
+        const opcaoNicho = ev.target.closest('[data-abd-nicho]');
+        if (opcaoNicho) {
+          e.nicho = opcaoNicho.dataset.abdNicho;
+          abdAbaGuardar();
+          return abdAbaRenderizar();
+        }
         const botao = ev.target.closest('[data-abd-acao]');
         if (!botao) return;
         const acao = botao.dataset.abdAcao;
+        if (botao.dataset.id) {
+          const enviada = abdTodas().find((a) => a.id === botao.dataset.id);
+          return enviada && abdAcaoEnviada(acao, enviada, botao);
+        }
         const doc = botao.closest('[data-abd-doc]');
         const chave = doc && doc.dataset.abdDoc;
+        if (acao === 'nichos') {
+          const lista = botao.parentElement.querySelector('.abd-menu-lista');
+          lista.hidden = !lista.hidden;
+          botao.setAttribute('aria-expanded', String(!lista.hidden));
+          return;
+        }
         if (acao === 'usar-ideia') {
           const n = ABD_NICHOS.find((x) => x[0] === e.nicho);
           if (!n) return;
@@ -30025,7 +30102,10 @@ Antes de desistir de [resultado], vê isso.`;
           e.valores = { portfolio: ABD_CAMPOS.portfolio.padrao };
           e.ajustes = {};
           e.nicho = '';
-        } else if (acao === 'ajustar') e.ajustes[chave] = ABD_EMBUTIDOS[chave].gerar(e.valores).corpo;
+          delete e.vinculo;
+        } else if (acao === 'vincular' || acao === 'enviei') return abdRegistrar(chave, acao === 'enviei', botao);
+        else if (acao === 'desvincular') delete e.vinculo;
+        else if (acao === 'ajustar') e.ajustes[chave] = ABD_EMBUTIDOS[chave].gerar(e.valores).corpo;
         else if (acao === 'remontar') delete e.ajustes[chave];
         else if (acao === 'copiar') return abdAbaCopiar(chave, botao);
         else if (acao === 'copiar-assunto') return ferrCopiar(ABD_EMBUTIDOS[chave].gerar(e.valores).assunto, botao);
@@ -30039,6 +30119,11 @@ Antes de desistir de [resultado], vê isso.`;
         const ajuste = ev.target.dataset.abdAjuste;
         if (campo) {
           e.valores[campo] = ev.target.value;
+          if (campo === 'marca' && e.vinculo && abdNormalizar(e.vinculo.marca) !== abdNormalizar(ev.target.value)) {
+            delete e.vinculo;
+            const aviso = area.querySelector('.abd-vinculo');
+            if (aviso) aviso.remove();
+          }
           abdAbaGuardar();
           abdAbaPrevia();
         } else if (ajuste) {
@@ -30056,11 +30141,371 @@ Antes de desistir de [resultado], vê isso.`;
         }
       });
       area.addEventListener('change', (ev) => {
-        if (ev.target.id !== 'abdt-nicho') return;
-        abdAbaEstado().nicho = ev.target.value;
-        abdAbaGuardar();
-        abdAbaRenderizar();
+        if (ev.target.id === 'abdt-lembrar') {
+          abdAbaEstado().lembrar = ev.target.checked;
+          abdAbaGuardar();
+          return;
+        }
       });
+    }
+
+    // ---- Envio, follow-up de 48h e respostas (abordagem-envio.sql) ----
+    const ABD_PRAZO_FOLLOWUP = 48 * 3600000;
+    let abdEnvioOk = null; // colunas novas já existem no banco?
+
+    async function abdVerEnvio() {
+      if (abdEnvioOk !== null) return abdEnvioOk;
+      const { error } = await Auth.sb.from('ugc_contato_abordagens').select('enviada_em, respondida_em, followup_em, encerrada_em').limit(1);
+      abdEnvioOk = !error;
+      return abdEnvioOk;
+    }
+
+    const abdTipoDe = (a) => (a.valores && (a.valores._ima || a.valores._modelo)) || '';
+    const abdEhFollowup = (a) => abdTipoDe(a).endsWith('followup');
+    const abdTodas = () => [...abdPorContato.values()].flat();
+    const abdMarcaDe = (a) => (ugcBaseContatosCache.find((c) => c.id === a.contato_id) || {}).marca || 'Marca';
+    const abdAberta = (a) => !!a.enviada_em && !a.respondida_em && !a.encerrada_em && !abdEhFollowup(a);
+
+    // Passou de 48h sem resposta e ainda não teve follow-up. Plataforma não tem follow-up por mensagem.
+    function abdPrecisaFollowup(a) {
+      return abdAberta(a) && !a.followup_em && a.canal !== 'plataforma' && Date.now() - Date.parse(a.enviada_em) >= ABD_PRAZO_FOLLOWUP;
+    }
+
+    function abdPendentesFollowup() {
+      const porContato = new Map();
+      abdTodas().filter(abdPrecisaFollowup).forEach((a) => porContato.set(a.contato_id, a));
+      return [...porContato.values()].sort((a, b) => a.enviada_em.localeCompare(b.enviada_em));
+    }
+
+    function abdAbrirEnviadas() {
+      abdAbaEstado().vista = 'enviadas';
+      abdAbaGuardar();
+      trocarAba('ugc');
+      trocarSubAbaUGC('abordagem');
+    }
+
+    function abdTrocarNaMemoria(linha) {
+      const todas = abdTodas().filter((a) => a.id !== linha.id);
+      todas.push(linha);
+      abdIndexar(todas);
+    }
+
+    async function abdAtualizarLinha(a, mudancas) {
+      const { data, error } = await Auth.sb.from('ugc_contato_abordagens').update(mudancas).eq('id', a.id).select();
+      if (error) throw error;
+      const nova = data[0] || { ...a, ...mudancas };
+      abdTrocarNaMemoria(nova);
+      return nova;
+    }
+
+    // Aviso no celular: usa a mesma tabela do sininho do Dashboard.
+    async function abdAgendarLembrete(a, marca) {
+      const { error } = await Auth.sb.from('painel_avisos').upsert(
+        {
+          chave: `followup:${a.id}`,
+          titulo: `Hora do follow-up com ${marca}`,
+          corpo: 'Já se passaram 48h sem resposta.',
+          quando: new Date(Date.parse(a.enviada_em) + ABD_PRAZO_FOLLOWUP).toISOString(),
+          ativo: true,
+          enviado_em: null,
+        },
+        { onConflict: 'chave' }
+      );
+      if (error) console.error('Não deu pra agendar o lembrete:', error);
+    }
+
+    async function abdCancelarLembrete(a) {
+      const { error } = await Auth.sb.from('painel_avisos').update({ ativo: false }).eq('chave', `followup:${a.id}`);
+      if (error) console.error('Não deu pra desligar o lembrete:', error);
+    }
+
+    async function abdMudarContato(contato, mudancas) {
+      const { error } = await Auth.sb.from('ugc_base_contatos').update(mudancas).eq('id', contato.id);
+      if (error) throw error;
+      Object.assign(contato, mudancas);
+      const salvo = ugcBaseContatosCache.find((c) => c.id === contato.id);
+      if (salvo) Object.assign(salvo, mudancas);
+      // se a ficha da marca estiver aberta, o salvar dela não pode voltar o valor antigo
+      if (contatoAbertoId === contato.id) {
+        if (mudancas.situacao) document.getElementById('contato-situacao').value = mudancas.situacao;
+        if (mudancas.ultimo_contato) document.getElementById('contato-ultimo-contato').value = mudancas.ultimo_contato;
+      }
+    }
+
+    function abdRedesenhar() {
+      renderizarBaseContatos();
+      if (contatoAbertoId) abdRenderizarLista();
+      renderizarAtencaoDashboard();
+      abdAbaRenderizar();
+    }
+
+    // Marca uma abordagem salva como enviada e cuida do que vem junto.
+    async function abdMarcarEnviada(a, contato, lembrar) {
+      const agora = new Date().toISOString();
+      const nova = await abdAtualizarLinha(a, { enviada_em: agora });
+      const anteriores = abdDoContato(contato.id).filter((x) => x.id !== nova.id && abdAberta(x));
+      let recado = 'Marcada como enviada.';
+      if (abdEhFollowup(nova)) {
+        for (const x of anteriores) {
+          await abdAtualizarLinha(x, { followup_em: agora });
+          await abdCancelarLembrete(x);
+        }
+        recado = 'Follow-up registrado.';
+      } else if (abdTipoDe(nova) === 'dm-proposta') {
+        // só se manda a proposta depois que a marca responde a abertura
+        for (const x of anteriores.filter((y) => abdTipoDe(y) === 'dm-abertura')) {
+          await abdAtualizarLinha(x, { respondida_em: agora });
+          await abdCancelarLembrete(x);
+          recado = 'Proposta registrada e abertura marcada como respondida.';
+        }
+      }
+      const mudancas = { ultimo_contato: dataParaISO(new Date()) };
+      if (!abdEhFollowup(nova) && ['Lead', 'Parada', 'Marca futura'].includes(contato.situacao)) mudancas.situacao = 'Abordagem enviada';
+      await abdMudarContato(contato, mudancas);
+      if (lembrar && !abdEhFollowup(nova) && nova.canal !== 'plataforma') await abdAgendarLembrete(nova, contato.marca);
+      dgToast(recado);
+    }
+
+    // Janela pra escolher a marca da Base de contatos (ou criar uma). Devolve o contato, ou null se fechar.
+    async function abdEscolherMarca(sugestao) {
+      ugcBaseContatosCache = await buscarTudo('ugc_base_contatos');
+      return new Promise((resolve) => {
+        const fundo = document.createElement('div');
+        fundo.className = 'pl-modal-overlay';
+        fundo.id = 'abd-escolher-marca';
+        fundo.innerHTML = `<div class="pl-modal abd-escolher" role="dialog" aria-label="Vincular a uma marca">
+          <div class="pl-modal-topo"><h3 class="card-titulo">🔗 Vincular a uma marca</h3><button type="button" class="cal-btn cal-btn-icon" data-fechar aria-label="Fechar">×</button></div>
+          <input type="search" class="rt-busca" placeholder="🔎 Buscar marca na Prospecção" autocomplete="off">
+          <div class="abd-escolher-lista"></div>
+        </div>`;
+        document.body.appendChild(fundo);
+        const busca = fundo.querySelector('input');
+        const lista = fundo.querySelector('.abd-escolher-lista');
+        const fechar = (contato) => {
+          fundo.remove();
+          resolve(contato);
+        };
+        const desenhar = () => {
+          const nome = busca.value.trim();
+          const termo = abdNormalizar(nome);
+          const todas = [...ugcBaseContatosCache].sort((a, b) => String(a.marca).localeCompare(String(b.marca)));
+          const achadas = todas.filter((c) => !termo || abdNormalizar(c.marca).includes(termo));
+          const exata = todas.some((c) => abdNormalizar(c.marca) === termo);
+          lista.innerHTML =
+            (nome && !exata ? `<button type="button" class="abd-marca-opcao nova" data-criar>+ Criar a marca "${escapeHtml(nome)}"</button>` : '') +
+            achadas
+              .slice(0, 100)
+              .map((c) => `<button type="button" class="abd-marca-opcao" data-id="${c.id}"><span>${escapeHtml(c.marca)}</span><small>${escapeHtml(c.situacao || '')}</small></button>`)
+              .join('') +
+            (!achadas.length && !nome ? '<p class="texto-vazio">Nenhuma marca na Base de contatos. Digite o nome para criar.</p>' : '');
+        };
+        // começa filtrando pelo nome já digitado, se ele achar alguma marca
+        const termoInicial = abdNormalizar(sugestao || '');
+        if (termoInicial) busca.value = sugestao.trim();
+        desenhar();
+        busca.addEventListener('input', desenhar);
+        fundo.addEventListener('keydown', (ev) => {
+          if (ev.key === 'Escape') fechar(null);
+        });
+        fundo.addEventListener('click', async (ev) => {
+          if (ev.target === fundo || ev.target.closest('[data-fechar]')) return fechar(null);
+          const opcao = ev.target.closest('[data-id]');
+          if (opcao) return fechar(ugcBaseContatosCache.find((c) => c.id === opcao.dataset.id) || null);
+          const criar = ev.target.closest('[data-criar]');
+          if (!criar) return;
+          criar.disabled = true;
+          const { data, error } = await Auth.sb.from('ugc_base_contatos').insert({ marca: busca.value.trim(), situacao: 'Lead' }).select();
+          if (error) {
+            console.error('Erro ao criar a marca:', error);
+            alert(tr('erro_salvar_generico'));
+            criar.disabled = false;
+            return;
+          }
+          ugcBaseContatosCache.push(data[0]);
+          fechar(data[0]);
+        });
+        busca.focus();
+      });
+    }
+
+    // Botões "Vincular a uma marca" e "Enviei" da aba.
+    async function abdRegistrar(chave, enviada, botao) {
+      const e = abdAbaEstado();
+      const def = ABD_EMBUTIDOS[chave];
+      const canal = def.canais.includes('plataforma') ? 'plataforma' : def.canais[0];
+      const pronto = await abdVerEnvio();
+      if (!pronto && (enviada || canal === 'plataforma')) {
+        alert('Falta rodar o arquivo abordagem-envio.sql no Supabase.');
+        return;
+      }
+      botao.disabled = true;
+      try {
+        const digitada = (e.valores.marca || '').trim();
+        let contato = null;
+        // "Enviei" usa a marca já vinculada, ou a de mesmo nome; "Vincular" sempre pergunta qual
+        if (enviada) {
+          ugcBaseContatosCache = await buscarTudo('ugc_base_contatos');
+          contato = e.vinculo
+            ? ugcBaseContatosCache.find((c) => c.id === e.vinculo.id)
+            : digitada && ugcBaseContatosCache.find((c) => abdNormalizar(c.marca) === abdNormalizar(digitada));
+        }
+        if (!contato) contato = await abdEscolherMarca(digitada);
+        if (!contato) return;
+        e.vinculo = { id: contato.id, marca: contato.marca };
+        e.valores.marca = contato.marca;
+        abdAbaGuardar();
+
+        const res = def.gerar(e.valores);
+        const ajuste = e.ajustes[chave];
+        const texto = ajuste !== undefined ? ajuste : res.corpo;
+        const pendente = ajuste !== undefined ? /\[[^\]\n]+\]/.test(texto) : res.faltando.length > 0;
+        if (pendente && !(await confirmarAcao('Ainda tem campo sem preencher (aparece entre colchetes). Salvar assim mesmo?', { perigo: false, textoConfirmar: 'Salvar assim' }))) {
+          abdAbaRenderizar();
+          return;
+        }
+
+        const igual = abdDoContato(contato.id).find((a) => abdTipoDe(a) === chave && a.conteudo === texto);
+        if (igual && igual.enviada_em) {
+          alert(`Essa mensagem já está marcada como enviada para ${contato.marca}.`);
+          abdAbaRenderizar();
+          return;
+        }
+        let linha = igual;
+        if (!linha) {
+          const usados = new Set(def.grupos.flatMap((g) => g.campos.map((c) => c.k)));
+          const valores = {};
+          Object.entries(e.valores).forEach(([k, v]) => {
+            if (usados.has(k) && v) valores[k] = v;
+          });
+          valores._ima = chave;
+          if (e.nicho) valores._nicho = e.nicho;
+          // texto ajustado à mão fica como texto livre, pra ficha da marca não remontar por cima
+          if (ajuste !== undefined) valores._livre = true;
+          else Object.assign(valores, { _modelo: chave, _versao: 0, _assunto: res.assunto });
+          const { data, error } = await Auth.sb
+            .from('ugc_contato_abordagens')
+            .insert({ contato_id: contato.id, canal, titulo: def.nome, modelo_id: null, modelo_nome: def.nome, valores, conteudo: texto, updated_at: new Date().toISOString() })
+            .select();
+          if (error) throw error;
+          linha = data[0];
+          abdTrocarNaMemoria(linha);
+        }
+        if (enviada) await abdMarcarEnviada(linha, contato, e.lembrar !== false);
+        else dgToast(`Vinculada a ${contato.marca}. Está na ficha da marca.`);
+        abdRedesenhar();
+      } catch (err) {
+        console.error('Erro ao registrar a abordagem:', err);
+        alert(tr('erro_salvar_generico'));
+      } finally {
+        botao.disabled = false;
+      }
+    }
+
+    // Leva os dados de uma abordagem enviada pro texto de follow-up.
+    function abdEscreverFollowup(a) {
+      const e = abdAbaEstado();
+      const v = a.valores || {};
+      e.valores = { portfolio: ABD_CAMPOS.portfolio.padrao, marca: abdMarcaDe(a), produto: v.produto || '', gancho: v.gancho || '', contato: v.contato || '' };
+      e.ajustes = {};
+      e.nicho = v._nicho || '';
+      e.estilo = a.canal === 'email' ? 'email' : 'redes';
+      e.passo = a.canal === 'email' ? 1 : 2;
+      e.vista = 'escrever';
+      abdAbaGuardar();
+      abdAbaRenderizar();
+    }
+
+    const abdEstiloDe = (a) => (a.canal === 'plataforma' ? 'Plataforma' : a.canal === 'email' ? 'E-mail' : 'Redes sociais');
+
+    // Conta cada conversa uma vez: follow-up e proposta são continuação.
+    function abdResumo(itens, chaveDe) {
+      const mapa = new Map();
+      itens.forEach((a) => {
+        const nome = chaveDe(a);
+        if (!nome) return;
+        const r = mapa.get(nome) || { enviadas: 0, respostas: 0 };
+        r.enviadas++;
+        if (a.respondida_em) r.respostas++;
+        mapa.set(nome, r);
+      });
+      return [...mapa.entries()].sort((a, b) => b[1].respostas / b[1].enviadas - a[1].respostas / a[1].enviadas || b[1].enviadas - a[1].enviadas);
+    }
+
+    function abdHtmlEnviadas() {
+      if (abdEnvioOk === false) return '<div class="card email-vazio"><h3 class="card-titulo">Ainda não dá pra acompanhar o envio</h3><p class="cal-todas-resumo">Falta rodar o arquivo abordagem-envio.sql no SQL Editor do Supabase.</p></div>';
+      const enviadas = abdTodas().filter((a) => a.enviada_em && !abdEhFollowup(a)).sort((a, b) => b.enviada_em.localeCompare(a.enviada_em));
+      if (!enviadas.length) return '<p class="texto-vazio">Nenhuma abordagem enviada ainda. Quando mandar, toque em ✅ Enviei.</p>';
+      const contam = enviadas.filter((a) => abdTipoDe(a) !== 'dm-proposta');
+      const respostas = contam.filter((a) => a.respondida_em).length;
+      const pct = (r, n) => (n ? Math.round((r / n) * 100) : 0);
+      const tabela = (titulo, linhas) =>
+        linhas.length
+          ? `<div class="card abd-resumo-bloco"><h5>${titulo}</h5>${linhas.map(([nome, r]) => `<p><span>${escapeHtml(nome)}</span><strong>${r.respostas} de ${r.enviadas} (${pct(r.respostas, r.enviadas)}%)</strong></p>`).join('')}</div>`
+          : '';
+      const nomeNicho = (a) => (ABD_NICHOS.find((n) => n[0] === (a.valores || {})._nicho) || [])[2];
+      const dia = (iso) => formatarDataCurta(new Date(iso));
+      const botao = (acao, id, rotulo) => `<button type="button" class="cal-btn" data-abd-acao="${acao}" data-id="${id}">${rotulo}</button>`;
+      const item = (a) => {
+        const situacao = a.respondida_em
+          ? ['ok', `Respondeu em ${dia(a.respondida_em)}`]
+          : a.encerrada_em
+            ? ['fim', 'Sem resposta']
+            : abdPrecisaFollowup(a)
+              ? ['atencao', 'Fazer follow-up']
+              : a.followup_em
+                ? ['', `Follow-up em ${dia(a.followup_em)}`]
+                : ['', 'Aguardando'];
+        const acoes = [];
+        if (!a.respondida_em) acoes.push(botao('respondeu', a.id, '💬 Respondeu'));
+        if (!a.respondida_em && !a.encerrada_em) {
+          if (a.canal !== 'plataforma' && !a.followup_em) acoes.push(botao('escrever-followup', a.id, '✍️ Escrever follow-up'), botao('fiz-followup', a.id, '🔁 Já fiz'));
+          acoes.push(botao('encerrar', a.id, 'Sem resposta'));
+        }
+        if (a.respondida_em || a.encerrada_em || a.followup_em) acoes.push(botao('desfazer', a.id, '↺ Desfazer'));
+        else acoes.push(botao('nao-enviei', a.id, 'Não enviei'));
+        return `<div class="card abd-enviada">
+          <div class="abd-enviada-topo"><strong>${escapeHtml(abdMarcaDe(a))}</strong><span class="abd-situacao ${situacao[0]}">${situacao[1]}</span></div>
+          <p class="abd-enviada-meta">${escapeHtml(a.titulo)} · enviada em ${dia(a.enviada_em)}</p>
+          <p class="abd-enviada-texto">${escapeHtml(a.conteudo || '')}</p>
+          <div class="abd-item-acoes">${acoes.join('')}${botao('copiar-enviada', a.id, 'Copiar')}</div>
+        </div>`;
+      };
+      return `<p class="cal-todas-resumo">${glPlural(contam.length, 'enviada', 'enviadas')} · ${glPlural(respostas, 'resposta', 'respostas')} (${pct(respostas, contam.length)}%)</p>
+        <div class="abd-resumo">${tabela('Por estilo', abdResumo(contam, abdEstiloDe))}${tabela('Por nicho', abdResumo(contam, nomeNicho))}</div>
+        <div class="abd-enviadas">${enviadas.map(item).join('')}</div>`;
+    }
+
+    // Ações da lista de enviadas.
+    async function abdAcaoEnviada(acao, a, botao) {
+      const agora = new Date().toISOString();
+      const contato = ugcBaseContatosCache.find((c) => c.id === a.contato_id);
+      if (acao === 'copiar-enviada') return ferrCopiar(a.conteudo || '', botao);
+      if (acao === 'escrever-followup') return abdEscreverFollowup(a);
+      botao.disabled = true;
+      try {
+        if (acao === 'respondeu') {
+          await abdAtualizarLinha(a, { respondida_em: agora, encerrada_em: null });
+          await abdCancelarLembrete(a);
+          if (contato && ['Lead', 'Abordagem enviada'].includes(contato.situacao)) await abdMudarContato(contato, { situacao: 'Conversando' });
+        } else if (acao === 'fiz-followup') {
+          await abdAtualizarLinha(a, { followup_em: agora });
+          await abdCancelarLembrete(a);
+          if (contato) await abdMudarContato(contato, { ultimo_contato: dataParaISO(new Date()) });
+        } else if (acao === 'encerrar') {
+          await abdAtualizarLinha(a, { encerrada_em: agora });
+          await abdCancelarLembrete(a);
+        } else if (acao === 'desfazer') {
+          await abdAtualizarLinha(a, { respondida_em: null, followup_em: null, encerrada_em: null });
+        } else if (acao === 'nao-enviei') {
+          await abdAtualizarLinha(a, { enviada_em: null });
+          await abdCancelarLembrete(a);
+        }
+        abdRedesenhar();
+      } catch (err) {
+        console.error('Erro ao atualizar a abordagem:', err);
+        alert(tr('erro_salvar_generico'));
+        botao.disabled = false;
+      }
     }
 
     // ---- Portfólio > Editar portfólio (nichos, vídeos, feedbacks, marcas, textos e fotos do site) ----

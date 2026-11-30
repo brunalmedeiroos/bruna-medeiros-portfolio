@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="css/painel-theme.css?v=20261130e">
+<link rel="stylesheet" href="css/painel-theme.css?v=20261130g">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
@@ -66,6 +66,10 @@
             <button class="nav-item" data-tab="clientes" type="button">
               <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7.5 12 12l8-4.5L12 3Z"/><path d="M4 7.5v9L12 21l8-4.5v-9"/><path d="M12 12v9"/></svg></span>
               <span data-i18n="nav_clientes">Meus produtos</span>
+            </button>
+            <button class="nav-item" data-tab="estudos" type="button">
+              <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H19v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 21H19v-3"/><path d="M8.5 7.5h6"/></svg></span>
+              <span data-i18n="nav_estudos">Estudos</span>
             </button>
             <button class="nav-item" data-tab="desafios" type="button">
               <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v4a5 5 0 0 1-10 0V4Z"/><path d="M7 5H5a3 3 0 0 0 3 4"/><path d="M17 5h2a3 3 0 0 1-3 4"/><path d="M12 13v3"/><path d="M9 20h6"/><path d="M10 20l.6-3.5h2.8L14 20"/></svg></span>
@@ -1634,6 +1638,11 @@
               <div id="cofre-lista" class="ferr-cofre-lista"></div>
             </div>
           </div>
+        </section>
+
+        <!-- ---------- Aba: Estudos ---------- -->
+        <section id="panel-estudos" class="tab-panel" hidden>
+          <div id="est-area" class="gl-vista"></div>
         </section>
 
         <!-- ---------- Aba: Clientes ---------- -->
@@ -4703,6 +4712,7 @@
       financeiro: 'titulo_financeiro',
       metas: 'titulo_metas',
       desafios: 'titulo_desafios',
+      estudos: 'titulo_estudos',
       'calculadora-trabalhos': 'titulo_calculadora_trabalhos',
     };
 
@@ -4733,6 +4743,7 @@
         titulo_radar: 'Radar de Notícias',
         titulo_ugc: 'UGC/Publicidade',
         titulo_clientes: 'Meus produtos',
+        titulo_estudos: 'Estudos',
         titulo_financeiro: 'Financeiro',
         titulo_metas: 'Metas',
         titulo_desafios: 'Desafio UGC',
@@ -4945,6 +4956,7 @@
         nav_radar: 'Radar de Notícias',
         nav_ugc: 'UGC/Publicidade',
         nav_clientes: 'Meus produtos',
+        nav_estudos: 'Estudos',
         nav_financeiro: 'Financeiro',
         nav_metas: 'Metas',
         nav_desafios: 'Desafio UGC',
@@ -6127,6 +6139,7 @@
         titulo_radar: 'News Radar',
         titulo_ugc: 'UGC/Advertising',
         titulo_clientes: 'My products',
+        titulo_estudos: 'Studies',
         titulo_financeiro: 'Finance',
         titulo_metas: 'Goals',
         titulo_desafios: 'UGC Challenge',
@@ -6339,6 +6352,7 @@
         nav_radar: 'News Radar',
         nav_ugc: 'UGC/Advertising',
         nav_clientes: 'My products',
+        nav_estudos: 'Studies',
         nav_financeiro: 'Finance',
         nav_metas: 'Goals',
         nav_desafios: 'UGC Challenge',
@@ -8420,6 +8434,7 @@
       document.getElementById('btn-contatos-novo').addEventListener('click', () => abrirModalContato(null));
       abdLigarEventos();
       abdAbaLigarEventos();
+      estLigarEventos();
       dashLigarEventos();
       document.getElementById('btn-contatos-baixar-csv').addEventListener('click', exportarContatosCSV);
       document.getElementById('btn-contatos-selecionar-todas').addEventListener('click', selecionarTodosContatosFiltrados);
@@ -9935,6 +9950,8 @@
       document.getElementById('panel-' + aba).hidden = false;
       document.getElementById('titulo-topo').textContent = tr(TITULOS_ABA[aba]);
       atualizarCapaPagina(aba);
+      if (aba === 'estudos') estAbrir();
+      else estSalvarAgora();
       if (aba === 'planejador' && !document.getElementById('pl-pagina-ganchos').hidden) glAbrir('pl-pagina-ganchos');
       document.getElementById('btn-nota-capa').hidden = !NOTA_ABAS.includes(aba);
       if (aba !== 'overview' && !NOTA_ABAS.includes(aba)) notaFechar();
@@ -30506,6 +30523,568 @@ Antes de desistir de [resultado], vê isso.`;
         alert(tr('erro_salvar_generico'));
         botao.disabled = false;
       }
+    }
+
+    // ==========================================================================
+    // Estudos: estante de cadernos > tópicos escritos + anexos (estudos.sql)
+    // ==========================================================================
+    const EST_CAPAS = [['lisa', 'Lisa'], ['listras', 'Listras'], ['bolinhas', 'Bolinhas'], ['xadrez', 'Xadrez'], ['ondas', 'Ondas'], ['escamas', 'Escamas'], ['flores', 'Flores'], ['zebra', 'Zebra'], ['marmore', 'Mármore']];
+    const EST_PAGINAS = [['lisa', 'Lisa'], ['pautada', 'Pautada'], ['quadriculada', 'Quadriculada'], ['pontilhada', 'Pontilhada']];
+    const EST_CORES_CAPA = ['#9cbbd8', '#5c6e91', '#4b3935', '#f5e1b4', '#FFF7C5'];
+    const EST_CORES_TEXTO = ['#4b3935', '#5c6e91', '#9cbbd8'];
+    const EST_CORES_GRIFO = ['#f5e1b4', '#FFF7C5', '#cfe0ee'];
+    const EST_LIMITE_PDF = 50 * 1024 * 1024;
+
+    let estOk = null;
+    let estCadernos = [];
+    let estTopicos = []; // só id, caderno e título; o texto vem quando abre
+    let estAnexos = [];
+    let estCadernoId = null;
+    let estTopico = null; // tópico aberto, com conteúdo
+    let estBusca = '';
+    let estAssunto = '';
+    let estSujo = false;
+    let estRelogio = null;
+    let estSalvando = null;
+
+    const estRascunhoChave = (id) => 'estudo_rascunho_' + id;
+    const estCaderno = () => estCadernos.find((c) => c.id === estCadernoId);
+
+    // Só sobra formatação de texto: nada de script, imagem ou estilo estranho.
+    function estLimpar(html) {
+      const doc = new DOMParser().parseFromString(String(html || ''), 'text/html');
+      const permitidas = new Set(['P', 'DIV', 'BR', 'B', 'STRONG', 'I', 'EM', 'U', 'H2', 'H3', 'UL', 'OL', 'LI', 'SPAN', 'FONT']);
+      const apagar = new Set(['SCRIPT', 'STYLE', 'IFRAME', 'OBJECT', 'TEMPLATE']);
+      const limparNo = (no) => {
+        [...no.childNodes].forEach((filho) => {
+          if (filho.nodeType === 3) return;
+          if (filho.nodeType !== 1 || apagar.has(filho.tagName)) return filho.remove();
+          limparNo(filho);
+          if (!permitidas.has(filho.tagName)) {
+            while (filho.firstChild) no.insertBefore(filho.firstChild, filho);
+            return filho.remove();
+          }
+          const cor = filho.style.color;
+          const fundo = filho.style.backgroundColor;
+          const corFonte = filho.tagName === 'FONT' ? filho.getAttribute('color') : null;
+          [...filho.attributes].forEach((a) => filho.removeAttribute(a.name));
+          if (cor) filho.style.color = cor;
+          if (fundo) filho.style.backgroundColor = fundo;
+          if (corFonte && /^#?[0-9a-z]+$/i.test(corFonte)) filho.setAttribute('color', corFonte);
+        });
+      };
+      limparNo(doc.body);
+      return doc.body.innerHTML;
+    }
+
+    async function estCarregar() {
+      try {
+        const [cadernos, topicos, anexos] = await Promise.all([
+          buscarTudo('estudo_cadernos'),
+          Auth.sb.from('estudo_topicos').select('id, caderno_id, titulo, created_at').then((r) => {
+            if (r.error) throw r.error;
+            return r.data;
+          }),
+          buscarTudo('estudo_anexos'),
+        ]);
+        estCadernos = cadernos;
+        estTopicos = topicos;
+        estAnexos = anexos;
+        estOk = true;
+      } catch (err) {
+        console.error('Estudos ainda não disponíveis (estudos.sql):', err);
+        estOk = false;
+      }
+      estRenderizar();
+    }
+
+    function estAbrir() {
+      estRenderizar();
+      if (!estOk) estCarregar();
+    }
+
+    const estCapaHtml = (c, extra = '') => `<span class="est-capa est-capa-${escapeHtml(c.capa)} ${extra}" style="--cor:${escapeHtml(c.cor)}"><span class="est-etiqueta"></span></span>`;
+
+    function estRenderizar() {
+      const area = document.getElementById('est-area');
+      if (!area) return;
+      if (estOk === null) {
+        area.innerHTML = '<p class="texto-vazio">Carregando seus cadernos...</p>';
+        return;
+      }
+      if (estOk === false) {
+        area.innerHTML = '<div class="card email-vazio"><h3 class="card-titulo">A aba Estudos ainda não está pronta</h3><p class="cal-todas-resumo">Falta rodar o arquivo estudos.sql no SQL Editor do Supabase.</p></div>';
+        return;
+      }
+      if (estCaderno()) estRenderizarCaderno(area);
+      else estRenderizarEstante(area);
+    }
+
+    function estRenderizarEstante(area) {
+      area.innerHTML = `
+        <div class="gl-topo">
+          <p class="cal-todas-resumo">${estCadernos.length ? `${estCadernos.length} ${estCadernos.length === 1 ? 'caderno' : 'cadernos'}` : 'Sua estante de estudos'}</p>
+          <button type="button" class="cal-btn cal-btn-primario" data-est="novo-caderno">+ Novo caderno</button>
+        </div>
+        <input type="search" id="est-busca" class="rt-busca" placeholder="🔎 Buscar caderno ou tópico" autocomplete="off" value="${escapeHtml(estBusca)}">
+        <div id="est-chips" class="rt-chips"></div>
+        <div id="est-estante" class="est-estante"></div>`;
+      estAtualizarEstante();
+    }
+
+    function estAtualizarEstante() {
+      const estante = document.getElementById('est-estante');
+      if (!estante) return;
+      const assuntos = [...new Set(estCadernos.map((c) => c.assunto))].sort((a, b) => a.localeCompare(b));
+      if (estAssunto && !assuntos.includes(estAssunto)) estAssunto = '';
+      const chip = (nome, rotulo) => `<button type="button" class="rt-chip${estAssunto === nome ? ' ativo' : ''}" data-est-assunto="${escapeHtml(nome)}">${escapeHtml(rotulo)}</button>`;
+      document.getElementById('est-chips').innerHTML = assuntos.length > 1 ? chip('', 'Tudo') + assuntos.map((a) => chip(a, a)).join('') : '';
+      if (!estCadernos.length) {
+        estante.innerHTML = '<p class="texto-vazio">Nenhum caderno ainda. Clique em + Novo caderno e escolha a capa.</p>';
+        return;
+      }
+      const termo = rtNorm(estBusca).trim();
+      const bate = (c) => !termo || rtNorm(c.titulo + ' ' + c.assunto).includes(termo) || estTopicos.some((t) => t.caderno_id === c.id && rtNorm(t.titulo).includes(termo));
+      const grupos = assuntos
+        .filter((a) => !estAssunto || a === estAssunto)
+        .map((a) => ({ nome: a, itens: estCadernos.filter((c) => c.assunto === a && bate(c)).sort((x, y) => x.titulo.localeCompare(y.titulo)) }))
+        .filter((g) => g.itens.length);
+      estante.innerHTML = grupos.length
+        ? grupos
+            .map(
+              (g) => `<section>
+                <div class="est-assunto-topo"><h4>${escapeHtml(g.nome)}</h4><button type="button" class="dg-mini" data-est="renomear-assunto" data-nome="${escapeHtml(g.nome)}" title="Renomear assunto" aria-label="Renomear assunto">✏️</button></div>
+                <div class="est-grade">${g.itens
+                  .map((c) => {
+                    const n = estTopicos.filter((t) => t.caderno_id === c.id).length;
+                    return `<button type="button" class="est-item" data-est-caderno="${c.id}">${estCapaHtml(c)}<strong>${escapeHtml(c.titulo)}</strong><small>${n} ${n === 1 ? 'tópico' : 'tópicos'}</small></button>`;
+                  })
+                  .join('')}</div>
+              </section>`
+            )
+            .join('')
+        : '<p class="texto-vazio">Nenhum caderno encontrado.</p>';
+    }
+
+    function estRenderizarCaderno(area) {
+      const c = estCaderno();
+      const topicos = estTopicos.filter((t) => t.caderno_id === c.id).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+      const anexos = estAnexos.filter((a) => a.caderno_id === c.id).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+      area.innerHTML = `
+        <div class="gl-topo">
+          <button type="button" class="cal-btn" data-est="estante">← Estante</button>
+          <div class="gl-acoes">
+            <button type="button" class="cal-btn" data-est="editar-caderno">✏️ Editar caderno</button>
+            <button type="button" class="cal-btn" data-est="apagar-caderno">🗑 Apagar</button>
+          </div>
+        </div>
+        <div class="est-caderno-titulo">
+          ${estCapaHtml(c, 'est-capa-mini')}
+          <div><h3 class="card-titulo">${escapeHtml(c.titulo)}</h3><p class="cal-todas-resumo">${escapeHtml(c.assunto)}</p>
+          ${/^https?:\/\//i.test(c.link || '') ? `<a href="${escapeHtml(c.link)}" target="_blank" rel="noopener noreferrer">🔗 Abrir o curso</a>` : ''}</div>
+        </div>
+        <div class="est-caderno">
+          <aside class="est-lateral">
+            <div class="card">
+              <h5>Tópicos</h5>
+              <div class="est-topicos">${topicos.map((t) => `<button type="button" class="est-topico${estTopico && estTopico.id === t.id ? ' ativo' : ''}" data-est-topico="${t.id}">${escapeHtml(t.titulo)}</button>`).join('') || '<p class="texto-vazio">Nenhum tópico ainda.</p>'}</div>
+              <button type="button" class="cal-btn" data-est="novo-topico">+ Novo tópico</button>
+            </div>
+            <div class="card">
+              <h5>Anexos</h5>
+              <div class="est-anexos">${anexos
+                .map((a) => `<div class="est-anexo"><button type="button" data-est="abrir-anexo" data-id="${a.id}">${a.tipo === 'pdf' ? '📄' : '🔗'} ${escapeHtml(a.titulo)}</button><button type="button" class="dg-mini" data-est="apagar-anexo" data-id="${a.id}" aria-label="Apagar anexo">✕</button></div>`)
+                .join('') || '<p class="texto-vazio">PDFs e links deste caderno.</p>'}</div>
+              <div class="gl-acoes">
+                <button type="button" class="cal-btn" data-est="anexar-pdf">📎 PDF</button>
+                <button type="button" class="cal-btn" data-est="anexar-link">🔗 Link</button>
+              </div>
+              <input type="file" id="est-arquivo" accept="application/pdf,.pdf" hidden>
+            </div>
+          </aside>
+          <section class="est-escrita" id="est-escrita"></section>
+        </div>`;
+      estRenderizarEscrita();
+    }
+
+    function estRenderizarEscrita() {
+      const caixa = document.getElementById('est-escrita');
+      if (!caixa) return;
+      const c = estCaderno();
+      if (!estTopico || estTopico.caderno_id !== c.id) {
+        caixa.innerHTML = '<div class="card"><p class="texto-vazio">Escolha um tópico ou crie um novo para começar a escrever.</p></div>';
+        return;
+      }
+      const botao = (cmd, rotulo, titulo, valor) => `<button type="button" class="est-ferr" data-est-cmd="${cmd}"${valor ? ` data-valor="${valor}"` : ''} title="${titulo}" aria-label="${titulo}">${rotulo}</button>`;
+      const cores = (cmd, lista, titulo) => lista.map((cor) => `<button type="button" class="est-cor" data-est-cmd="${cmd}" data-valor="${cor}" style="--cor:${cor}" title="${titulo}" aria-label="${titulo} ${cor}"></button>`).join('');
+      caixa.innerHTML = `
+        <div class="est-barra" role="toolbar" aria-label="Formatação">
+          ${botao('bold', '<b>N</b>', 'Negrito')}${botao('italic', '<i>I</i>', 'Itálico')}${botao('underline', '<u>S</u>', 'Sublinhado')}
+          ${botao('formatBlock', 'Título', 'Subtítulo', 'H3')}${botao('formatBlock', 'Texto', 'Texto normal', 'DIV')}${botao('insertUnorderedList', '• Lista', 'Lista')}
+          <span class="est-grupo"><span>Cor</span>${cores('foreColor', EST_CORES_TEXTO, 'Cor do texto')}<input type="color" data-est-cor="foreColor" value="#5c6e91" title="Outra cor de texto" aria-label="Outra cor de texto"></span>
+          <span class="est-grupo"><span>Grifo</span>${cores('hiliteColor', EST_CORES_GRIFO, 'Grifar')}<input type="color" data-est-cor="hiliteColor" value="#f5e1b4" title="Outra cor de grifo" aria-label="Outra cor de grifo">${botao('hiliteColor', '✕', 'Tirar o grifo', 'transparent')}</span>
+          ${botao('undo', '↶', 'Desfazer')}${botao('redo', '↷', 'Refazer')}
+        </div>
+        <div class="est-folha">
+          <input type="text" id="est-titulo" class="est-titulo" maxlength="160" aria-label="Título do tópico" value="${escapeHtml(estTopico.titulo)}">
+          <div id="est-texto" class="est-texto est-pagina-${escapeHtml(c.pagina)}" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Anotações"></div>
+        </div>
+        <div class="est-rodape"><span id="est-status" role="status">${estSujo ? 'Salvando...' : 'Salvo'}</span><button type="button" class="cal-btn" data-est="apagar-topico">🗑 Apagar tópico</button></div>`;
+      document.getElementById('est-texto').innerHTML = estLimpar(estTopico.conteudo);
+    }
+
+    function estStatus(texto) {
+      const s = document.getElementById('est-status');
+      if (s) s.textContent = texto;
+    }
+
+    // Guarda enquanto ela escreve: 1,2s depois da última tecla. Uma cópia fica no aparelho até o banco confirmar.
+    function estMarcar() {
+      if (!estTopico) return;
+      const titulo = document.getElementById('est-titulo');
+      const texto = document.getElementById('est-texto');
+      if (titulo) estTopico.titulo = titulo.value;
+      if (texto) estTopico.conteudo = texto.innerHTML;
+      estSujo = true;
+      estStatus('Salvando...');
+      try {
+        localStorage.setItem(estRascunhoChave(estTopico.id), JSON.stringify({ titulo: estTopico.titulo, conteudo: estTopico.conteudo }));
+      } catch (err) {
+        console.error('Sem espaço pra cópia local:', err);
+      }
+      clearTimeout(estRelogio);
+      estRelogio = setTimeout(estSalvarAgora, 1200);
+    }
+
+    async function estSalvarAgora() {
+      clearTimeout(estRelogio);
+      if (estSalvando) await estSalvando;
+      if (!estSujo || !estTopico) return;
+      const topico = estTopico;
+      const dados = { titulo: topico.titulo.trim() || 'Sem título', conteudo: estLimpar(topico.conteudo) };
+      const antes = JSON.stringify([topico.titulo, topico.conteudo]);
+      estSalvando = (async () => {
+        const { error } = await Auth.sb.from('estudo_topicos').update({ ...dados, updated_at: new Date().toISOString() }).eq('id', topico.id);
+        if (error) throw error;
+      })();
+      try {
+        await estSalvando;
+        const resumo = estTopicos.find((t) => t.id === topico.id);
+        if (resumo) resumo.titulo = dados.titulo;
+        const botao = document.querySelector(`[data-est-topico="${topico.id}"]`);
+        if (botao) botao.textContent = dados.titulo;
+        // se ela continuou escrevendo enquanto salvava, salva de novo
+        if (JSON.stringify([topico.titulo, topico.conteudo]) === antes) {
+          if (estTopico === topico) estSujo = false;
+          localStorage.removeItem(estRascunhoChave(topico.id));
+          estStatus('Salvo');
+        } else estRelogio = setTimeout(estSalvarAgora, 600);
+      } catch (err) {
+        console.error('Erro ao salvar o tópico:', err);
+        estStatus('Não salvou ainda. Tentando de novo...');
+        estRelogio = setTimeout(estSalvarAgora, 5000);
+      } finally {
+        estSalvando = null;
+      }
+    }
+
+    async function estAbrirTopico(id) {
+      await estSalvarAgora();
+      const { data, error } = await Auth.sb.from('estudo_topicos').select('*').eq('id', id).single();
+      if (error) throw error;
+      estTopico = data;
+      estSujo = false;
+      // texto que não chegou a ser salvo da última vez
+      let rascunho = null;
+      try {
+        rascunho = JSON.parse(localStorage.getItem(estRascunhoChave(id)) || 'null');
+      } catch (err) {
+        rascunho = null;
+      }
+      if (rascunho) Object.assign(estTopico, rascunho);
+      estRenderizar();
+      if (rascunho) estMarcar();
+    }
+
+    // ---- Criar e editar caderno (capa, cor e tipo de página) ----
+    function estFormCaderno(c) {
+      const atual = c || { titulo: '', assunto: estAssunto, capa: 'lisa', cor: EST_CORES_CAPA[0], pagina: 'pautada', link: '' };
+      const escolha = { capa: atual.capa, cor: atual.cor, pagina: atual.pagina };
+      const fundo = document.createElement('div');
+      fundo.className = 'pl-modal-overlay';
+      fundo.id = 'est-form';
+      fundo.innerHTML = `<div class="pl-modal est-modal" role="dialog" aria-label="${c ? 'Editar caderno' : 'Novo caderno'}">
+        <div class="pl-modal-topo"><h3 class="card-titulo">${c ? 'Editar caderno' : 'Novo caderno'}</h3><button type="button" class="cal-btn cal-btn-icon" data-f="fechar" aria-label="Fechar">×</button></div>
+        <div class="cal-form-campo"><label for="est-f-titulo">Nome do caderno ou curso *</label><input type="text" id="est-f-titulo" maxlength="120" value="${escapeHtml(atual.titulo)}"></div>
+        <div class="cal-form-campo"><label for="est-f-assunto">Assunto</label><input type="text" id="est-f-assunto" maxlength="80" list="est-f-assuntos" placeholder="Ex: UGC" autocomplete="off" value="${escapeHtml(atual.assunto)}">
+          <datalist id="est-f-assuntos">${[...new Set(estCadernos.map((x) => x.assunto))].map((a) => `<option value="${escapeHtml(a)}">`).join('')}</datalist></div>
+        <div class="cal-form-campo"><label for="est-f-link">Link do curso (opcional)</label><input type="text" inputmode="url" id="est-f-link" placeholder="https://" value="${escapeHtml(atual.link || '')}"></div>
+        <div class="cal-form-campo"><label>Cor</label><div class="est-cores-capa">${EST_CORES_CAPA.map((cor) => `<button type="button" class="est-cor" data-f="cor" data-valor="${cor}" style="--cor:${cor}" aria-label="Cor ${cor}"></button>`).join('')}<input type="color" id="est-f-cor" value="${escapeHtml(atual.cor)}" aria-label="Outra cor" title="Outra cor"></div></div>
+        <div class="cal-form-campo"><label>Capa</label><div class="est-capas">${EST_CAPAS.map(([k, nome]) => `<button type="button" class="est-opcao" data-f="capa" data-valor="${k}"><span class="est-capa est-capa-${k}"><span class="est-etiqueta"></span></span><small>${nome}</small></button>`).join('')}</div></div>
+        <div class="cal-form-campo"><label>Tipo de página</label><div class="est-paginas">${EST_PAGINAS.map(([k, nome]) => `<button type="button" class="est-opcao" data-f="pagina" data-valor="${k}"><span class="est-amostra est-pagina-${k}"></span><small>${nome}</small></button>`).join('')}</div></div>
+        <div class="gl-acoes"><button type="button" class="cal-btn cal-btn-primario" data-f="salvar">${c ? 'Salvar' : 'Criar caderno'}</button></div>
+      </div>`;
+      document.body.appendChild(fundo);
+      const marcar = () => {
+        fundo.querySelectorAll('[data-f="capa"], [data-f="pagina"], [data-f="cor"]').forEach((b) => b.classList.toggle('ativo', escolha[b.dataset.f].toLowerCase() === b.dataset.valor.toLowerCase()));
+        fundo.querySelectorAll('.est-capas .est-capa').forEach((s) => s.style.setProperty('--cor', escolha.cor));
+      };
+      marcar();
+      fundo.querySelector('#est-f-cor').addEventListener('input', (ev) => {
+        escolha.cor = ev.target.value;
+        marcar();
+      });
+      fundo.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape') fundo.remove();
+      });
+      fundo.addEventListener('click', async (ev) => {
+        const b = ev.target.closest('[data-f]');
+        if (!b) return;
+        const acao = b.dataset.f;
+        if (acao === 'fechar') return fundo.remove();
+        if (acao !== 'salvar') {
+          escolha[acao] = b.dataset.valor;
+          return marcar();
+        }
+        const linha = {
+          titulo: fundo.querySelector('#est-f-titulo').value.trim(),
+          assunto: fundo.querySelector('#est-f-assunto').value.trim() || 'Sem assunto',
+          link: fundo.querySelector('#est-f-link').value.trim() || null,
+          ...escolha,
+        };
+        if (!linha.titulo) return alert('Dê um nome ao caderno.');
+        if (linha.link && !/^https?:\/\//i.test(linha.link)) linha.link = 'https://' + linha.link;
+        b.disabled = true;
+        const tabela = Auth.sb.from('estudo_cadernos');
+        const { data, error } = c ? await tabela.update(linha).eq('id', c.id).select() : await tabela.insert(linha).select();
+        if (error) {
+          console.error('Erro ao salvar caderno:', error);
+          alert(tr('erro_salvar_generico'));
+          b.disabled = false;
+          return;
+        }
+        if (c) estCadernos = estCadernos.map((x) => (x.id === c.id ? data[0] : x));
+        else estCadernos.push(data[0]);
+        fundo.remove();
+        estRenderizar();
+      });
+      fundo.querySelector('#est-f-titulo').focus();
+    }
+
+    async function estApagarArquivos(caminhos) {
+      if (!caminhos.length) return;
+      const { error } = await Auth.sb.storage.from('estudos').remove(caminhos);
+      if (error) console.error('Erro ao apagar arquivos de estudo:', error);
+    }
+
+    async function estApagarCaderno() {
+      const c = estCaderno();
+      const n = estTopicos.filter((t) => t.caderno_id === c.id).length;
+      if (!(await confirmarAcao(`Apagar o caderno "${c.titulo}", com ${n} ${n === 1 ? 'tópico' : 'tópicos'} e os anexos? Não dá pra desfazer.`))) return;
+      const { error } = await Auth.sb.from('estudo_cadernos').delete().eq('id', c.id);
+      if (error) throw error;
+      await estApagarArquivos(estAnexos.filter((a) => a.caderno_id === c.id && a.caminho).map((a) => a.caminho));
+      estCadernos = estCadernos.filter((x) => x.id !== c.id);
+      estTopicos = estTopicos.filter((t) => t.caderno_id !== c.id);
+      estAnexos = estAnexos.filter((a) => a.caderno_id !== c.id);
+      estCadernoId = null;
+      estTopico = null;
+      estSujo = false;
+      estRenderizar();
+    }
+
+    async function estNovoTopico() {
+      await estSalvarAgora();
+      const { data, error } = await Auth.sb.from('estudo_topicos').insert({ caderno_id: estCadernoId, titulo: 'Novo tópico', conteudo: '' }).select();
+      if (error) throw error;
+      estTopicos.push(data[0]);
+      estTopico = data[0];
+      estSujo = false;
+      estRenderizar();
+      const titulo = document.getElementById('est-titulo');
+      if (titulo) titulo.select();
+    }
+
+    async function estApagarTopico() {
+      const t = estTopico;
+      if (!(await confirmarAcao(`Apagar o tópico "${t.titulo}"? Não dá pra desfazer.`))) return;
+      clearTimeout(estRelogio);
+      estSujo = false;
+      const { error } = await Auth.sb.from('estudo_topicos').delete().eq('id', t.id);
+      if (error) throw error;
+      localStorage.removeItem(estRascunhoChave(t.id));
+      estTopicos = estTopicos.filter((x) => x.id !== t.id);
+      estTopico = null;
+      estRenderizar();
+    }
+
+    async function estGuardarAnexo(linha) {
+      const { data, error } = await Auth.sb.from('estudo_anexos').insert({ caderno_id: estCadernoId, ...linha }).select();
+      if (error) throw error;
+      estAnexos.push(data[0]);
+      estRenderizar();
+    }
+
+    async function estSubirPdf(arquivo) {
+      if (arquivo.type !== 'application/pdf' && !/\.pdf$/i.test(arquivo.name)) return alert('Por enquanto só PDF.');
+      if (arquivo.size > EST_LIMITE_PDF) return alert('Esse PDF passa de 50 MB, que é o limite por arquivo. No Goodnotes dá pra exportar em partes.');
+      const nome = arquivo.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w.-]+/g, '-');
+      const caminho = `${estCadernoId}/${Date.now()}-${nome}`;
+      dgToast('Enviando o PDF...');
+      const { error } = await Auth.sb.storage.from('estudos').upload(caminho, arquivo, { contentType: 'application/pdf' });
+      if (error) throw error;
+      await estGuardarAnexo({ tipo: 'pdf', titulo: arquivo.name.replace(/\.pdf$/i, ''), caminho });
+      dgToast('PDF anexado.');
+    }
+
+    async function estAbrirAnexo(a) {
+      if (a.tipo === 'link') {
+        if (/^https?:\/\//i.test(a.url || '')) window.open(a.url, '_blank', 'noopener');
+        return;
+      }
+      // a aba abre já no clique; o endereço temporário vem depois
+      const aba = window.open('', '_blank');
+      const { data, error } = await Auth.sb.storage.from('estudos').createSignedUrl(a.caminho, 3600);
+      if (error) {
+        if (aba) aba.close();
+        throw error;
+      }
+      if (aba) {
+        aba.opener = null;
+        aba.location.href = data.signedUrl;
+      } else window.location.href = data.signedUrl;
+    }
+
+    async function estApagarAnexo(a) {
+      if (!(await confirmarAcao(`Apagar o anexo "${a.titulo}"?`))) return;
+      const { error } = await Auth.sb.from('estudo_anexos').delete().eq('id', a.id);
+      if (error) throw error;
+      if (a.caminho) await estApagarArquivos([a.caminho]);
+      estAnexos = estAnexos.filter((x) => x.id !== a.id);
+      estRenderizar();
+    }
+
+    function estLigarEventos() {
+      const area = document.getElementById('est-area');
+      // clicar na barra não pode tirar a seleção do texto
+      area.addEventListener('mousedown', (e) => {
+        if (e.target.closest('[data-est-cmd]')) e.preventDefault();
+      });
+      area.addEventListener('click', async (e) => {
+        try {
+          const cmd = e.target.closest('[data-est-cmd]');
+          if (cmd) {
+            document.getElementById('est-texto').focus();
+            document.execCommand(cmd.dataset.estCmd, false, cmd.dataset.valor || null);
+            return estMarcar();
+          }
+          const assunto = e.target.closest('[data-est-assunto]');
+          if (assunto) {
+            estAssunto = assunto.dataset.estAssunto;
+            return estAtualizarEstante();
+          }
+          const caderno = e.target.closest('[data-est-caderno]');
+          if (caderno) {
+            estCadernoId = caderno.dataset.estCaderno;
+            estTopico = null;
+            return estRenderizar();
+          }
+          const topico = e.target.closest('[data-est-topico]');
+          if (topico) return await estAbrirTopico(topico.dataset.estTopico);
+          const botao = e.target.closest('[data-est]');
+          if (!botao) return;
+          const acao = botao.dataset.est;
+          const anexo = estAnexos.find((a) => a.id === botao.dataset.id);
+          if (acao === 'novo-caderno') estFormCaderno(null);
+          else if (acao === 'editar-caderno') {
+            await estSalvarAgora();
+            estFormCaderno(estCaderno());
+          } else if (acao === 'estante') {
+            await estSalvarAgora();
+            estCadernoId = null;
+            estTopico = null;
+            estRenderizar();
+          } else if (acao === 'apagar-caderno') await estApagarCaderno();
+          else if (acao === 'novo-topico') await estNovoTopico();
+          else if (acao === 'apagar-topico') await estApagarTopico();
+          else if (acao === 'anexar-pdf') document.getElementById('est-arquivo').click();
+          else if (acao === 'anexar-link') {
+            dgAbrirForm({
+              titulo: 'Anexar link',
+              campos: [
+                { k: 'titulo', rotulo: 'Nome', tipo: 'texto', obrigatorio: true },
+                { k: 'url', rotulo: 'Link', tipo: 'texto', obrigatorio: true, ph: 'https://' },
+              ],
+              salvar: async (v) => {
+                const url = /^https?:\/\//i.test(v.url) ? v.url : 'https://' + v.url;
+                await estGuardarAnexo({ tipo: 'link', titulo: v.titulo, url });
+                return true;
+              },
+            });
+          } else if (acao === 'abrir-anexo' && anexo) await estAbrirAnexo(anexo);
+          else if (acao === 'apagar-anexo' && anexo) await estApagarAnexo(anexo);
+          else if (acao === 'renomear-assunto') {
+            const antigo = botao.dataset.nome;
+            dgAbrirForm({
+              titulo: 'Renomear assunto',
+              campos: [{ k: 'novo', rotulo: 'Novo nome', tipo: 'texto', obrigatorio: true }],
+              valores: { novo: antigo },
+              depois: estRenderizar,
+              salvar: async (v) => {
+                const { error } = await Auth.sb.from('estudo_cadernos').update({ assunto: v.novo }).eq('assunto', antigo);
+                if (error) throw error;
+                estCadernos.forEach((c) => {
+                  if (c.assunto === antigo) c.assunto = v.novo;
+                });
+                if (estAssunto === antigo) estAssunto = v.novo;
+                return true;
+              },
+            });
+          }
+        } catch (err) {
+          console.error('Erro em Estudos:', err);
+          alert(tr('erro_salvar_generico'));
+        }
+      });
+      area.addEventListener('input', (e) => {
+        if (e.target.id === 'est-busca') {
+          estBusca = e.target.value;
+          estAtualizarEstante();
+        } else if (e.target.id === 'est-titulo' || e.target.id === 'est-texto') estMarcar();
+      });
+      area.addEventListener('change', async (e) => {
+        const cor = e.target.dataset.estCor;
+        if (cor) {
+          document.getElementById('est-texto').focus();
+          document.execCommand(cor, false, e.target.value);
+          return estMarcar();
+        }
+        if (e.target.id === 'est-arquivo' && e.target.files[0]) {
+          try {
+            await estSubirPdf(e.target.files[0]);
+          } catch (err) {
+            console.error('Erro ao anexar PDF:', err);
+            alert(tr('erro_salvar_generico'));
+          }
+        }
+      });
+      // cola e arrasta só como texto, sem trazer formatação de fora
+      area.addEventListener('paste', (e) => {
+        if (!e.target.closest('#est-texto')) return;
+        e.preventDefault();
+        document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain'));
+      });
+      area.addEventListener('drop', (e) => {
+        if (e.target.closest('#est-texto')) e.preventDefault();
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) estSalvarAgora();
+      });
+      window.addEventListener('beforeunload', (e) => {
+        if (!estSujo) return;
+        e.preventDefault();
+        e.returnValue = '';
+      });
     }
 
     // ---- Portfólio > Editar portfólio (nichos, vídeos, feedbacks, marcas, textos e fotos do site) ----

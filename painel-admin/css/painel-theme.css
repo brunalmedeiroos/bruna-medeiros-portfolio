@@ -15376,3 +15376,540 @@
   border-style: dashed;
   font-weight: 700;
 }
+
+/* ---- Marcadores das prévias: o que falta em amarelo, o que ela preencheu sem marcação ---- */
+.painel-body .abd-coluna-previa mark.abd-falta,
+.painel-body .gl-saida mark.gl-falta {
+  background: #f5e1b4;
+  color: var(--grafite);
+}
+
+.painel-body .gl-saida mark.gl-ok {
+  background: transparent;
+  padding: 0;
+}
+
+/* ---- Seletores do painel inteiro ----
+   Só muda a aparência: o seletor continua sendo o mesmo. Navegador que não aceita
+   (como o do iPhone) segue mostrando o seletor dele. Os estilos com :where() têm
+   peso baixo de propósito, pra cores e tamanhos de cada tela continuarem valendo. */
+@supports (appearance: base-select) {
+  .painel-body select:not([multiple]):not([size]),
+  .painel-body select:not([multiple]):not([size])::picker(select) {
+    appearance: base-select !important;
+  }
+
+  .painel-body select:not([multiple]):not([size]) {
+    background-image: none;
+  }
+
+  :where(.painel-body) select {
+    box-sizing: border-box;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-width: 130px;
+    min-height: 0;
+    padding: 9px 14px;
+    border: 1px solid var(--borda);
+    border-radius: 14px;
+    background-color: var(--branco);
+    font-family: var(--fonte-corpo);
+    font-size: 14px;
+    line-height: 1.35;
+    color: var(--grafite);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  :where(.painel-body) select:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+
+  .painel-body select::picker-icon {
+    content: "";
+    flex-shrink: 0;
+    width: 7px;
+    height: 7px;
+    margin-left: auto;
+    border-right: 2px solid currentColor;
+    border-bottom: 2px solid currentColor;
+    transform: rotate(45deg) translateY(-2px);
+  }
+
+  .painel-body select:open::picker-icon {
+    transform: rotate(225deg);
+  }
+
+  .painel-body select::picker(select) {
+    box-sizing: border-box;
+    min-width: anchor-size(width);
+    max-height: min(320px, 60vh);
+    margin-block: 4px;
+    padding: 6px;
+    overflow-y: auto;
+    border: 1px solid var(--borda);
+    border-radius: 14px;
+    background: var(--branco);
+    box-shadow: 0 10px 30px rgba(var(--grafite-rgb), 0.14);
+    color: var(--grafite);
+    font-family: var(--fonte-corpo);
+    text-transform: none;
+    letter-spacing: normal;
+  }
+
+  .painel-body select option {
+    display: flex;
+    align-items: center;
+    min-height: 0;
+    padding: 9px 12px;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--grafite);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .painel-body select option::checkmark {
+    display: none;
+  }
+
+  .painel-body select option:hover,
+  .painel-body select option:focus-visible {
+    background: rgba(var(--grafite-rgb), 0.07);
+  }
+
+  .painel-body select option:checked {
+    background: var(--grafite);
+    color: var(--branco);
+  }
+}
+
+/* ==========================================================================
+   Estudos
+   ========================================================================== */
+.painel-body .est-estante {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.painel-body .est-assunto-topo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.painel-body .est-assunto-topo h4 {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 19px;
+}
+
+.painel-body .est-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 22px 18px;
+}
+
+.painel-body .est-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: var(--fonte-corpo);
+  color: var(--grafite);
+  text-align: center;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+
+.painel-body .est-item strong {
+  font-size: 13px;
+}
+
+.painel-body .est-item small {
+  font-size: 11px;
+  color: var(--texto-suave);
+}
+
+.painel-body .est-item:hover .est-capa {
+  transform: translateY(-3px);
+}
+
+/* o caderno: capa, lombada e etiqueta */
+.painel-body .est-capa {
+  position: relative;
+  display: block;
+  width: 100%;
+  max-width: 120px;
+  aspect-ratio: 3 / 4;
+  border-radius: 4px 10px 10px 4px;
+  background: var(--cor);
+  box-shadow: 0 6px 14px rgba(var(--grafite-rgb), 0.18), inset 0 0 0 1px rgba(var(--grafite-rgb), 0.08);
+  transition: transform 0.15s ease;
+}
+
+.painel-body .est-capa::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 11%;
+  border-radius: 4px 0 0 4px;
+  background: rgba(var(--grafite-rgb), 0.55);
+}
+
+.painel-body .est-etiqueta {
+  position: absolute;
+  top: 16%;
+  left: 28%;
+  width: 52%;
+  height: 16%;
+  border-radius: 3px;
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px rgba(var(--grafite-rgb), 0.18);
+}
+
+.painel-body .est-capa-listras {
+  background: repeating-linear-gradient(90deg, var(--cor) 0 10px, rgba(255, 255, 255, 0.65) 10px 15px);
+  background-color: var(--cor);
+}
+
+.painel-body .est-capa-bolinhas {
+  background: radial-gradient(rgba(255, 255, 255, 0.85) 24%, transparent 27%) 0 0 / 18px 18px, var(--cor);
+}
+
+.painel-body .est-capa-xadrez {
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.4) 0 9px, transparent 9px 18px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.4) 0 9px, transparent 9px 18px),
+    var(--cor);
+}
+
+.painel-body .est-capa-ondas {
+  background: radial-gradient(circle at 50% 0, transparent 8px, rgba(255, 255, 255, 0.75) 9px 11px, transparent 12px) 0 0 / 22px 14px, var(--cor);
+}
+
+.painel-body .est-capa-escamas {
+  background: radial-gradient(circle at 50% 100%, transparent 9px, rgba(255, 255, 255, 0.75) 10px 12px, transparent 13px) 0 0 / 22px 13px, var(--cor);
+}
+
+.painel-body .est-capa-flores {
+  background:
+    radial-gradient(circle, #f5e1b4 0 2px, rgba(255, 255, 255, 0.9) 3px 7px, transparent 8px) 0 0 / 30px 30px,
+    radial-gradient(circle, #f5e1b4 0 1px, rgba(255, 255, 255, 0.7) 2px 4px, transparent 5px) 15px 15px / 30px 30px,
+    var(--cor);
+}
+
+.painel-body .est-capa-zebra {
+  background: repeating-linear-gradient(115deg, var(--cor) 0 9px, #ffffff 9px 13px, var(--cor) 13px 19px, #ffffff 19px 21px);
+}
+
+.painel-body .est-capa-marmore {
+  background:
+    linear-gradient(125deg, transparent 30%, rgba(255, 255, 255, 0.7) 34%, transparent 40%),
+    linear-gradient(60deg, transparent 52%, rgba(255, 255, 255, 0.55) 55%, transparent 63%),
+    linear-gradient(160deg, transparent 66%, rgba(255, 255, 255, 0.6) 69%, transparent 74%),
+    var(--cor);
+}
+
+.painel-body .est-capa-mini {
+  width: 54px;
+  flex-shrink: 0;
+}
+
+.painel-body .est-caderno-titulo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.painel-body .est-caderno-titulo h3,
+.painel-body .est-caderno-titulo p {
+  margin: 0;
+}
+
+.painel-body .est-caderno {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.painel-body .est-lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.painel-body .est-lateral .card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+}
+
+.painel-body .est-lateral h5 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.painel-body .est-topicos,
+.painel-body .est-anexos {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.painel-body .est-topico,
+.painel-body .est-anexo > button:first-child {
+  flex: 1;
+  flex-shrink: 0;
+  min-width: 0;
+  padding: 9px 12px;
+  border: none;
+  border-radius: 10px;
+  background: rgba(var(--grafite-rgb), 0.05);
+  font-family: var(--fonte-corpo);
+  font-size: 13px;
+  color: var(--grafite);
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.painel-body .est-topico.ativo {
+  background: var(--grafite);
+  color: var(--branco);
+}
+
+.painel-body .est-anexo {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.painel-body .est-escrita {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.painel-body .est-barra {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  background: var(--branco);
+}
+
+.painel-body .est-ferr {
+  min-width: 32px;
+  padding: 6px 9px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(var(--grafite-rgb), 0.05);
+  font-family: var(--fonte-corpo);
+  font-size: 13px;
+  color: var(--grafite);
+  cursor: pointer;
+}
+
+.painel-body .est-grupo {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 6px;
+  font-size: 11px;
+  color: var(--texto-suave);
+}
+
+.painel-body .est-cor {
+  width: 22px;
+  height: 22px;
+  flex-shrink: 0;
+  border: 1px solid rgba(var(--grafite-rgb), 0.2);
+  border-radius: 50%;
+  background: var(--cor);
+  cursor: pointer;
+}
+
+.painel-body .est-cor.ativo {
+  outline: 2px solid var(--grafite);
+  outline-offset: 2px;
+}
+
+.painel-body input[type="color"][data-est-cor],
+.painel-body #est-f-cor {
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  background: none;
+  cursor: pointer;
+}
+
+.painel-body .est-folha {
+  padding: 22px 24px 28px;
+  border: 1px solid var(--borda);
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: var(--sombra);
+}
+
+.painel-body .est-titulo {
+  width: 100%;
+  margin-bottom: 12px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: var(--fonte-titulo);
+  font-size: 24px;
+  color: var(--grafite);
+  outline: none;
+}
+
+.painel-body .est-texto {
+  min-height: 480px;
+  font-family: var(--fonte-corpo);
+  font-size: 15px;
+  line-height: 32px;
+  color: var(--grafite);
+  overflow-wrap: anywhere;
+  outline: none;
+}
+
+.painel-body .est-texto h2,
+.painel-body .est-texto h3 {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 19px;
+  line-height: 32px;
+}
+
+.painel-body .est-texto ul,
+.painel-body .est-texto ol {
+  margin: 0;
+  padding-left: 22px;
+}
+
+.painel-body .est-texto p {
+  margin: 0;
+}
+
+.painel-body .est-pagina-pautada {
+  background-image: repeating-linear-gradient(transparent 0 31px, rgba(var(--grafite-rgb), 0.14) 31px 32px);
+}
+
+.painel-body .est-pagina-quadriculada {
+  background-image:
+    repeating-linear-gradient(transparent 0 31px, rgba(var(--grafite-rgb), 0.1) 31px 32px),
+    repeating-linear-gradient(90deg, transparent 0 31px, rgba(var(--grafite-rgb), 0.1) 31px 32px);
+}
+
+.painel-body .est-pagina-pontilhada {
+  background-image: radial-gradient(rgba(var(--grafite-rgb), 0.28) 1px, transparent 1.6px);
+  background-size: 32px 32px;
+  background-position: -16px 15px;
+}
+
+.painel-body .est-rodape {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--texto-suave);
+}
+
+.painel-body .est-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(560px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.painel-body .est-modal > * {
+  flex-shrink: 0;
+}
+
+.painel-body .est-cores-capa {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.painel-body .est-capas,
+.painel-body .est-paginas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 10px;
+}
+
+.painel-body .est-opcao {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px;
+  border: 2px solid transparent;
+  border-radius: 12px;
+  background: none;
+  font-family: var(--fonte-corpo);
+  color: var(--grafite);
+  cursor: pointer;
+}
+
+.painel-body .est-opcao.ativo {
+  border-color: var(--grafite);
+}
+
+.painel-body .est-opcao .est-capa {
+  max-width: 58px;
+}
+
+.painel-body .est-amostra {
+  display: block;
+  width: 58px;
+  height: 72px;
+  border: 1px solid var(--borda);
+  border-radius: 6px;
+  background-color: #ffffff;
+}
+
+@media (max-width: 800px) {
+  .painel-body .est-caderno {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .painel-body .est-barra {
+    position: static;
+  }
+
+  .painel-body .est-folha {
+    padding: 16px 14px 22px;
+  }
+
+  .painel-body .est-texto {
+    min-height: 320px;
+  }
+}

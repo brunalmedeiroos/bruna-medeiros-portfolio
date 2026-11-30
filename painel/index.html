@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../painel-admin/css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261130j">
+<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261130l">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
@@ -30605,6 +30605,7 @@ Antes de desistir de [resultado], vê isso.`;
       if (!estOk) estCarregar();
       if (!estSessoesOk) estCarregarSessoes();
       if (!estColecaoOk) estCarregarColecao();
+      estCarregarMascote();
       estLigarTic();
     }
 
@@ -31090,6 +31091,15 @@ Antes de desistir de [resultado], vê isso.`;
           document.execCommand(cor, false, e.target.value);
           return estMarcar();
         }
+        if (e.target.id === 'est-mascote-arquivo' && e.target.files[0]) {
+          try {
+            await estTrocarMascote(e.target.files[0]);
+          } catch (err) {
+            console.error('Erro ao trocar o mascote:', err);
+            alert(tr('erro_salvar_generico'));
+          }
+          return;
+        }
         if (e.target.id === 'est-arquivo' && e.target.files[0]) {
           try {
             await estSubirPdf(e.target.files[0]);
@@ -31198,6 +31208,7 @@ Antes de desistir de [resultado], vê isso.`;
       const aba = document.getElementById('panel-estudos');
       const naTela = aba && !aba.hidden && estVista === 'timer';
       let caixa = document.getElementById('est-mini');
+      if (t) estCarregarMascote();
       if (!t || naTela) {
         if (caixa) caixa.remove();
         return;
@@ -31205,7 +31216,7 @@ Antes de desistir de [resultado], vê isso.`;
       if (!caixa) {
         caixa = document.createElement('div');
         caixa.id = 'est-mini';
-        caixa.innerHTML = `<button type="button" class="est-mini-abrir" aria-label="Abrir o cronômetro"><svg viewBox="34 0 132 146" aria-hidden="true">${estPatoDesenho({ aberto: true })}</svg><span><strong></strong><small></small></span></button><button type="button" class="est-mini-botao"></button>`;
+        caixa.innerHTML = `<button type="button" class="est-mini-abrir" aria-label="Abrir o cronômetro">${estMascoteUrl ? `<img src="${escapeHtml(estMascoteUrl)}" alt="">` : `<svg viewBox="20 8 160 146" aria-hidden="true">${estPatoDesenho({ aberto: true })}</svg>`}<span><strong></strong><small></small></span></button><button type="button" class="est-mini-botao"></button>`;
         caixa.querySelector('.est-mini-abrir').addEventListener('click', () => {
           estVista = 'timer';
           trocarAba('estudos');
@@ -31224,10 +31235,6 @@ Antes de desistir de [resultado], vê isso.`;
       const botao = caixa.querySelector('.est-mini-botao');
       botao.textContent = t.desde ? '⏸' : '▶';
       botao.setAttribute('aria-label', t.desde ? 'Pausar' : 'Continuar');
-      // encosta no canto de baixo, depois do menu lateral (no celular o menu fica escondido)
-      const menu = document.getElementById('sidebar');
-      const borda = menu ? menu.getBoundingClientRect().right : 0;
-      caixa.style.left = (borda > 0 && borda < window.innerWidth / 2 ? borda + 14 : 14) + 'px';
     }
 
     // Depois de pausar ou continuar: só redesenha a tela se ela estiver no cronômetro.
@@ -31318,41 +31325,38 @@ Antes de desistir de [resultado], vê isso.`;
       return t.modo === 'pomodoro' && !estPomodoro(estDecorrido(t)).focando ? 'pausa' : 'estudando';
     }
 
-    // Corpo do patinho, usado no mascote, nos adesivos e no cartão do cronômetro.
+    // Corpo do patinho (filhote sentado, desenho próprio), usado no mascote, nos adesivos e no cartão do cronômetro.
     function estPatoDesenho({ aberto = true, felizes = false, oculos = false, livro = false, laco = false } = {}) {
-      const l = 'stroke="#8a6a38" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"';
-      const roupa = 'stroke="#3d4f75" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"';
-      const bico = 'stroke="#8a5a1e" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"';
+      const l = 'stroke="#d8c7ac" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+      const laranja = 'stroke="#e08a2c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
       const olhos = felizes
-        ? '<path d="M68 80q10-14 20 0M112 80q10-14 20 0" fill="none" stroke="#3a2c28" stroke-width="5" stroke-linecap="round"/>'
-        : '<ellipse cx="78" cy="76" rx="7.5" ry="13" fill="#3a2c28"/><ellipse cx="122" cy="76" rx="7.5" ry="13" fill="#3a2c28"/><ellipse cx="80" cy="70" rx="2.6" ry="4" fill="#fff"/><ellipse cx="124" cy="70" rx="2.6" ry="4" fill="#fff"/>';
+        ? '<path d="M62 100q10-13 20 0M118 100q10-13 20 0" fill="none" stroke="#2d2320" stroke-width="5" stroke-linecap="round"/>'
+        : '<circle cx="72" cy="97" r="9" fill="#2d2320"/><circle cx="128" cy="97" r="9" fill="#2d2320"/><circle cx="75" cy="93.5" r="3" fill="#fff"/><circle cx="131" cy="93.5" r="3" fill="#fff"/>';
       const boca = aberto
-        ? `<path d="M70 106q4 38 30 38t30-38z" fill="#f7b452" ${bico}/><path d="M80 108q3 25 20 25t20-25z" fill="#8a3324"/><path d="M88 126q12-12 24 0-5 8-12 8t-12-8z" fill="#e8776c"/><path d="M60 104c4-16 20-20 40-20s36 4 42 18c3 8-4 12-13 10q-29-8-58 0c-9 2-13-1-11-8z" fill="#f7b452" ${bico}/><path d="M72 95q28-9 56 0" fill="none" stroke="#fbd083" stroke-width="5" stroke-linecap="round"/>`
-        : `<path d="M74 106q6 22 26 22t26-22z" fill="#e89a3c" ${bico}/><path d="M60 104c4-16 20-20 40-20s36 4 42 18c3 8-4 12-13 10q-29-8-58 0c-9 2-13-1-11-8z" fill="#f7b452" ${bico}/><path d="M72 95q28-9 56 0" fill="none" stroke="#fbd083" stroke-width="5" stroke-linecap="round"/>`;
+        ? `<path d="M86 116q1 18 14 18t14-18z" fill="#e2533f" ${laranja}/><path d="M92 128q8-8 16 0-3 5-8 5t-8-5z" fill="#f79a93"/><path d="M78 112c3-12 13-14 22-14s19 2 22 14c1 7-5 8-11 7q-11-3-22 0c-6 1-12 0-11-7z" fill="#f6a83c" ${laranja}/>`
+        : `<path d="M78 112c3-12 13-14 22-14s19 2 22 14c1 7-5 8-11 7q-11-3-22 0c-6 1-12 0-11-7z" fill="#f6a83c" ${laranja}/><path d="M90 124q10 8 20 0" fill="none" stroke="#e08a2c" stroke-width="3.5" stroke-linecap="round"/>`;
       return `
-        <ellipse cx="100" cy="224" rx="50" ry="6" fill="#4b3935" opacity=".12"/>
-        <path d="M84 186v20M116 186v20" stroke="#f7b452" stroke-width="13" stroke-linecap="round"/>
-        <ellipse cx="78" cy="212" rx="22" ry="12" fill="#f7b452" ${bico}/><ellipse cx="122" cy="212" rx="22" ry="12" fill="#f7b452" ${bico}/>
-        <path d="M60 214q16 10 36 2M104 216q20 8 36-2" fill="none" stroke="#e08a2c" stroke-width="4" stroke-linecap="round"/>
+        <ellipse cx="100" cy="220" rx="70" ry="8" fill="#4b3935" opacity=".12"/>
         <g class="est-pato-corpo">
-          <path d="M68 142c-20 2-38 18-33 29 5 9 24 3 37-11zM132 142c20 2 38 18 33 29-5 9-24 3-37-11z" fill="#fbe39a" ${l}/>
-          <ellipse cx="100" cy="164" rx="40" ry="34" fill="#fbe39a" ${l}/>
-          <path d="M62 164q38 14 76 0-3 34-38 34t-38-34z" fill="#9cbbd8" ${roupa}/>
-          <path d="M79 168l-9-30M121 168l9-30" stroke="#5c6e91" stroke-width="7" stroke-linecap="round"/>
-          <rect x="78" y="150" width="44" height="28" rx="9" fill="#9cbbd8" ${roupa}/>
-          <path d="M116 170q14 4 20-2-6 24-30 28 14-10 10-26z" fill="#5c6e91" opacity=".45"/>
-          <circle cx="85" cy="157" r="4.5" fill="#FFF7C5" stroke="#3d4f75" stroke-width="2"/><circle cx="115" cy="157" r="4.5" fill="#FFF7C5" stroke="#3d4f75" stroke-width="2"/>
-          <path d="M94 26c-8-16-2-24 9-23-4 7 0 11 4 12 3-9 10-11 17-8-9 6-10 12-10 20z" fill="#fbe39a" ${l}/>
-          <circle cx="100" cy="82" r="60" fill="#fbe39a" ${l}/>
-          <path d="M124 27c25 10 36 31 36 55 0 33-27 60-60 60-7 0-13-1-19-3 36-2 62-27 62-62 0-20-6-37-19-50z" fill="#eecb6e" opacity=".75"/>
-          <ellipse cx="68" cy="46" rx="19" ry="10" fill="#fff" opacity=".55" transform="rotate(-36 68 46)"/>
-          <ellipse cx="58" cy="97" rx="9" ry="6" fill="#f2977c" opacity=".45"/><ellipse cx="143" cy="95" rx="9" ry="6" fill="#f2977c" opacity=".45"/>
+          <ellipse cx="55" cy="170" rx="13" ry="22" transform="rotate(28 55 170)" fill="#fffdf8" ${l}/><ellipse cx="145" cy="170" rx="13" ry="22" transform="rotate(-28 145 170)" fill="#fffdf8" ${l}/>
+          <ellipse cx="100" cy="174" rx="47" ry="40" fill="#fffdf8" ${l}/>
+          <path d="M62 143q38 22 76 0l-3 15q-35 20-70 0z" fill="#5c6e91"/>
+          <path d="M112 160l16 3-4 30q-7 4-14-1z" fill="#5c6e91"/>
+          <path d="M112 186q7 4 13 1M66 152q34 18 68 0" fill="none" stroke="#9cbbd8" stroke-width="3.5" stroke-linecap="round"/>
+          <path d="M100 34c46 0 68 32 66 64 12 8 12 27-8 34-12 12-34 18-58 18s-46-6-58-18c-20-7-20-26-8-34-2-32 20-64 66-64z" fill="#fffdf8" ${l}/>
+          <path d="M86 37c-7-17 3-27 17-23-6 4-4 9 0 10 6-9 15-10 21-3-11 3-15 9-16 16z" fill="#fffdf8" ${l}/>
+          <path d="M96 30q-6-8 3-9" fill="none" stroke="#9cbbd8" stroke-width="2.5" stroke-linecap="round"/>
+          <path d="M60 74q9-8 18-3M122 71q9-5 18 3" fill="none" stroke="#b7b0d6" stroke-width="3.5" stroke-linecap="round"/>
+          <ellipse cx="51" cy="118" rx="14" ry="10" fill="#f7a6c0" opacity=".85"/><ellipse cx="149" cy="118" rx="14" ry="10" fill="#f7a6c0" opacity=".85"/>
+          <path d="M116 38c14-20 46-22 52-2 4 13-6 19-17 15-11-7-23-10-35-13z" fill="#f5e1b4" stroke="#d3b778" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M145 22l4-10" stroke="#d3b778" stroke-width="5" stroke-linecap="round"/>
           ${olhos}
-          ${oculos ? '<g fill="none" stroke="#5c6e91" stroke-width="4"><circle cx="78" cy="76" r="19"/><circle cx="122" cy="76" r="19"/><path d="M97 73q3-3 6 0"/></g>' : ''}
+          ${oculos ? '<g fill="none" stroke="#5c6e91" stroke-width="3.5"><circle cx="72" cy="97" r="17"/><circle cx="128" cy="97" r="17"/><path d="M89 95q11-6 22 0"/></g>' : ''}
           <g class="est-pato-bico">${boca}</g>
-          ${laco ? `<path d="M102 24L76 8q-6 16 0 30zM102 24l26-16q6 16 0 30z" fill="#f2a0ae" ${l}/><circle cx="102" cy="24" r="8" fill="#f2a0ae" ${l}/>` : ''}
+          ${laco ? '<g fill="#f2a0ae" stroke="#d97f90" stroke-width="3" stroke-linejoin="round"><path d="M58 52L34 38q-7 15 1 29zM58 52l24-15q6 15 0 28z"/><circle cx="58" cy="52" r="8"/></g>' : ''}
         </g>
-        ${livro ? '<g><path d="M44 172l56 12 56-12v34l-56 12-56-12z" fill="#5c6e91" stroke="#3d4f75" stroke-width="3.5" stroke-linejoin="round"/><path d="M50 170l50 11v29l-50-11z" fill="#fff"/><path d="M150 170l-50 11v29l50-11z" fill="#f1f1f1"/><path d="M58 180l34 7M58 190l34 7M142 180l-34 7M142 190l-34 7" stroke="#9cbbd8" stroke-width="3" stroke-linecap="round"/></g>' : ''}`;
+        <ellipse cx="64" cy="199" rx="20" ry="25" transform="rotate(-24 64 199)" fill="#f6a83c" ${laranja}/><ellipse cx="136" cy="199" rx="20" ry="25" transform="rotate(24 136 199)" fill="#f6a83c" ${laranja}/>
+        ${livro ? '<g><path d="M52 168l48 11 48-11v34l-48 11-48-11z" fill="#5c6e91" stroke="#3d4f75" stroke-width="3" stroke-linejoin="round"/><path d="M58 166l42 10v30l-42-10z" fill="#fff"/><path d="M142 166l-42 10v30l42-10z" fill="#f1f1f1"/><path d="M65 176l29 7M65 186l29 7M135 176l-29 7M135 186l-29 7" stroke="#9cbbd8" stroke-width="3" stroke-linecap="round"/></g>' : ''}`;
     }
 
     function estPatoSvg(humor) {
@@ -31362,8 +31366,93 @@ Antes de desistir de [resultado], vê isso.`;
         pausa: { aberto: false, felizes: true },
         comendo: { aberto: true, felizes: true },
       }[humor];
-      return `<svg viewBox="0 0 200 232" class="est-pato est-pato-${humor}" role="img" aria-label="Patinho de estudos">${estPatoDesenho(jeito)}${estLanche ? `<text x="146" y="140" font-size="38" class="est-pato-lanche">${estLanche}</text>` : ''}</svg>`;
+      return `<svg viewBox="0 0 200 232" class="est-pato est-pato-${humor}" role="img" aria-label="Patinho de estudos">${estPatoDesenho(jeito)}${estLanche ? `<text x="150" y="160" font-size="38" class="est-pato-lanche">${estLanche}</text>` : ''}</svg>`;
     }
+
+    // ---- mascote com a imagem que ela escolher (fica no espaço privado "estudos") ----
+    const EST_MASCOTE_CHAVE = 'estudo_mascote';
+    let estMascoteUrl = '';
+    let estMascoteCaminho = '';
+    let estMascoteLido = false;
+
+    async function estEnderecoMascote(caminho) {
+      const { data, error } = await Auth.sb.storage.from('estudos').createSignedUrl(caminho, 7 * 86400);
+      if (error) throw error;
+      return data.signedUrl;
+    }
+
+    function estRedesenharMascote() {
+      const mini = document.getElementById('est-mini');
+      if (mini) mini.remove();
+      estDesenharPato();
+      estAtualizarMini();
+    }
+
+    async function estCarregarMascote() {
+      if (estMascoteLido) return;
+      estMascoteLido = true;
+      try {
+        const { data } = await Auth.sb.from('configuracoes').select('valor').eq('chave', EST_MASCOTE_CHAVE).maybeSingle();
+        if (!data || !data.valor) return;
+        estMascoteUrl = await estEnderecoMascote(data.valor);
+        estMascoteCaminho = data.valor;
+        estRedesenharMascote();
+      } catch (err) {
+        console.error('Não deu pra carregar a imagem do mascote:', err);
+        estMascoteLido = false;
+      }
+    }
+
+    // Diminui a imagem antes de guardar (no máximo 700 pixels).
+    async function estReduzirImagem(arquivo) {
+      const imagem = await createImageBitmap(arquivo);
+      const escala = Math.min(1, 700 / Math.max(imagem.width, imagem.height));
+      const tela = document.createElement('canvas');
+      tela.width = Math.round(imagem.width * escala);
+      tela.height = Math.round(imagem.height * escala);
+      tela.getContext('2d').drawImage(imagem, 0, 0, tela.width, tela.height);
+      return new Promise((resolve) => tela.toBlob(resolve, 'image/png'));
+    }
+
+    async function estGuardarMascote(caminho) {
+      const { error } = await Auth.sb.from('configuracoes').upsert({ chave: EST_MASCOTE_CHAVE, valor: caminho, updated_at: new Date().toISOString() }, { onConflict: 'chave' });
+      if (error) throw error;
+    }
+
+    async function estTrocarMascote(arquivo) {
+      let imagem;
+      try {
+        imagem = await estReduzirImagem(arquivo);
+      } catch (err) {
+        alert('Não consegui abrir essa imagem. Use um arquivo JPG ou PNG.');
+        return;
+      }
+      const anterior = estMascoteCaminho;
+      const caminho = `mascote/${Date.now()}.png`;
+      const { error } = await Auth.sb.storage.from('estudos').upload(caminho, imagem, { contentType: 'image/png' });
+      if (error) throw error;
+      await estGuardarMascote(caminho);
+      estMascoteUrl = await estEnderecoMascote(caminho);
+      estMascoteCaminho = caminho;
+      if (anterior) await estApagarArquivos([anterior]);
+      estRedesenharMascote();
+      dgToast('Mascote trocado.');
+    }
+
+    async function estTirarMascote() {
+      if (!(await confirmarAcao('Tirar a sua imagem e voltar ao patinho desenhado?', { perigo: false, textoConfirmar: 'Voltar' }))) return;
+      const anterior = estMascoteCaminho;
+      await estGuardarMascote('');
+      estMascoteUrl = '';
+      estMascoteCaminho = '';
+      if (anterior) await estApagarArquivos([anterior]);
+      estRedesenharMascote();
+    }
+
+    const estFiguraMascote = (humor) =>
+      estMascoteUrl
+        ? `<div class="est-foto est-foto-${humor}"><img src="${escapeHtml(estMascoteUrl)}" alt="Seu mascote">${estLanche ? `<span>${estLanche}</span>` : ''}</div>`
+        : estPatoSvg(humor);
 
     function estDesenharPato() {
       const caixa = document.getElementById('est-pato-caixa');
@@ -31377,8 +31466,10 @@ Antes de desistir de [resultado], vê isso.`;
       }[humor];
       const pontos = Math.max(0, estSaldo());
       const lanches = estSessoes.filter((x) => x.minutos >= EST_MIN_LANCHE).length;
-      caixa.innerHTML = `<p class="est-fala">${fala}</p>${estPatoSvg(humor)}
-        <div class="est-placar"><span><strong>${pontos}</strong> pontos</span><span><strong>${lanches}</strong> ${lanches === 1 ? 'lanche' : 'lanches'}</span></div>`;
+      caixa.innerHTML = `<p class="est-fala">${fala}</p>${estFiguraMascote(humor)}
+        <div class="est-placar"><span><strong>${pontos}</strong> pontos</span><span><strong>${lanches}</strong> ${lanches === 1 ? 'lanche' : 'lanches'}</span></div>
+        <div class="gl-acoes"><button type="button" class="abd-link-discreto" data-est="trocar-mascote">🖼️ Trocar o mascote</button>${estMascoteUrl ? '<button type="button" class="abd-link-discreto" data-est="tirar-mascote">Voltar ao patinho</button>' : ''}</div>
+        <input type="file" id="est-mascote-arquivo" accept="image/*" hidden>`;
     }
 
     // ---- períodos e gráfico ----
@@ -31615,6 +31706,8 @@ Antes de desistir de [resultado], vê isso.`;
       const sessao = estSessoes.find((s) => s.id === botao.dataset.id);
       if (acao === 'livre' || acao === 'pomodoro') estComecar(acao);
       else if (acao === 'continuar') estComecar(estTimerLer().modo);
+      else if (acao === 'trocar-mascote') document.getElementById('est-mascote-arquivo').click();
+      else if (acao === 'tirar-mascote') await estTirarMascote();
       else if (acao === 'pausar') estPausar();
       else if (acao === 'encerrar') {
         estPausar();

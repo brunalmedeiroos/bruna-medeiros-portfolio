@@ -16486,3 +16486,65 @@ body:has(#est-mini) #rt-aviso-ajuste {
 .painel-body .est-mini-abrir img {
   filter: drop-shadow(0 0 1px rgba(var(--grafite-rgb), 0.45)) drop-shadow(0 4px 8px rgba(var(--grafite-rgb), 0.16));
 }
+
+/* ---- Roteiro: texto sem blocos na ficha e o PDF ---- */
+.painel-body .rt-f-texto {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* cópia da ficha que vai pro PDF: fica fora da tela até imprimir */
+.painel-body #rt-imprimir {
+  position: absolute;
+  top: 0;
+  left: -10000px;
+  width: 690px;
+}
+
+.painel-body #rt-imprimir .rt-f-corpo {
+  overflow: visible;
+  padding: 0;
+}
+
+@media print {
+  body.rt-imprimindo {
+    background: #ffffff !important;
+  }
+
+  body.rt-imprimindo > *:not(#rt-imprimir) {
+    display: none !important;
+  }
+
+  body.rt-imprimindo #rt-imprimir {
+    position: static;
+    width: 100%;
+    max-width: 690px;
+    margin: 0 auto;
+  }
+
+  body.rt-imprimindo #rt-imprimir * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  body.rt-imprimindo #rt-imprimir .rt-f-cena,
+  body.rt-imprimindo #rt-imprimir .rt-f-gancho,
+  body.rt-imprimindo #rt-imprimir .rt-f-quadro,
+  body.rt-imprimindo #rt-imprimir figure,
+  body.rt-imprimindo #rt-imprimir .rt-f-assinatura {
+    break-inside: avoid;
+  }
+
+  body.rt-imprimindo #rt-imprimir h5 {
+    break-after: avoid;
+  }
+
+  body.rt-imprimindo #rt-imprimir .rt-f-fotos img {
+    max-height: 95mm;
+    object-fit: contain;
+  }
+
+  @page {
+    margin: 12mm;
+  }
+}

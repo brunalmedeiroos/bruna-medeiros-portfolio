@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="css/painel-theme.css?v=20261130m">
+<link rel="stylesheet" href="css/painel-theme.css?v=20261201a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
@@ -3222,7 +3222,7 @@
 
         <section class="rt-ed-cartao">
           <h4>Sobre o vídeo</h4>
-          <p class="rt-ed-desc">Quem é a marca e o que você vai gravar. O que ficar vazio aparece destacado na ficha. O nome da marca fica no topo desta janela.</p>
+          <p class="rt-ed-desc">Quem é a marca e o que você vai gravar. O que ficar vazio não aparece pra marca. O nome da marca fica no topo desta janela.</p>
         <div class="pl-modal-linha">
           <div class="cal-form-campo">
             <label for="ugc-roteiro-produto" data-i18n="ugc_produto">Produto</label>
@@ -3356,6 +3356,7 @@
             <button type="button" id="ugc-modal-roteiro-compartilhar" class="cal-btn cal-btn-primario" data-i18n="ugc_compartilhar_roteiro">Link para aprovação</button>
             <button type="button" id="ugc-modal-roteiro-revogar-link" class="cal-btn" data-i18n="ugc_revogar_link">Gerar novo link</button>
             <button type="button" id="ugc-copiar-roteiro" class="cal-btn" data-i18n="ugc_copiar_roteiro">Copiar roteiro completo</button>
+            <button type="button" id="ugc-pdf-roteiro" class="cal-btn" data-i18n="ugc_gerar_pdf">📄 Gerar PDF</button>
           </div>
           <div class="rt-ed-link" id="rt-ed-link-caixa" hidden>
             <input type="text" id="rt-ed-link" readonly aria-label="Link para a marca">
@@ -5709,6 +5710,7 @@
         ugc_visivel_para_marca: 'A marca vê isso no link de aprovação.',
         ugc_observacoes: 'Observações',
         ugc_copiar_roteiro: 'Copiar roteiro completo',
+        ugc_gerar_pdf: '📄 Gerar PDF',
         ugc_roteiro_copiado: 'Roteiro copiado! Já pode colar onde quiser.',
         ugc_nao_definido: 'Não definido',
         ugc_data_contato: 'Data do contato',
@@ -7106,6 +7108,7 @@
         ugc_visivel_para_marca: 'The brand sees this on the approval link.',
         ugc_observacoes: 'Notes',
         ugc_copiar_roteiro: 'Copy full script',
+        ugc_gerar_pdf: '📄 Generate PDF',
         ugc_roteiro_copiado: 'Script copied! You can paste it anywhere now.',
         ugc_nao_definido: 'Not set',
         ugc_data_contato: 'Contact date',
@@ -8338,6 +8341,7 @@
       document.getElementById('ugc-modal-roteiro-fechar').addEventListener('click', fecharModalRoteiro);
       document.getElementById('ugc-modal-roteiro-excluir').addEventListener('click', excluirModalRoteiro);
       document.getElementById('ugc-modal-roteiro-compartilhar').addEventListener('click', compartilharModalRoteiro);
+      document.getElementById('ugc-pdf-roteiro').addEventListener('click', (e) => ugcGerarPdfRoteiro(e.currentTarget));
       document.getElementById('ugc-modal-roteiro-revogar-link').addEventListener('click', revogarLinkRoteiro);
       document.getElementById('ugc-modal-roteiro-salvar').addEventListener('click', salvarModalRoteiro);
       document.getElementById('ugc-roteiro-zerar-visualizacoes').addEventListener('click', zerarVisualizacoesRoteiro);
@@ -20258,39 +20262,45 @@ Antes de desistir de [resultado], vê isso.`;
     function ugcRenderizarFichaRoteiro() {
       const corpo = document.getElementById('rt-f-corpo');
       if (!corpo) return;
+      // quantos campos principais ainda estão vazios (só ela vê, no rodapé)
       let faltam = 0;
-      const vazio = (rotulo) => {
-        faltam++;
-        return `<mark class="rt-f-vazio">[${escapeHtml(rotulo)}]</mark>`;
+      const limpo = (t) => String(t || '').trim();
+      const conta = (t) => {
+        if (!limpo(t)) faltam++;
+        return limpo(t);
       };
-      const valor = (t, rotulo) => (t && String(t).trim() ? escapeHtml(String(t).trim()) : vazio(rotulo));
-      const opcional = (t) => (t && String(t).trim() ? escapeHtml(String(t).trim()) : '<span class="rt-f-opc">—</span>');
+      const grade = (pares) => {
+        const cheios = pares.filter((par) => limpo(par[1]));
+        return cheios.length ? `<div class="rt-f-grade">${cheios.map((par) => `<div><small>${par[0]}</small><p>${escapeHtml(limpo(par[1]))}</p></div>`).join('')}</div>` : '';
+      };
       const pegar = (id) => document.getElementById(id).value;
 
-      const marca = pegar('ugc-roteiro-marca');
+      const marca = conta(pegar('ugc-roteiro-marca'));
+      const produto = conta(pegar('ugc-roteiro-produto'));
       const tags = pegar('ugc-roteiro-tags')
         .split(',')
         .map((t) => t.trim())
         .filter(Boolean);
+      const meta = [['Marca', marca], ['Produto', produto]].filter((par) => par[1]);
       let h =
         '<div class="rt-f-listras"></div>' +
         '<span class="rt-f-mini">Ficha de gravação</span>' +
-        `<div class="rt-f-assunto">Vídeo para ${valor(marca, 'nome da marca')}</div><hr class="rt-f-regra">` +
-        `<div class="rt-f-meta"><p><span class="rt-f-mini">Marca</span>${valor(marca, 'nome da marca')}</p><p><span class="rt-f-mini">Produto</span>${valor(pegar('ugc-roteiro-produto'), 'produto')}</p></div>` +
-        `<div class="rt-f-fichips">${ugcRoteiroFormatos.length ? ugcRoteiroFormatos.map((f) => `<span>${escapeHtml(f)}</span>`).join('') : vazio('formato')}</div>`;
+        `<div class="rt-f-assunto">Vídeo para ${escapeHtml(marca || 'a marca')}</div><hr class="rt-f-regra">` +
+        (meta.length ? `<div class="rt-f-meta">${meta.map((par) => `<p><span class="rt-f-mini">${par[0]}</span>${escapeHtml(par[1])}</p>`).join('')}</div>` : '');
+      if (ugcRoteiroFormatos.length) h += `<div class="rt-f-fichips">${ugcRoteiroFormatos.map((f) => `<span>${escapeHtml(f)}</span>`).join('')}</div>`;
+      else faltam++;
 
       let secao = 0;
       const num = () => String(++secao).padStart(2, '0');
-      h += `<div class="rt-f-sec"><h5><i>${num()}</i> Conceito</h5><div>${valor(pegar('ugc-roteiro-conceito'), 'conceito do vídeo')}</div>${
-        tags.length ? `<div class="rt-f-tags">${tags.map((t) => `<span>${escapeHtml(t)}</span>`).join('')}</div>` : ''
-      }</div>`;
-
-      const direcao = [['Cenário', 'cenario'], ['Luz', 'luz'], ['Figurino e beleza', 'figurino'], ['Edição', 'edicao']]
-        .map(([rotulo, k]) => [rotulo, pegar('ugc-roteiro-direcao-' + k).trim()])
-        .filter((par) => par[1]);
-      if (direcao.length) {
-        h += `<div class="rt-f-sec"><h5><i>${num()}</i> Direção de cena</h5><div class="rt-f-grade">${direcao.map((par) => `<div><small>${par[0]}</small><p>${escapeHtml(par[1])}</p></div>`).join('')}</div></div>`;
+      const conceito = conta(pegar('ugc-roteiro-conceito'));
+      if (conceito || tags.length) {
+        h += `<div class="rt-f-sec"><h5><i>${num()}</i> Conceito</h5>${conceito ? `<div>${escapeHtml(conceito)}</div>` : ''}${
+          tags.length ? `<div class="rt-f-tags">${tags.map((t) => `<span>${escapeHtml(t)}</span>`).join('')}</div>` : ''
+        }</div>`;
       }
+
+      const direcao = grade([['Cenário', 'cenario'], ['Luz', 'luz'], ['Figurino e beleza', 'figurino'], ['Edição', 'edicao']].map(([rotulo, k]) => [rotulo, pegar('ugc-roteiro-direcao-' + k)]));
+      if (direcao) h += `<div class="rt-f-sec"><h5><i>${num()}</i> Direção de cena</h5>${direcao}</div>`;
       const cores = ugcModalCores.filter((c) => c.rotulo || c.hex);
       if (ugcModalMoodboard.length || cores.length) {
         h += `<div class="rt-f-sec"><h5><i>${num()}</i> Moodboard e cores</h5>`;
@@ -20304,36 +20314,80 @@ Antes de desistir de [resultado], vê isso.`;
         h += '</div>';
       }
       const ganchos = [0, 1, 2].map((i) => ({ t: pegar('ugc-roteiro-gancho-' + i).trim(), i })).filter((g) => g.t);
-      h += `<div class="rt-f-sec"><h5><i>${num()}</i> O gancho<small>escolha o preferido</small></h5>${
-        ganchos.length ? ganchos.map((g) => `<div class="rt-f-gancho${g.i === ugcRoteiroGanchoEscolhido ? ' escolhido' : ''}"><q>${escapeHtml(g.t)}</q></div>`).join('') : `<div>${vazio('gancho')}</div>`
-      }</div>`;
+      if (ganchos.length) {
+        h += `<div class="rt-f-sec"><h5><i>${num()}</i> ${ganchos.length > 1 ? 'Opções de gancho' : 'O gancho'}</h5>${ganchos
+          .map((g) => `<div class="rt-f-gancho${g.i === ugcRoteiroGanchoEscolhido ? ' escolhido' : ''}"><q>${escapeHtml(g.t)}</q></div>`)
+          .join('')}</div>`;
+      } else faltam++;
 
-      h += `<div class="rt-f-sec"><h5><i>${num()}</i> Roteiro cena a cena</h5>`;
-      if (!ugcRoteiroBlocos.length) {
-        h += `<div>${vazio('cenas do roteiro')}</div>`;
-      } else {
-        h += `<div class="rt-f-tempos">${ugcRoteiroBlocos.map((b, i) => `<span><b>${i + 1} · ${escapeHtml(b.titulo || 'Cena')}</b>${escapeHtml(b.tempo || 'sem tempo')}</span>`).join('')}</div>`;
+      if (ugcRoteiroBlocos.length) {
+        h += `<div class="rt-f-sec"><h5><i>${num()}</i> Roteiro cena a cena</h5>`;
+        h += `<div class="rt-f-tempos">${ugcRoteiroBlocos.map((b, i) => `<span><b>${i + 1} · ${escapeHtml(b.titulo || 'Cena')}</b>${escapeHtml(b.tempo || '')}</span>`).join('')}</div>`;
         h += ugcRoteiroBlocos
-          .map(
-            (b, i) =>
-              `<div class="rt-f-cena"><div class="rt-f-cena-topo"><span class="rt-f-cena-n">${String(i + 1).padStart(2, '0')}</span><span class="rt-f-cena-t">${escapeHtml(b.titulo || 'Cena ' + (i + 1))}</span><span class="rt-f-pilula">${valor(b.tempo, 'tempo')}</span>${ugcRoteiroSituacoes[b.id] ? ugcSeloSituacao(ugcRoteiroSituacoes[b.id]) : ''}</div>` +
-              `<div class="rt-f-fala">${valor(b.fala, 'o que eu falo')}</div>` +
-              `<div class="rt-f-grade"><div><small>Ação da criadora</small><p>${valor(b.acao, 'o que eu faço')}</p></div>` +
-              `<div><small>Enquadramento</small><p>${valor(b.enquadramento, 'enquadramento')}</p></div>` +
-              `<div><small>B-roll</small><p>${opcional(b.broll)}</p></div>` +
-              `<div><small>Texto na tela</small><p>${opcional(b.texto)}</p></div></div>` +
+          .map((b, i) => {
+            const tempo = conta(b.tempo);
+            const fala = conta(b.fala);
+            conta(b.acao);
+            conta(b.enquadramento);
+            return (
+              `<div class="rt-f-cena"><div class="rt-f-cena-topo"><span class="rt-f-cena-n">${String(i + 1).padStart(2, '0')}</span><span class="rt-f-cena-t">${escapeHtml(b.titulo || 'Cena ' + (i + 1))}</span>${tempo ? `<span class="rt-f-pilula">${escapeHtml(tempo)}</span>` : ''}${ugcRoteiroSituacoes[b.id] ? ugcSeloSituacao(ugcRoteiroSituacoes[b.id]) : ''}</div>` +
+              (fala ? `<div class="rt-f-fala">${escapeHtml(fala)}</div>` : '') +
+              grade([['Ação da criadora', b.acao], ['Enquadramento', b.enquadramento], ['B-roll', b.broll], ['Texto na tela', b.texto]]) +
               (b.fotos && b.fotos.length ? `<div class="rt-f-fotos${b.fotos.length === 1 ? ' uma' : ''}">${b.fotos.map((f) => `<figure><img src="${escapeHtml(f.url)}" alt="">${f.rotulo ? `<figcaption>${escapeHtml(f.rotulo)}</figcaption>` : ''}</figure>`).join('')}</div>` : '') +
               '</div>'
-          )
+            );
+          })
           .join('');
+        h += '</div>';
+      } else {
+        // sem blocos, o que a marca lê é o texto escrito
+        const texto = conta(document.getElementById('ugc-roteiro-rascunho').value);
+        if (texto) h += `<div class="rt-f-sec"><h5><i>${num()}</i> Roteiro</h5><div class="rt-f-texto">${escapeHtml(texto)}</div></div>`;
       }
-      h += '</div>';
       h += '<div class="rt-f-assinatura"><strong>Bruna Medeiros</strong>UGC creator · Portfólio: brunamedeiros.com</div>';
       corpo.innerHTML = h;
       ugcFolgaDoQuadro(corpo);
 
       const total = ugcRoteiroBlocos.length;
-      document.getElementById('rt-f-rodape').textContent = `${total} ${total === 1 ? 'cena' : 'cenas'} · ${faltam} ${faltam === 1 ? 'campo por preencher' : 'campos por preencher'}`;
+      document.getElementById('rt-f-rodape').textContent = `${total} ${total === 1 ? 'cena' : 'cenas'} · ${faltam} ${faltam === 1 ? 'campo vazio, que a marca não vê' : 'campos vazios, que a marca não vê'}`;
+    }
+
+    let ugcTituloAntesDoPdf = '';
+
+    // "Gerar PDF": imprime uma cópia da ficha; na janela do navegador ela escolhe "Salvar como PDF".
+    async function ugcGerarPdfRoteiro(botao) {
+      ugcRenderizarFichaRoteiro();
+      const anterior = document.getElementById('rt-imprimir');
+      if (anterior) anterior.remove();
+      const folha = document.createElement('div');
+      folha.id = 'rt-imprimir';
+      folha.innerHTML = `<div class="rt-f-corpo">${document.getElementById('rt-f-corpo').innerHTML}</div>`;
+      // marcas de aprovação são só pra ela, não vão pro arquivo
+      folha.querySelectorAll('.rt-selo').forEach((el) => el.remove());
+      folha.querySelectorAll('.rt-f-gancho.escolhido').forEach((el) => el.classList.remove('escolhido'));
+      document.body.appendChild(folha);
+      botao.disabled = true;
+      await Promise.all([...folha.querySelectorAll('img')].map((img) => img.decode().catch(() => {})));
+      ugcFolgaDoQuadro(folha);
+      botao.disabled = false;
+
+      // o título da página vira o nome do arquivo
+      ugcTituloAntesDoPdf = ugcTituloAntesDoPdf || document.title;
+      const nome = ['Roteiro', document.getElementById('ugc-roteiro-marca').value.trim(), document.getElementById('ugc-roteiro-produto').value.trim()].filter(Boolean).join(' - ');
+      document.title = nome.replace(/[\\/:*?"<>|]+/g, ' ');
+      document.body.classList.add('rt-imprimindo');
+      window.addEventListener(
+        'afterprint',
+        () => {
+          setTimeout(() => {
+            document.title = ugcTituloAntesDoPdf || document.title;
+            ugcTituloAntesDoPdf = '';
+            document.body.classList.remove('rt-imprimindo');
+          }, 500);
+        },
+        { once: true }
+      );
+      window.print();
     }
 
     // Formatos escolhidos: agora podem ser vários. Roteiro antigo tinha um só (formato_video).

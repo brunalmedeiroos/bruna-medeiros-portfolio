@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="css/painel-theme.css?v=20261130g">
+<link rel="stylesheet" href="css/painel-theme.css?v=20261130h">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
@@ -30546,6 +30546,7 @@ Antes de desistir de [resultado], vê isso.`;
     let estSujo = false;
     let estRelogio = null;
     let estSalvando = null;
+    let estVista = 'cadernos'; // 'cadernos' ou 'timer'
 
     const estRascunhoChave = (id) => 'estudo_rascunho_' + id;
     const estCaderno = () => estCadernos.find((c) => c.id === estCadernoId);
@@ -30601,6 +30602,8 @@ Antes de desistir de [resultado], vê isso.`;
     function estAbrir() {
       estRenderizar();
       if (!estOk) estCarregar();
+      if (!estSessoesOk) estCarregarSessoes();
+      estLigarTic();
     }
 
     const estCapaHtml = (c, extra = '') => `<span class="est-capa est-capa-${escapeHtml(c.capa)} ${extra}" style="--cor:${escapeHtml(c.cor)}"><span class="est-etiqueta"></span></span>`;
@@ -30616,12 +30619,15 @@ Antes de desistir de [resultado], vê isso.`;
         area.innerHTML = '<div class="card email-vazio"><h3 class="card-titulo">A aba Estudos ainda não está pronta</h3><p class="cal-todas-resumo">Falta rodar o arquivo estudos.sql no SQL Editor do Supabase.</p></div>';
         return;
       }
-      if (estCaderno()) estRenderizarCaderno(area);
+      if (estVista === 'timer') estRenderizarTimer(area);
+      else if (estCaderno()) estRenderizarCaderno(area);
       else estRenderizarEstante(area);
+      estAtualizarRelogio();
     }
 
     function estRenderizarEstante(area) {
       area.innerHTML = `
+        ${estVistas()}
         <div class="gl-topo">
           <p class="cal-todas-resumo">${estCadernos.length ? `${estCadernos.length} ${estCadernos.length === 1 ? 'caderno' : 'cadernos'}` : 'Sua estante de estudos'}</p>
           <button type="button" class="cal-btn cal-btn-primario" data-est="novo-caderno">+ Novo caderno</button>
@@ -30673,6 +30679,7 @@ Antes de desistir de [resultado], vê isso.`;
       area.innerHTML = `
         <div class="gl-topo">
           <button type="button" class="cal-btn" data-est="estante">← Estante</button>
+          <button type="button" class="abd-link-discreto" data-est-vista="timer" id="est-selo-timer"></button>
           <div class="gl-acoes">
             <button type="button" class="cal-btn" data-est="editar-caderno">✏️ Editar caderno</button>
             <button type="button" class="cal-btn" data-est="apagar-caderno">🗑 Apagar</button>
@@ -30978,6 +30985,8 @@ Antes de desistir de [resultado], vê isso.`;
             document.execCommand(cmd.dataset.estCmd, false, cmd.dataset.valor || null);
             return estMarcar();
           }
+          if (e.target.closest('[data-est-vista]')) await estSalvarAgora();
+          if (await estCliqueTimer(e)) return;
           const assunto = e.target.closest('[data-est-assunto]');
           if (assunto) {
             estAssunto = assunto.dataset.estAssunto;
@@ -31046,6 +31055,12 @@ Antes de desistir de [resultado], vê isso.`;
           alert(tr('erro_salvar_generico'));
         }
       });
+      const mostrarDica = (e) => {
+        const coluna = e.target.closest('.est-coluna');
+        if (coluna) document.getElementById('est-dica').textContent = coluna.dataset.dica;
+      };
+      area.addEventListener('mouseover', mostrarDica);
+      area.addEventListener('focusin', mostrarDica);
       area.addEventListener('input', (e) => {
         if (e.target.id === 'est-busca') {
           estBusca = e.target.value;
@@ -31085,6 +31100,490 @@ Antes de desistir de [resultado], vê isso.`;
         e.preventDefault();
         e.returnValue = '';
       });
+    }
+
+    // ---- Estudos > Timer: cronômetro, Pomodoro, gráficos e o patinho (estudos-timer.sql) ----
+    const EST_TIMER_KEY = 'estudo_timer';
+    const EST_META_CHAVE = 'estudo_meta_semanal';
+    const EST_FOCO = 25 * 60;
+    const EST_PAUSA = 5 * 60;
+    const EST_MIN_LANCHE = 10;
+    const EST_LANCHES = ['🌽', '🍓', '🫐', '🥐', '🍎', '🥕'];
+
+    let estSessoes = [];
+    let estSessoesOk = null;
+    let estMetaHoras = 5;
+    let estPeriodo = 'semana'; // 'semana' ou 'mes'
+    let estRecuo = 0; // 0 = período atual, -1 = anterior...
+    let estTic = null;
+    let estFase = '';
+    let estSom = null;
+    let estLanche = ''; // lanche que ele está comendo agora
+
+    // O cronômetro fica no aparelho e é calculado pelo relógio: bloquear a tela ou recarregar não perde nada.
+    function estTimerLer() {
+      try {
+        return JSON.parse(localStorage.getItem(EST_TIMER_KEY) || 'null');
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function estTimerGuardar(t) {
+      if (t) localStorage.setItem(EST_TIMER_KEY, JSON.stringify(t));
+      else localStorage.removeItem(EST_TIMER_KEY);
+    }
+
+    const estDecorrido = (t) => (t ? t.acumulado + (t.desde ? Math.max(0, (Date.now() - t.desde) / 1000) : 0) : 0);
+
+    // No Pomodoro só o foco conta como estudo.
+    function estPomodoro(segundos) {
+      const ciclo = EST_FOCO + EST_PAUSA;
+      const resto = segundos % ciclo;
+      const focando = resto < EST_FOCO;
+      return {
+        focando,
+        falta: Math.ceil(focando ? EST_FOCO - resto : ciclo - resto),
+        foco: Math.floor(segundos / ciclo) * EST_FOCO + Math.min(resto, EST_FOCO),
+        ciclo: Math.floor(segundos / ciclo) + 1,
+      };
+    }
+
+    const estSegundosEstudados = (t) => (t && t.modo === 'pomodoro' ? estPomodoro(estDecorrido(t)).foco : estDecorrido(t));
+
+    function estRelogioTexto(segundos) {
+      const s = Math.max(0, Math.floor(segundos));
+      const h = Math.floor(s / 3600);
+      const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
+      return `${h ? h + ':' : ''}${m}:${String(s % 60).padStart(2, '0')}`;
+    }
+
+    function estDuracao(minutos) {
+      const h = Math.floor(minutos / 60);
+      const m = Math.round(minutos % 60);
+      return h ? `${h}h${m ? ' ' + m + 'min' : ''}` : `${m}min`;
+    }
+
+    function estBipe() {
+      if (!estSom) return;
+      const o = estSom.createOscillator();
+      const g = estSom.createGain();
+      o.frequency.value = 660;
+      g.gain.setValueAtTime(0.12, estSom.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, estSom.currentTime + 0.6);
+      o.connect(g).connect(estSom.destination);
+      o.start();
+      o.stop(estSom.currentTime + 0.6);
+    }
+
+    function estAtualizarRelogio() {
+      const t = estTimerLer();
+      const selo = document.getElementById('est-selo-timer');
+      if (selo) selo.textContent = t ? `⏱ ${estRelogioTexto(estSegundosEstudados(t))}` : '';
+      const visor = document.getElementById('est-visor');
+      if (visor) {
+        const pomodoro = t && t.modo === 'pomodoro' ? estPomodoro(estDecorrido(t)) : null;
+        visor.textContent = pomodoro ? estRelogioTexto(pomodoro.falta) : estRelogioTexto(estDecorrido(t));
+        const fase = document.getElementById('est-fase');
+        if (fase) {
+          fase.textContent = !t
+            ? 'Pronto pra começar'
+            : !t.desde
+              ? 'Pausado'
+              : pomodoro
+                ? `${pomodoro.focando ? 'Foco' : 'Pausa'} · ciclo ${pomodoro.ciclo} · estudado ${estRelogioTexto(pomodoro.foco)}`
+                : 'Estudando';
+        }
+      }
+      const agora = t && t.desde && t.modo === 'pomodoro' ? (estPomodoro(estDecorrido(t)).focando ? 'foco' : 'pausa') : '';
+      if (estFase && agora && agora !== estFase) {
+        estBipe();
+        dgToast(agora === 'pausa' ? 'Hora da pausa de 5 minutos.' : 'Voltando ao foco.');
+        estDesenharPato();
+      }
+      estFase = agora;
+    }
+
+    function estLigarTic() {
+      clearInterval(estTic);
+      estTic = estTimerLer() ? setInterval(estAtualizarRelogio, 1000) : null;
+    }
+
+    function estComecar(modo) {
+      const atual = estTimerLer();
+      if (atual) {
+        atual.desde = Date.now();
+        estTimerGuardar(atual);
+      } else {
+        const caderno = document.getElementById('est-timer-caderno');
+        estTimerGuardar({ modo, inicio: new Date().toISOString(), acumulado: 0, desde: Date.now(), cadernoId: (caderno && caderno.value) || null });
+      }
+      try {
+        estSom = estSom || new (window.AudioContext || window.webkitAudioContext)();
+      } catch (err) {
+        estSom = null;
+      }
+      estLigarTic();
+      estRenderizar();
+    }
+
+    function estPausar() {
+      const t = estTimerLer();
+      if (!t || !t.desde) return;
+      t.acumulado = estDecorrido(t);
+      t.desde = null;
+      estTimerGuardar(t);
+      estRenderizar();
+    }
+
+    async function estCarregarSessoes() {
+      try {
+        estSessoes = await buscarTudo('estudo_sessoes');
+        estSessoesOk = true;
+      } catch (err) {
+        console.error('Sessões de estudo ainda não disponíveis (estudos-timer.sql):', err);
+        estSessoesOk = false;
+      }
+      const { data } = await Auth.sb.from('configuracoes').select('valor').eq('chave', EST_META_CHAVE).maybeSingle();
+      if (data && Number(data.valor) > 0) estMetaHoras = Number(data.valor);
+      estRenderizar();
+    }
+
+    // ---- patinho (desenho próprio): parado, estudando, comendo ou na pausa ----
+    function estHumor() {
+      if (estLanche) return 'comendo';
+      const t = estTimerLer();
+      if (!t || !t.desde) return 'parado';
+      return t.modo === 'pomodoro' && !estPomodoro(estDecorrido(t)).focando ? 'pausa' : 'estudando';
+    }
+
+    function estPatoSvg(humor) {
+      const olhos =
+        humor === 'comendo' || humor === 'pausa'
+          ? '<path d="M76 78q6-8 12 0M112 78q6-8 12 0" fill="none" stroke="#4b3935" stroke-width="4" stroke-linecap="round"/>'
+          : '<circle cx="82" cy="77" r="5" fill="#4b3935"/><circle cx="118" cy="77" r="5" fill="#4b3935"/><circle cx="84" cy="75" r="1.6" fill="#fff"/><circle cx="120" cy="75" r="1.6" fill="#fff"/>';
+      const oculos = humor === 'estudando' ? '<g fill="none" stroke="#5c6e91" stroke-width="3"><circle cx="82" cy="77" r="13"/><circle cx="118" cy="77" r="13"/><path d="M95 76q5-4 10 0"/></g>' : '';
+      const livro =
+        humor === 'estudando'
+          ? '<g><path d="M52 150l48 10 48-10v28l-48 10-48-10z" fill="#5c6e91"/><path d="M57 148l43 9v24l-43-9z" fill="#fff"/><path d="M143 148l-43 9v24l43-9z" fill="#f1f1f1"/><path d="M63 156l30 6M63 164l30 6M137 156l-30 6M137 164l-30 6" stroke="#9cbbd8" stroke-width="2.5" stroke-linecap="round"/></g>'
+          : '';
+      return `<svg viewBox="0 0 200 210" class="est-pato est-pato-${humor}" role="img" aria-label="Patinho de estudos">
+        <ellipse cx="100" cy="196" rx="56" ry="7" fill="#4b3935" opacity=".12"/>
+        <path d="M78 186l-14 10h24zM122 186l14 10h-24z" fill="#e8964f"/>
+        <g class="est-pato-corpo">
+          <path d="M100 100c40 0 60 24 60 52 0 25-27 40-60 40s-60-15-60-40c0-28 20-52 60-52z" fill="#f5e1b4" stroke="#4b3935" stroke-width="3"/>
+          <path d="M46 138q-18 8-12 28 18 2 26-14M154 138q18 8 12 28-18 2-26-14" fill="#f5e1b4" stroke="#4b3935" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M63 112l37 30 37-30q-14-9-37-9t-37 9z" fill="#5c6e91" stroke="#4b3935" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M72 114l28 22 28-22" fill="none" stroke="#fff" stroke-width="3"/>
+          <circle cx="100" cy="144" r="7" fill="#9cbbd8" stroke="#4b3935" stroke-width="2.5"/>
+          <circle cx="100" cy="73" r="46" fill="#f5e1b4" stroke="#4b3935" stroke-width="3"/>
+          <path d="M66 42q34-30 68 0-34-10-68 0z" fill="#fff" stroke="#4b3935" stroke-width="3" stroke-linejoin="round"/>
+          <path d="M65 43q35-11 70 0" fill="none" stroke="#5c6e91" stroke-width="5" stroke-linecap="round"/>
+          <circle cx="100" cy="23" r="5" fill="#9cbbd8" stroke="#4b3935" stroke-width="2"/>
+          ${olhos}${oculos}
+          <ellipse cx="68" cy="90" rx="8" ry="5" fill="#e8964f" opacity=".35"/><ellipse cx="132" cy="90" rx="8" ry="5" fill="#e8964f" opacity=".35"/>
+          <g class="est-pato-bico"><path d="M80 92q20-14 40 0-6 16-20 16t-20-16z" fill="#e8964f" stroke="#4b3935" stroke-width="3" stroke-linejoin="round"/><path d="M82 93q18 8 36 0" fill="none" stroke="#4b3935" stroke-width="2.5" stroke-linecap="round"/></g>
+        </g>
+        ${livro}
+        ${estLanche ? `<text x="140" y="122" font-size="34" class="est-pato-lanche">${estLanche}</text>` : ''}
+      </svg>`;
+    }
+
+    function estDesenharPato() {
+      const caixa = document.getElementById('est-pato-caixa');
+      if (!caixa) return;
+      const humor = estHumor();
+      const fala = {
+        parado: `Bora estudar? A cada sessão de ${EST_MIN_LANCHE} minutos eu ganho um lanche.`,
+        estudando: 'Estou lendo junto com você.',
+        pausa: 'Hora de esticar as asas.',
+        comendo: 'Nham! Que delícia, quack!',
+      }[humor];
+      const pontos = estSessoes.reduce((s, x) => s + x.minutos, 0);
+      const lanches = estSessoes.filter((x) => x.minutos >= EST_MIN_LANCHE).length;
+      caixa.innerHTML = `<p class="est-fala">${fala}</p>${estPatoSvg(humor)}
+        <div class="est-placar"><span><strong>${pontos}</strong> pontos</span><span><strong>${lanches}</strong> ${lanches === 1 ? 'lanche' : 'lanches'}</span></div>`;
+    }
+
+    // ---- períodos e gráfico ----
+    const estMesmoDia = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+    function estDias(periodo, recuo) {
+      const hoje = new Date();
+      hoje.setHours(0, 0, 0, 0);
+      if (periodo === 'semana') {
+        const segunda = new Date(hoje);
+        segunda.setDate(hoje.getDate() - ((hoje.getDay() + 6) % 7) + recuo * 7);
+        return Array.from({ length: 7 }, (_, i) => new Date(segunda.getFullYear(), segunda.getMonth(), segunda.getDate() + i));
+      }
+      const primeiro = new Date(hoje.getFullYear(), hoje.getMonth() + recuo, 1);
+      const quantos = new Date(primeiro.getFullYear(), primeiro.getMonth() + 1, 0).getDate();
+      return Array.from({ length: quantos }, (_, i) => new Date(primeiro.getFullYear(), primeiro.getMonth(), i + 1));
+    }
+
+    const estDoDia = (dia) => estSessoes.filter((s) => estMesmoDia(new Date(s.inicio), dia));
+    const estSoma = (lista) => lista.reduce((t, s) => t + s.minutos, 0);
+
+    function estHtmlGrafico() {
+      const dias = estDias(estPeriodo, estRecuo);
+      const valores = dias.map((d) => estSoma(estDoDia(d)));
+      const maior = Math.max(...valores);
+      const passo = [30, 60, 120, 240, 480].find((p) => maior <= p) || Math.ceil(maior / 240) * 240;
+      const nomes = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+      const curto = (d) => d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+      const titulo = estPeriodo === 'semana' ? `${curto(dias[0])} a ${curto(dias[6])}` : dias[0].toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+      const iMaior = maior ? valores.indexOf(maior) : -1;
+      const colunas = dias
+        .map((d, i) => {
+          const n = estDoDia(d).length;
+          const dica = `${nomes[d.getDay()]}, ${curto(d)}: ${valores[i] ? `${estDuracao(valores[i])} em ${n} ${n === 1 ? 'sessão' : 'sessões'}` : 'sem estudo'}`;
+          const eixo = estPeriodo === 'semana' ? nomes[d.getDay()] : d.getDate() === 1 || d.getDate() % 5 === 0 ? d.getDate() : '';
+          return `<button type="button" class="est-coluna${estMesmoDia(d, new Date()) ? ' hoje' : ''}" data-dica="${dica}" aria-label="${dica}">
+            <span class="est-trilho">${valores[i] ? `<span class="est-barra-dia" style="height:${Math.max(2, (valores[i] / passo) * 100)}%">${i === iMaior ? `<em>${estDuracao(valores[i])}</em>` : ''}</span>` : ''}</span>
+            <span class="est-eixo">${eixo}</span></button>`;
+        })
+        .join('');
+      return `
+        <div class="est-grafico-topo">
+          <div class="rt-chips">
+            <button type="button" class="rt-chip${estPeriodo === 'semana' ? ' ativo' : ''}" data-est-periodo="semana">Semana</button>
+            <button type="button" class="rt-chip${estPeriodo === 'mes' ? ' ativo' : ''}" data-est-periodo="mes">Mês</button>
+          </div>
+          <div class="est-navegar"><button type="button" class="dg-mini" data-est="antes" aria-label="Período anterior">‹</button><strong>${titulo}</strong><button type="button" class="dg-mini" data-est="depois" aria-label="Próximo período"${estRecuo >= 0 ? ' disabled' : ''}>›</button></div>
+        </div>
+        <p class="cal-todas-resumo">Total: <strong>${estDuracao(estSoma(dias.flatMap(estDoDia)))}</strong></p>
+        <div class="est-grafico">
+          <div class="est-linhas" aria-hidden="true"><span style="bottom:100%">${estDuracao(passo)}</span><span style="bottom:50%">${estDuracao(passo / 2)}</span><span style="bottom:0">0</span></div>
+          <div class="est-colunas est-colunas-${estPeriodo}">${colunas}</div>
+        </div>
+        <p class="est-dica" id="est-dica" aria-live="polite">Passe o mouse ou toque numa barra para ver o dia.</p>`;
+    }
+
+    function estHtmlSessoes() {
+      const dias = estDias(estPeriodo, estRecuo);
+      const lista = dias.flatMap(estDoDia).sort((a, b) => b.inicio.localeCompare(a.inicio));
+      if (!lista.length) return '<p class="texto-vazio">Nenhuma sessão neste período.</p>';
+      return lista
+        .map((s) => {
+          const caderno = estCadernos.find((c) => c.id === s.caderno_id);
+          return `<div class="est-sessao">
+            <div><strong>${estDuracao(s.minutos)}</strong> <small>${new Date(s.inicio).toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: '2-digit' })}${caderno ? ' · ' + escapeHtml(caderno.titulo) : ''}${s.modo === 'pomodoro' ? ' · Pomodoro' : ''}</small>
+            ${s.aprendi ? `<p>${escapeHtml(s.aprendi)}</p>` : ''}</div>
+            <span class="gl-item-acoes">
+              ${s.aprendi ? (s.virou_ideia ? '<small>💡 já virou ideia</small>' : `<button type="button" class="cal-btn" data-est="virar-ideia" data-id="${s.id}">💡 Virar ideia</button>`) : ''}
+              <button type="button" class="dg-mini" data-est="apagar-sessao" data-id="${s.id}" aria-label="Apagar sessão">✕</button>
+            </span>
+          </div>`;
+        })
+        .join('');
+    }
+
+    function estRenderizarTimer(area) {
+      const t = estTimerLer();
+      const semana = estSoma(estDias('semana', 0).flatMap(estDoDia));
+      const meta = estMetaHoras * 60;
+      const modo = t ? t.modo : '';
+      area.innerHTML = `
+        ${estVistas()}
+        ${estSessoesOk === false ? '<div class="card email-vazio"><h3 class="card-titulo">Falta um passo</h3><p class="cal-todas-resumo">Rode o arquivo estudos-timer.sql no SQL Editor do Supabase para guardar as sessões. O cronômetro já funciona.</p></div>' : ''}
+        <div class="est-timer">
+          <div class="card est-relogio">
+            <p id="est-fase" class="est-fase"></p>
+            <p id="est-visor" class="est-visor">00:00</p>
+            ${
+              t
+                ? `<div class="gl-acoes">${t.desde ? '<button type="button" class="cal-btn" data-est="pausar">⏸ Pausar</button>' : `<button type="button" class="cal-btn" data-est="continuar">▶ Continuar</button>`}<button type="button" class="cal-btn cal-btn-primario" data-est="encerrar">⏹ Encerrar sessão</button></div>`
+                : `<div class="cal-form-campo"><label for="est-timer-caderno">Estudando (opcional)</label><select id="est-timer-caderno"><option value="">Sem caderno</option>${estCadernos.map((c) => `<option value="${c.id}">${escapeHtml(c.titulo)}</option>`).join('')}</select></div>
+                   <div class="gl-acoes"><button type="button" class="cal-btn cal-btn-primario" data-est="livre">▶ Cronômetro</button><button type="button" class="cal-btn" data-est="pomodoro">🍅 Pomodoro 25/5</button></div>`
+            }
+            ${modo === 'pomodoro' ? '<small class="cal-todas-resumo">Só os minutos de foco contam.</small>' : ''}
+            <button type="button" class="abd-link-discreto" data-est="manual">+ Registrar uma sessão à mão</button>
+          </div>
+          <div class="card est-mascote" id="est-pato-caixa"></div>
+        </div>
+        <div class="card est-meta">
+          <div class="gl-topo"><span>Meta da semana: <strong>${estDuracao(semana)}</strong> de ${estDuracao(meta)}</span><button type="button" class="cal-btn" data-est="meta">✏️ Meta</button></div>
+          <div class="est-meta-trilho" role="progressbar" aria-valuemin="0" aria-valuemax="${meta}" aria-valuenow="${Math.min(semana, meta)}"><span style="width:${Math.min(100, (semana / meta) * 100)}%"></span></div>
+          ${semana >= meta ? '<small>🎉 Meta da semana batida!</small>' : ''}
+        </div>
+        <div class="card est-grafico-card">${estHtmlGrafico()}</div>
+        <div class="card"><h5 class="est-h5">Sessões do período</h5><div class="est-sessoes">${estHtmlSessoes()}</div></div>`;
+      estDesenharPato();
+      estAtualizarRelogio();
+    }
+
+    // Janela de encerrar (ou registrar à mão): confere os minutos e anota o que aprendeu.
+    function estFormSessao(manual) {
+      const t = estTimerLer();
+      const minutos = manual ? 30 : Math.floor(estSegundosEstudados(t) / 60);
+      const fundo = document.createElement('div');
+      fundo.className = 'pl-modal-overlay';
+      fundo.id = 'est-sessao-form';
+      fundo.innerHTML = `<div class="pl-modal est-modal" role="dialog" aria-label="${manual ? 'Registrar sessão' : 'Encerrar sessão'}">
+        <div class="pl-modal-topo"><h3 class="card-titulo">${manual ? 'Registrar sessão' : 'Encerrar sessão'}</h3><button type="button" class="cal-btn cal-btn-icon" data-s="fechar" aria-label="Fechar">×</button></div>
+        ${manual ? `<div class="cal-form-campo"><label for="est-s-dia">Dia</label><input type="date" id="est-s-dia" value="${dataParaISO(new Date())}" max="${dataParaISO(new Date())}"></div>` : ''}
+        <div class="cal-form-campo"><label for="est-s-min">Minutos estudados</label><input type="number" id="est-s-min" min="1" max="1440" value="${minutos}">
+          ${!manual && minutos > 240 ? '<small>O cronômetro ficou muito tempo ligado? Ajuste os minutos antes de salvar.</small>' : ''}</div>
+        <div class="cal-form-campo"><label for="est-s-aprendi">O que aprendi (opcional)</label><textarea id="est-s-aprendi" rows="3" maxlength="1000" placeholder="Em uma frase"></textarea></div>
+        <div class="gl-acoes"><button type="button" class="cal-btn cal-btn-primario" data-s="salvar">Salvar sessão</button>
+          ${manual ? '' : '<button type="button" class="cal-btn" data-s="fechar">Continuar estudando</button><button type="button" class="cal-btn" data-s="descartar">Descartar</button>'}</div>
+      </div>`;
+      document.body.appendChild(fundo);
+      fundo.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape') fundo.remove();
+      });
+      fundo.addEventListener('click', async (ev) => {
+        const b = ev.target.closest('[data-s]');
+        if (!b) return;
+        if (b.dataset.s === 'fechar') return fundo.remove();
+        if (b.dataset.s === 'descartar') {
+          if (!(await confirmarAcao('Descartar essa sessão sem guardar?', { textoConfirmar: 'Descartar' }))) return;
+          estTimerGuardar(null);
+          estLigarTic();
+          fundo.remove();
+          return estRenderizar();
+        }
+        const valor = Math.floor(Number(fundo.querySelector('#est-s-min').value));
+        if (!(valor >= 1 && valor <= 1440)) return alert('A sessão precisa ter pelo menos 1 minuto.');
+        const dia = manual ? fundo.querySelector('#est-s-dia').value : '';
+        const linha = {
+          inicio: manual ? new Date((dia || dataParaISO(new Date())) + 'T12:00:00').toISOString() : t.inicio,
+          minutos: valor,
+          modo: manual ? 'manual' : t.modo,
+          caderno_id: !manual && t.cadernoId && estCadernos.some((c) => c.id === t.cadernoId) ? t.cadernoId : null,
+          aprendi: fundo.querySelector('#est-s-aprendi').value.trim() || null,
+        };
+        b.disabled = true;
+        const { data, error } = await Auth.sb.from('estudo_sessoes').insert(linha).select();
+        if (error) {
+          console.error('Erro ao salvar a sessão:', error);
+          alert('Não deu pra salvar agora. O cronômetro continua guardado, tente de novo.');
+          b.disabled = false;
+          return;
+        }
+        estSessoes.push(data[0]);
+        if (!manual) {
+          estTimerGuardar(null);
+          estLigarTic();
+        }
+        fundo.remove();
+        dgToast(`Sessão salva: +${valor} ${valor === 1 ? 'ponto' : 'pontos'}.`);
+        if (valor >= EST_MIN_LANCHE) {
+          estLanche = EST_LANCHES[estSessoes.length % EST_LANCHES.length];
+          setTimeout(() => {
+            estLanche = '';
+            estDesenharPato();
+          }, 4000);
+        }
+        estRecuo = 0;
+        estRenderizar();
+      });
+    }
+
+    // Leva o "o que aprendi" pro Banco de ideias, na pasta que ela escolher.
+    async function estVirarIdeia(sessao) {
+      const [pastas, grupos] = await Promise.all([buscarTudo('ideias_pastas'), buscarTudo('ideias_grupos').catch(() => [])]);
+      if (!pastas.length) return alert('Crie uma pasta no Banco de ideias primeiro.');
+      const grupoDe = (p) => (grupos.find((g) => g.chave === p.grupo) || {}).nome || (BT_GRUPOS[p.grupo] || {}).rotulo || p.grupo;
+      const opcoes = pastas.map((p) => [p.id, `${grupoDe(p)} › ${p.nome}`]).sort((a, b) => a[1].localeCompare(b[1]));
+      dgAbrirForm({
+        titulo: 'Virar ideia de conteúdo',
+        campos: [
+          { k: 'titulo', rotulo: 'Título da ideia', tipo: 'texto', obrigatorio: true },
+          { k: 'pasta', rotulo: 'Pasta do Banco de ideias', tipo: 'select', opcoes, obrigatorio: true },
+        ],
+        valores: { titulo: sessao.aprendi.slice(0, 80), pasta: opcoes[0][0] },
+        textoSalvar: 'Criar ideia',
+        depois: estRenderizar,
+        salvar: async (v) => {
+          const { data, error } = await Auth.sb.from('ideias_conteudos').insert({ pasta_id: v.pasta, titulo: v.titulo, roteiro_breve: sessao.aprendi }).select();
+          if (error) throw error;
+          if (btCarregado) btConteudos.push(data[0]);
+          const marcou = await Auth.sb.from('estudo_sessoes').update({ virou_ideia: true }).eq('id', sessao.id);
+          if (marcou.error) console.error('Erro ao marcar a sessão:', marcou.error);
+          sessao.virou_ideia = true;
+          dgToast('Ideia criada no Banco de ideias.');
+          return true;
+        },
+      });
+    }
+
+    const estVistas = () => `<div class="rt-chips">
+      <button type="button" class="rt-chip${estVista === 'cadernos' ? ' ativo' : ''}" data-est-vista="cadernos">📚 Cadernos</button>
+      <button type="button" class="rt-chip${estVista === 'timer' ? ' ativo' : ''}" data-est-vista="timer">⏱️ Timer e patinho <span id="est-selo-timer"></span></button>
+    </div>`;
+
+    // Cliques da parte do timer. Devolve true quando era dela.
+    async function estCliqueTimer(e) {
+      const vista = e.target.closest('[data-est-vista]');
+      if (vista) {
+        estVista = vista.dataset.estVista;
+        estRenderizar();
+        return true;
+      }
+      const periodo = e.target.closest('[data-est-periodo]');
+      if (periodo) {
+        estPeriodo = periodo.dataset.estPeriodo;
+        estRecuo = 0;
+        estRenderizar();
+        return true;
+      }
+      const coluna = e.target.closest('.est-coluna');
+      if (coluna) {
+        document.getElementById('est-dica').textContent = coluna.dataset.dica;
+        return true;
+      }
+      const botao = e.target.closest('[data-est]');
+      if (!botao) return false;
+      const acao = botao.dataset.est;
+      const sessao = estSessoes.find((s) => s.id === botao.dataset.id);
+      if (acao === 'livre' || acao === 'pomodoro') estComecar(acao);
+      else if (acao === 'continuar') estComecar(estTimerLer().modo);
+      else if (acao === 'pausar') estPausar();
+      else if (acao === 'encerrar') {
+        estPausar();
+        if (estSegundosEstudados(estTimerLer()) < 60) {
+          if (await confirmarAcao('Sessão com menos de 1 minuto não é guardada. Zerar o cronômetro?', { textoConfirmar: 'Zerar' })) {
+            estTimerGuardar(null);
+            estLigarTic();
+            estRenderizar();
+          }
+        } else if (estSessoesOk) estFormSessao(false);
+        else alert('Falta rodar o arquivo estudos-timer.sql no Supabase para guardar a sessão.');
+      } else if (acao === 'manual') {
+        if (estSessoesOk) estFormSessao(true);
+        else alert('Falta rodar o arquivo estudos-timer.sql no Supabase.');
+      } else if (acao === 'antes' || acao === 'depois') {
+        estRecuo = Math.min(0, estRecuo + (acao === 'antes' ? -1 : 1));
+        estRenderizar();
+      } else if (acao === 'meta') {
+        dgAbrirForm({
+          titulo: 'Meta semanal de estudo',
+          campos: [{ k: 'horas', rotulo: 'Quantas horas por semana?', tipo: 'texto', obrigatorio: true, ph: 'Ex: 5' }],
+          valores: { horas: String(estMetaHoras) },
+          depois: estRenderizar,
+          salvar: async (v) => {
+            const horas = Number(String(v.horas).replace(',', '.'));
+            if (!(horas > 0 && horas <= 100)) {
+              alert('Escreva um número de horas, como 5 ou 7,5.');
+              return false;
+            }
+            const { error } = await Auth.sb.from('configuracoes').upsert({ chave: EST_META_CHAVE, valor: String(horas), updated_at: new Date().toISOString() }, { onConflict: 'chave' });
+            if (error) throw error;
+            estMetaHoras = horas;
+            return true;
+          },
+        });
+      } else if (acao === 'virar-ideia' && sessao) await estVirarIdeia(sessao);
+      else if (acao === 'apagar-sessao' && sessao) {
+        if (await confirmarAcao(`Apagar a sessão de ${estDuracao(sessao.minutos)}? Os pontos dela saem junto.`)) {
+          const { error } = await Auth.sb.from('estudo_sessoes').delete().eq('id', sessao.id);
+          if (error) throw error;
+          estSessoes = estSessoes.filter((s) => s.id !== sessao.id);
+          estRenderizar();
+        }
+      } else return false;
+      return true;
     }
 
     // ---- Portfólio > Editar portfólio (nichos, vídeos, feedbacks, marcas, textos e fotos do site) ----

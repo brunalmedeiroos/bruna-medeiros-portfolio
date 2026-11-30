@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="css/painel-theme.css?v=20261130a">
+<link rel="stylesheet" href="css/painel-theme.css?v=20261130b">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
@@ -1038,6 +1038,7 @@
             <button class="pl-hub-card ativo" data-pagina="visao-geral" type="button" data-i18n="pl_visao_geral">Visão geral</button>
             <button class="pl-hub-card" data-pagina="banco-teste" type="button" data-i18n="pl_banco_ideias_teste">Banco de ideias &amp; Roteiros</button>
             <button class="pl-hub-card" data-pagina="achados" type="button" data-i18n="pl_achados">Achados</button>
+            <button class="pl-hub-card" data-pagina="ganchos" type="button" data-i18n="pl_ganchos">Ganchos</button>
             <button class="pl-hub-card" data-pagina="roteiros" type="button">📜 Transcrição de Vídeos</button>
             <button class="pl-hub-card" data-pagina="radar" type="button" data-i18n="pl_radar">Radar de Notícias</button>
             <button class="pl-hub-card" id="pl-hub-btn-instagram" type="button" data-i18n="nav_instagram">Instagram</button>
@@ -1168,12 +1169,15 @@
             <div class="rt-barra">
               <input type="search" id="ach-busca" class="rt-busca" placeholder="🔎 Buscar por título, perfil, o que viu, como usar..." autocomplete="off">
               <button type="button" id="ach-btn-nova" class="cal-btn cal-btn-primario">+ Nova referência</button>
-              <button type="button" id="ach-btn-ganchos" class="cal-btn" hidden>📋 Lista de ganchos</button>
+              <button type="button" id="ach-btn-ganchos" class="cal-btn" hidden>🪝 Banco de ganchos</button>
             </div>
             <div id="ach-chips" class="rt-chips"></div>
             <div id="ach-lista" class="ach-lista"></div>
             </div>
-            <div id="ach-vista-ganchos" class="gl-vista" hidden></div>
+          </div>
+
+          <div id="pl-pagina-ganchos" class="pl-pagina" hidden>
+            <div id="gl-area" class="gl-vista"></div>
           </div>
 
           <div id="pl-pagina-radar" class="pl-pagina" hidden>
@@ -1224,6 +1228,7 @@
             <button class="ugc-subnav-btn ativo" data-ugc-pagina="visao-geral" type="button" data-i18n="ugc_visao_geral">Visão Geral</button>
             <button class="ugc-subnav-btn" data-ugc-pagina="trabalhos" type="button" data-i18n="ugc_trabalhos">Campanhas</button>
             <button class="ugc-subnav-btn" data-ugc-pagina="roteiros" type="button" data-i18n="ugc_roteiros">Roteiros</button>
+            <button class="ugc-subnav-btn" data-ugc-pagina="ganchos" type="button" data-i18n="ugc_ganchos">Ganchos</button>
             <button class="ugc-subnav-btn" data-ugc-pagina="prospeccao" type="button" data-i18n="ugc_prospeccao">Prospecção</button>
             <button class="ugc-subnav-btn" data-ugc-pagina="contratos" type="button" data-i18n="ugc_contratos">Contratos</button>
           </div>
@@ -1322,6 +1327,8 @@
 
             <div id="ugc-roteiros-grade" class="ugc-roteiros-grade"></div>
           </div>
+          <div id="ugc-pagina-ganchos" class="ugc-pagina" hidden></div>
+
           <div id="ugc-pagina-prospeccao" class="ugc-pagina" hidden>
             <div id="prospeccao-vista-contatos">
               <div class="cal-todas-topo">
@@ -5363,6 +5370,7 @@
         pl_banco_ideias_teste: '💡 Roteiros',
         pl_banco_desc: 'Minhas ideias organizadas por pilar de conteúdo, com espaço pro roteiro.',
         pl_achados: '🔍 Banco de Achados',
+        pl_ganchos: '🪝 Banco de Ganchos',
         pl_radar: '🗞️ Radar de Notícias',
         pl_achados_desc: 'Ganchos, frases, formatos, músicas e CTAs pra virarem ideia depois.',
         pl_visao_geral: 'Visão geral',
@@ -5521,6 +5529,7 @@
         ugc_trabalhos: '💼 Campanhas',
         ugc_roteiros: '📝 Roteiros',
         ugc_prospeccao: '🎯 Prospecção',
+        ugc_ganchos: '🪝 Ganchos',
         ugc_contratos: '📄 Contratos',
         ugc_precos: '💰 Preços',
         ugc_resultados: '📈 Resultados',
@@ -6753,6 +6762,7 @@
         pl_banco_ideias_teste: '💡 Scripts',
         pl_banco_desc: 'My ideas organized by content pillar, with room for the script.',
         pl_achados: '🔍 Finds Bank',
+        pl_ganchos: '🪝 Hook Bank',
         pl_radar: '🗞️ News Radar',
         pl_achados_desc: 'Hooks, phrases, formats, music, and CTAs to turn into an idea later.',
         pl_visao_geral: 'Overview',
@@ -6911,6 +6921,7 @@
         ugc_trabalhos: '💼 Jobs',
         ugc_roteiros: '📝 Scripts',
         ugc_prospeccao: '🎯 Prospecting',
+        ugc_ganchos: '🪝 Hooks',
         ugc_contratos: '📄 Contracts',
         ugc_precos: '💰 Pricing',
         ugc_resultados: '📈 Results',
@@ -8630,6 +8641,7 @@
       if (pagina === 'radar') abrirRadarNoPlanejador();
       if (pagina === 'roteiros') rtAbrir();
       if (pagina === 'achados') achAbrir();
+      if (pagina === 'ganchos') glAbrir('pl-pagina-ganchos');
     }
 
     // ==========================================================================
@@ -9922,6 +9934,7 @@
       document.getElementById('panel-' + aba).hidden = false;
       document.getElementById('titulo-topo').textContent = tr(TITULOS_ABA[aba]);
       atualizarCapaPagina(aba);
+      if (aba === 'planejador' && !document.getElementById('pl-pagina-ganchos').hidden) glAbrir('pl-pagina-ganchos');
       document.getElementById('btn-nota-capa').hidden = !NOTA_ABAS.includes(aba);
       if (aba !== 'overview' && !NOTA_ABAS.includes(aba)) notaFechar();
       // O filtro de período (Tudo/7d/30d/90d) só se aplica aos números do Portfólio.
@@ -15722,8 +15735,6 @@
     }
 
     function achAbrir() {
-      achVista = 'achados';
-      glAtualizarVista();
       rtLigarEventos();
       renderizarAchados();
       // os roteiros (e a chave da Supadata) ajudam nos botões Transcrever e Buscar capa
@@ -15768,20 +15779,43 @@
       lista.innerHTML = itens.length ? itens.map(achHtmlCard).join('') : '<p class="texto-vazio">Nada encontrado com esse filtro.</p>';
     }
 
-    // ---- Achados > Lista de ganchos: ganchos separados por objetivo (planejador_ganchos, achados-ganchos.sql) ----
-    // Aparece um botão "Lista de ganchos" quando o filtro Gancho está ligado. Dá pra subir uma listinha de uma vez
-    // (colada ou de um .txt/.csv) e cada gancho fica guardado no objetivo dele.
-    let achVista = 'achados'; // 'achados' ou 'ganchos'
+    // ---- Banco de ganchos: pastas + gerador de peças (planejador_ganchos, achados-ganchos.sql) ----
+    // A mesma tela aparece em Meus conteúdos > Ganchos e em UGC/Publi > Ganchos: o bloco #gl-area muda de lugar.
+    // Cada "pasta" é o campo objetivo do gancho. Gancho com ___ ou [algo] vira "peça" no gerador.
     let glCache = [];
     let glCarregado = false;
     let glOk = true;
-    let glFiltro = '';
+    let glModo = 'banco'; // 'banco' ou 'gerador'
+    let glPasta = ''; // pasta aberta; vazio = grade de pastas
     let glBusca = '';
+    let glPastaGerador = '';
+    let glValores = {};
+    let glGerados = [];
 
-    function glAtualizarVista() {
-      document.getElementById('ach-vista-achados').hidden = achVista !== 'achados';
-      document.getElementById('ach-vista-ganchos').hidden = achVista !== 'ganchos';
-    }
+    // Rascunhos pra começar: falam do produto, da dor ou do resultado, nunca de quem grava (o "I" do I.M.Ã.).
+    const GL_PECAS_PRONTAS = `Falar da dor:
+Chega de [dor]? Olha isso.
+Se [dor] é um problema pra você, não passa esse vídeo.
+Ninguém merece [dor].
+O erro que faz [dor] piorar.
+O jeito mais simples de resolver [dor].
+
+Gerar curiosidade:
+Ninguém te conta isso sobre [produto].
+Para tudo: [produto] faz uma coisa que pouca gente sabe.
+[produto] resolve mesmo [dor]? Olha o teste.
+Antes de comprar [produto], vê isso.
+
+Mostrar resultado:
+Quer [resultado]? Começa por aqui.
+Dá pra ter [resultado] sem complicar a rotina.
+Antes de desistir de [resultado], vê isso.`;
+
+    const GL_NOMES_PECA = {
+      produto: 'Produto ou assunto (preenche ___ e [produto])',
+      dor: 'Dor ou problema ([dor])',
+      resultado: 'Resultado ou desejo ([resultado])',
+    };
 
     async function glCarregar() {
       try {
@@ -15789,113 +15823,184 @@
         glOk = true;
         glCarregado = true;
       } catch (err) {
-        console.error('Lista de ganchos ainda não disponível (achados-ganchos.sql):', err);
+        console.error('Banco de ganchos ainda não disponível (achados-ganchos.sql):', err);
         glOk = false;
       }
       glRenderizar();
     }
 
-    function glAbrir() {
-      achVista = 'ganchos';
-      glAtualizarVista();
+    function glAbrir(idPagina) {
+      const area = document.getElementById('gl-area');
+      const pagina = document.getElementById(idPagina);
+      if (area.parentElement !== pagina) pagina.appendChild(area);
       glRenderizar();
       if (!glCarregado) glCarregar();
     }
 
-    function glFechar() {
-      achVista = 'achados';
-      glAtualizarVista();
-    }
-
-    // Objetivos em ordem alfabética, com a quantidade de ganchos de cada um.
-    function glObjetivos() {
+    // Pastas em ordem alfabética, com a quantidade de ganchos de cada uma.
+    function glPastas() {
       const mapa = new Map();
       glCache.forEach((g) => mapa.set(g.objetivo, (mapa.get(g.objetivo) || 0) + 1));
       return [...mapa.entries()].map(([nome, qtd]) => ({ nome, qtd })).sort((a, b) => a.nome.localeCompare(b.nome));
     }
 
-    // Monta a tela inteira (uma vez); a busca e os filtros só trocam as chips e a lista.
+    const glPlural = (n, um, varios) => `${n} ${n === 1 ? um : varios}`;
+    const glDaPasta = (nome) => glCache.filter((g) => g.objetivo === nome).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+
     function glRenderizar() {
-      const area = document.getElementById('ach-vista-ganchos');
-      if (!area || achVista !== 'ganchos') return;
+      const area = document.getElementById('gl-area');
+      if (!area) return;
+      const aba = (modo, rotulo) => `<button type="button" class="rt-chip${glModo === modo ? ' ativo' : ''}" data-gl-modo="${modo}">${rotulo}</button>`;
       area.innerHTML = `
-        <div class="gl-topo">
-          <button type="button" class="cal-btn" data-gl-acao="voltar">← Voltar aos achados</button>
-          <div class="gl-acoes">
-            <button type="button" class="cal-btn cal-btn-primario" data-gl-acao="novo">+ Novo gancho</button>
-            <button type="button" class="cal-btn" data-gl-acao="subir">↑ Subir lista</button>
-          </div>
-        </div>
-        <h3 class="card-titulo">🪝 Lista de ganchos</h3>
-        <p class="cal-todas-resumo" id="gl-resumo"></p>
-        <div class="card email-vazio" id="gl-aviso" hidden>
-          <h3 class="card-titulo">A lista de ganchos ainda não está pronta</h3>
+        <h3 class="card-titulo">🪝 Banco de ganchos</h3>
+        <div class="rt-chips">${aba('banco', '📁 Minhas pastas')}${aba('gerador', '🧩 Gerador')}</div>
+        <div class="card email-vazio" id="gl-aviso" ${glOk ? 'hidden' : ''}>
+          <h3 class="card-titulo">O banco de ganchos ainda não está pronto</h3>
           <p class="cal-todas-resumo">Falta rodar o arquivo achados-ganchos.sql no SQL Editor do Supabase.</p>
         </div>
+        <div id="gl-corpo" class="gl-vista"></div>`;
+      glAtualizar();
+    }
+
+    function glAtualizar() {
+      const corpo = document.getElementById('gl-corpo');
+      if (!corpo) return;
+      if (glPasta && !glCache.some((g) => g.objetivo === glPasta)) glPasta = '';
+      if (glModo === 'gerador') glRenderizarGerador(corpo);
+      else glRenderizarBanco(corpo);
+    }
+
+    const glBotao = (acao, rotulo, extra) => `<button type="button" class="cal-btn${extra ? ' ' + extra : ''}" data-gl-acao="${acao}">${rotulo}</button>`;
+
+    function glRenderizarBanco(corpo) {
+      const pastas = glPastas();
+      const topo = glPasta
+        ? `<div class="gl-topo">
+            ${glBotao('voltar', '← Pastas')}
+            <div class="gl-acoes">${glBotao('novo', '+ Novo gancho', 'cal-btn-primario')}${glBotao('subir', '↑ Subir lista')}${glBotao('copiar-pasta', '📋 Copiar todos')}${glBotao('renomear', '✏️ Renomear')}${glBotao('apagar-pasta', '🗑 Apagar pasta')}</div>
+          </div>
+          <h4 class="gl-titulo-pasta">📁 ${escapeHtml(glPasta)}</h4>`
+        : `<div class="gl-topo">
+            <p class="cal-todas-resumo">${glCache.length ? `${glPlural(glCache.length, 'gancho', 'ganchos')} em ${glPlural(pastas.length, 'pasta', 'pastas')}.` : 'Guarde aqui os seus ganchos, separados em pastas.'}</p>
+            <div class="gl-acoes">${glBotao('nova-pasta', '+ Nova pasta', 'cal-btn-primario')}${glBotao('subir', '↑ Subir lista')}${glBotao('achados', '⇣ Trazer dos Achados')}</div>
+          </div>`;
+      corpo.innerHTML = `${topo}
         <input type="search" id="gl-busca" class="rt-busca" placeholder="🔎 Buscar um gancho" autocomplete="off" value="${escapeHtml(glBusca)}">
-        <div id="gl-chips" class="rt-chips"></div>
         <div id="gl-lista" class="gl-lista"></div>`;
       glAtualizarLista();
     }
 
+    const glHtmlItens = (itens) => `<ul class="gl-itens">${itens
+      .map(
+        (i) => `<li><span class="gl-texto">${escapeHtml(i.texto)}</span><span class="gl-item-acoes"><button type="button" class="dg-mini" data-gl-acao="copiar" data-id="${i.id}" title="Copiar" aria-label="Copiar">📋</button><button type="button" class="dg-mini" data-gl-acao="editar" data-id="${i.id}" title="Editar" aria-label="Editar">✏️</button><button type="button" class="dg-mini" data-gl-acao="apagar" data-id="${i.id}" title="Apagar" aria-label="Apagar">✕</button></span></li>`
+      )
+      .join('')}</ul>`;
+
     function glAtualizarLista() {
       const lista = document.getElementById('gl-lista');
       if (!lista) return;
-      document.getElementById('gl-aviso').hidden = glOk;
-      const objetivos = glObjetivos();
-      if (glFiltro && !objetivos.some((o) => o.nome === glFiltro)) glFiltro = '';
-      document.getElementById('gl-resumo').textContent = glCache.length
-        ? `${glCache.length} ${glCache.length === 1 ? 'gancho' : 'ganchos'} em ${objetivos.length} ${objetivos.length === 1 ? 'objetivo' : 'objetivos'}.`
-        : 'Guarde aqui os ganchos que funcionam, separados pelo objetivo de cada um.';
-      const chip = (nome, rotulo, ativo) => `<button type="button" class="rt-chip${ativo ? ' ativo' : ''}" data-gl-objetivo="${escapeHtml(nome)}">${escapeHtml(rotulo)}</button>`;
-      document.getElementById('gl-chips').innerHTML = objetivos.length
-        ? chip('', `Todos (${glCache.length})`, !glFiltro) + objetivos.map((o) => chip(o.nome, `${o.nome} (${o.qtd})`, glFiltro === o.nome)).join('')
-        : '';
-
       if (!glCache.length) {
-        lista.innerHTML = glOk
-          ? '<p class="texto-vazio">Nenhum gancho ainda. Clique em + Novo gancho ou em ↑ Subir lista pra mandar vários de uma vez.</p>'
-          : '';
+        lista.innerHTML = glOk ? '<p class="texto-vazio">Nenhum gancho ainda. Clique em + Nova pasta ou em ↑ Subir lista pra mandar vários de uma vez.</p>' : '';
         return;
       }
       const termo = rtNorm(glBusca).trim();
-      const grupos = objetivos
-        .filter((o) => !glFiltro || o.nome === glFiltro)
-        .map((o) => ({
-          nome: o.nome,
-          itens: glCache.filter((g) => g.objetivo === o.nome && (!termo || rtNorm(g.texto).includes(termo))).sort((a, b) => String(a.created_at).localeCompare(String(b.created_at))),
-        }))
-        .filter((g) => g.itens.length);
-      if (!grupos.length) {
-        lista.innerHTML = '<p class="texto-vazio">Nenhum gancho encontrado.</p>';
+      const bate = (g) => !termo || rtNorm(g.texto).includes(termo);
+
+      if (glPasta) {
+        const itens = glDaPasta(glPasta).filter(bate);
+        lista.innerHTML = itens.length ? glHtmlItens(itens) : '<p class="texto-vazio">Nenhum gancho encontrado.</p>';
         return;
       }
-      lista.innerHTML = grupos
-        .map(
-          (g) => `<section class="card gl-grupo">
-            <div class="gl-grupo-topo">
-              <h4>${escapeHtml(g.nome)} <small>${g.itens.length}</small></h4>
-              <span class="gl-grupo-acoes">
-                <button type="button" class="cal-btn" data-gl-acao="copiar-grupo" data-objetivo="${escapeHtml(g.nome)}">📋 Copiar todos</button>
-                <button type="button" class="cal-btn" data-gl-acao="renomear" data-objetivo="${escapeHtml(g.nome)}">✏️ Renomear</button>
-              </span>
-            </div>
-            <ul class="gl-itens">${g.itens
-              .map(
-                (i) => `<li><span class="gl-texto">${escapeHtml(i.texto)}</span><span class="gl-item-acoes"><button type="button" class="dg-mini" data-gl-acao="copiar" data-id="${i.id}" title="Copiar" aria-label="Copiar">📋</button><button type="button" class="dg-mini" data-gl-acao="editar" data-id="${i.id}" title="Editar" aria-label="Editar">✏️</button><button type="button" class="dg-mini" data-gl-acao="apagar" data-id="${i.id}" title="Apagar" aria-label="Apagar">✕</button></span></li>`
-              )
-              .join('')}</ul>
-          </section>`
-        )
-        .join('');
+      if (!termo) {
+        lista.innerHTML = `<div class="gl-pastas">${glPastas()
+          .map((p) => `<button type="button" class="gl-pasta" data-gl-pasta="${escapeHtml(p.nome)}"><span class="gl-pasta-icone" aria-hidden="true">📁</span><strong>${escapeHtml(p.nome)}</strong><small>${glPlural(p.qtd, 'gancho', 'ganchos')}</small></button>`)
+          .join('')}</div>`;
+        return;
+      }
+      const grupos = glPastas().map((p) => ({ nome: p.nome, itens: glDaPasta(p.nome).filter(bate) })).filter((g) => g.itens.length);
+      lista.innerHTML = grupos.length
+        ? grupos.map((g) => `<section class="card gl-grupo"><div class="gl-grupo-topo"><h4>📁 ${escapeHtml(g.nome)} <small>${g.itens.length}</small></h4></div>${glHtmlItens(g.itens)}</section>`).join('')
+        : '<p class="texto-vazio">Nenhum gancho encontrado.</p>';
+    }
+
+    // ---- Gerador de peças: troca ___ e [algo] pelo que ela escrever ----
+    const GL_LACUNA = /_{3,}|\[([^\[\]\n]{1,30})\]/g;
+
+    function glNomeLacuna(nome) {
+      const n = rtNorm(nome || '').trim();
+      return !n || n === 'assunto' ? 'produto' : n;
+    }
+
+    function glLacunas(texto) {
+      return [...String(texto).matchAll(GL_LACUNA)].map((m) => glNomeLacuna(m[1]));
+    }
+
+    const glPecas = () => glCache.filter((g) => glLacunas(g.texto).length);
+
+    // Devolve o gancho preenchido (texto pra copiar e HTML com o que entrou destacado) e quantas lacunas faltam.
+    function glPreencher(texto, valores) {
+      let ultimo = 0;
+      let limpo = '';
+      let html = '';
+      let faltam = 0;
+      for (const m of String(texto).matchAll(GL_LACUNA)) {
+        const nome = glNomeLacuna(m[1]);
+        const antes = texto.slice(ultimo, m.index);
+        let valor = String(valores[nome] || '').trim();
+        // começo de frase ganha maiúscula
+        if (valor && /(^|[.!?]\s+)$/.test(texto.slice(0, m.index))) valor = valor.charAt(0).toUpperCase() + valor.slice(1);
+        if (!valor) faltam++;
+        const mostrado = valor || `[${nome}]`;
+        limpo += antes + mostrado;
+        html += escapeHtml(antes) + `<mark class="${valor ? 'gl-ok' : 'gl-falta'}">${escapeHtml(mostrado)}</mark>`;
+        ultimo = m.index + m[0].length;
+      }
+      limpo += texto.slice(ultimo);
+      html += escapeHtml(texto.slice(ultimo));
+      return { texto: limpo, html, faltam };
+    }
+
+    function glRenderizarGerador(corpo) {
+      const pecas = glPecas();
+      const pastas = [...new Set(pecas.map((p) => p.objetivo))].sort((a, b) => a.localeCompare(b));
+      if (glPastaGerador && !pastas.includes(glPastaGerador)) glPastaGerador = '';
+      const nomes = [...new Set(['produto', 'dor', 'resultado', ...pecas.flatMap((p) => glLacunas(p.texto))])];
+      corpo.innerHTML = `
+        <p class="cal-todas-resumo">Uma <strong>peça</strong> é um gancho seu com um espaço pra preencher: <strong>___</strong>, <strong>[produto]</strong>, <strong>[dor]</strong> ou <strong>[resultado]</strong>. Preencha de um lado e veja os ganchos prontos do outro. É grátis e não usa IA.</p>
+        <div class="gl-gerador">
+          <div class="card gl-campos">
+            <div class="cal-form-campo"><label for="gl-ger-pasta">Usar as peças de</label>
+              <select id="gl-ger-pasta"><option value="">Todas as pastas</option>${pastas.map((p) => `<option value="${escapeHtml(p)}"${p === glPastaGerador ? ' selected' : ''}>${escapeHtml(p)}</option>`).join('')}</select></div>
+            ${nomes
+              .map((n, i) => `<div class="cal-form-campo"><label for="gl-ger-${i}">${escapeHtml(GL_NOMES_PECA[n] || `[${n}]`)}</label><input type="text" id="gl-ger-${i}" data-gl-lacuna="${escapeHtml(n)}" maxlength="120" autocomplete="off" value="${escapeHtml(glValores[n] || '')}" placeholder="${n === 'produto' ? 'Ex: o sérum' : n === 'dor' ? 'Ex: pele oleosa no fim do dia' : n === 'resultado' ? 'Ex: pele sem brilho' : ''}"></div>`)
+              .join('')}
+            ${glBotao('pecas', '+ Adicionar peças prontas')}
+          </div>
+          <div class="gl-saida" id="gl-saida" aria-live="polite"></div>
+        </div>`;
+      glAtualizarSaida();
+    }
+
+    function glAtualizarSaida() {
+      const saida = document.getElementById('gl-saida');
+      if (!saida) return;
+      glGerados = glPecas()
+        .filter((p) => !glPastaGerador || p.objetivo === glPastaGerador)
+        .map((p) => ({ pasta: p.objetivo, ...glPreencher(p.texto, glValores) }))
+        .sort((a, b) => a.faltam - b.faltam || a.pasta.localeCompare(b.pasta));
+      saida.innerHTML = glGerados.length
+        ? `<p class="cal-todas-resumo">${glPlural(glGerados.length, 'gancho', 'ganchos')}</p><ul class="gl-itens">${glGerados
+            .map((g, i) => `<li><span class="gl-texto">${g.html}<small>${escapeHtml(g.pasta)}</small></span><span class="gl-item-acoes"><button type="button" class="dg-mini" data-gl-acao="copiar-gerado" data-i="${i}" title="Copiar" aria-label="Copiar">📋</button></span></li>`)
+            .join('')}</ul>`
+        : '<div class="card"><p class="texto-vazio">Você ainda não tem peças. Clique em + Adicionar peças prontas, ou escreva ___ num gancho seu.</p></div>';
     }
 
     // Lê uma listinha colada (ou de um arquivo) e devolve [{ objetivo, texto }].
-    // Uma linha que é um título vira o objetivo dos ganchos que vêm depois dela: "# Gerar curiosidade",
+    // Uma linha que é um título vira a pasta dos ganchos que vêm depois dela: "# Gerar curiosidade",
     // "Gerar curiosidade:" ou "[Gerar curiosidade]". Marcadores (-, •, 1.) são tirados.
-    // Linhas "objetivo<TAB>gancho" (colar de uma planilha) também valem.
-    function glInterpretar(texto, objetivoPadrao) {
-      let atual = String(objetivoPadrao || '').trim();
+    // Linhas "pasta<TAB>gancho" (colar de uma planilha) também valem.
+    function glInterpretar(texto, pastaPadrao) {
+      let atual = String(pastaPadrao || '').trim();
       const saida = [];
       String(texto || '').split(/\r?\n/).forEach((bruta) => {
         let linha = bruta.trim();
@@ -15905,7 +16010,7 @@
           atual = m[1].replace(/:+$/, '').trim();
           return;
         }
-        m = linha.match(/^\[(.+)\]$/);
+        m = linha.match(/^\[([^\[\]]+)\]$/);
         if (m) {
           atual = m[1].trim();
           return;
@@ -15916,23 +16021,52 @@
         }
         m = linha.match(/^([^\t]{1,80})\t+(.+)$/);
         if (m) {
-          saida.push({ objetivo: m[1].trim() || atual || 'Sem objetivo', texto: m[2].trim() });
+          saida.push({ objetivo: m[1].trim() || atual || 'Sem pasta', texto: m[2].trim() });
           return;
         }
         linha = linha.replace(/^(?:[-•*–]|\d+[.)])\s+/, '').trim();
-        if (linha) saida.push({ objetivo: atual || 'Sem objetivo', texto: linha });
+        if (linha) saida.push({ objetivo: atual || 'Sem pasta', texto: linha });
       });
       return saida;
+    }
+
+    // Guarda vários de uma vez, sem repetir o que já está na mesma pasta. Devolve false se não guardou nada.
+    async function glGuardarVarios(itens) {
+      const chave = (o, t) => rtNorm(o).trim() + '|' + rtNorm(t).trim();
+      const jaTem = new Set(glCache.map((g) => chave(g.objetivo, g.texto)));
+      const novos = [];
+      itens.forEach((i) => {
+        const c = chave(i.objetivo, i.texto);
+        if (!jaTem.has(c)) {
+          jaTem.add(c);
+          novos.push(i);
+        }
+      });
+      if (!novos.length) {
+        alert(itens.length ? 'Todos esses ganchos já estão no banco.' : 'Não encontrei nenhum gancho no texto.');
+        return false;
+      }
+      const pastas = [...new Set(novos.map((n) => n.objetivo))];
+      const repetidos = itens.length - novos.length;
+      const aviso = `Guardar ${glPlural(novos.length, 'gancho', 'ganchos')} em ${glPlural(pastas.length, 'pasta', 'pastas')} (${pastas.slice(0, 4).join(', ')}${pastas.length > 4 ? '...' : ''})?${repetidos ? ` ${repetidos} já existiam e ficam de fora.` : ''}`;
+      if (!(await confirmarAcao(aviso, { textoConfirmar: 'Guardar', perigo: false }))) return false;
+      for (let i = 0; i < novos.length; i += 200) {
+        const { data, error } = await Auth.sb.from('planejador_ganchos').insert(novos.slice(i, i + 200)).select();
+        if (error) throw error;
+        glCache.push(...data);
+      }
+      dgToast(`${glPlural(novos.length, 'gancho guardado', 'ganchos guardados')}.`);
+      return true;
     }
 
     function glFormularioGancho(g) {
       dgAbrirForm({
         titulo: g ? 'Editar gancho' : 'Novo gancho',
         campos: [
-          { k: 'objetivo', rotulo: 'Objetivo', tipo: 'texto', obrigatorio: true, ph: 'Ex: Gerar curiosidade', sugestoes: glObjetivos().map((o) => o.nome) },
+          { k: 'objetivo', rotulo: 'Pasta', tipo: 'texto', obrigatorio: true, ph: 'Ex: Gerar curiosidade', sugestoes: glPastas().map((p) => p.nome) },
           { k: 'texto', rotulo: 'Gancho', tipo: 'area', linhas: 4, obrigatorio: true },
         ],
-        valores: g || { objetivo: glFiltro },
+        valores: g || { objetivo: glPasta },
         excluir: g
           ? async () => {
               if (!(await confirmarAcao('Apagar este gancho?'))) return false;
@@ -15940,7 +16074,7 @@
               return true;
             }
           : null,
-        depois: glAtualizarLista,
+        depois: glAtualizar,
         salvar: async (v) => {
           if (g) {
             const { data, error } = await Auth.sb.from('planejador_ganchos').update({ objetivo: v.objetivo, texto: v.texto }).eq('id', g.id).select();
@@ -15962,65 +16096,75 @@
       glCache = glCache.filter((x) => x.id !== id);
     }
 
-    function glFormularioSubir() {
+    function glFormularioNovaPasta() {
       dgAbrirForm({
-        titulo: 'Subir uma lista de ganchos',
+        titulo: 'Nova pasta',
         campos: [
-          { k: 'objetivo_padrao', rotulo: 'Objetivo dos ganchos que não tiverem título (opcional)', tipo: 'texto', ph: 'Ex: Gerar curiosidade', sugestoes: glObjetivos().map((o) => o.nome) },
-          { k: 'lista', rotulo: 'A lista (um gancho por linha; uma linha terminada em ":" começa um objetivo novo)', tipo: 'area', linhas: 10, obrigatorio: true, ph: 'Gerar curiosidade:\nNinguém te conta isso sobre UGC...\nO erro que me custou 3 campanhas\n\nVender:\nSe eu fosse começar do zero hoje, faria isso' },
+          { k: 'nome', rotulo: 'Nome da pasta', tipo: 'texto', obrigatorio: true, ph: 'Ex: Gerar curiosidade' },
+          { k: 'lista', rotulo: 'Primeiros ganchos (um por linha)', tipo: 'area', linhas: 6, obrigatorio: true },
+        ],
+        textoSalvar: 'Criar pasta',
+        depois: glAtualizar,
+        salvar: (v) => glGuardarVarios(glInterpretar(v.lista, v.nome)),
+      });
+    }
+
+    function glFormularioSubir(valores, titulo) {
+      dgAbrirForm({
+        titulo: titulo || 'Subir uma lista de ganchos',
+        campos: [
+          { k: 'objetivo_padrao', rotulo: 'Pasta dos ganchos que não tiverem título (opcional)', tipo: 'texto', ph: 'Ex: Gerar curiosidade', sugestoes: glPastas().map((p) => p.nome) },
+          { k: 'lista', rotulo: 'A lista (um gancho por linha; uma linha terminada em ":" começa outra pasta)', tipo: 'area', linhas: 10, obrigatorio: true, ph: 'Gerar curiosidade:\nNinguém te conta isso sobre UGC...\nO erro que me custou 3 campanhas\n\nVender:\nSe eu fosse começar do zero hoje, faria isso' },
           { k: 'arquivo', rotulo: 'Ou escolha um arquivo .txt ou .csv', tipo: 'arquivo', alvo: 'lista' },
         ],
-        valores: { objetivo_padrao: glFiltro },
+        valores: valores || { objetivo_padrao: glPasta },
         textoSalvar: 'Subir ganchos',
-        depois: glAtualizarLista,
+        depois: glAtualizar,
+        salvar: (v) => glGuardarVarios(glInterpretar(v.lista, v.objetivo_padrao)),
+      });
+    }
+
+    // Copia (não move) os achados do tipo Gancho: abre a lista pra ela conferir e separar em pastas.
+    async function glTrazerDosAchados() {
+      const { data, error } = await Auth.sb.from('planejador_achados').select('conteudo').eq('coluna', 'Gancho');
+      if (error) throw error;
+      const jaTem = new Set(glCache.map((g) => rtNorm(g.texto).trim()));
+      const linhas = data
+        .map((a) => String(a.conteudo || '').replace(/\s*\n\s*/g, ' ').replace(/:+\s*$/, '').trim())
+        .filter((t) => t && !jaTem.has(rtNorm(t).trim()));
+      if (!linhas.length) {
+        alert('Não há gancho novo nos Achados pra trazer.');
+        return;
+      }
+      glFormularioSubir({ objetivo_padrao: 'Dos Achados', lista: linhas.join('\n') }, 'Trazer dos Achados');
+    }
+
+    function glFormularioRenomear(pasta) {
+      dgAbrirForm({
+        titulo: 'Renomear pasta',
+        campos: [{ k: 'novo', rotulo: 'Novo nome da pasta', tipo: 'texto', obrigatorio: true }],
+        valores: { novo: pasta },
+        depois: glAtualizar,
         salvar: async (v) => {
-          const itens = glInterpretar(v.lista, v.objetivo_padrao);
-          // não repete um gancho que já existe no mesmo objetivo
-          const chave = (o, t) => rtNorm(o).trim() + '|' + rtNorm(t).trim();
-          const jaTem = new Set(glCache.map((g) => chave(g.objetivo, g.texto)));
-          const novos = [];
-          itens.forEach((i) => {
-            const c = chave(i.objetivo, i.texto);
-            if (!jaTem.has(c)) {
-              jaTem.add(c);
-              novos.push(i);
-            }
-          });
-          if (!novos.length) {
-            alert(itens.length ? 'Todos esses ganchos já estão na lista.' : 'Não encontrei nenhum gancho no texto.');
-            return false;
-          }
-          const objetivos = new Set(novos.map((n) => n.objetivo));
-          const repetidos = itens.length - novos.length;
-          const aviso = `Guardar ${novos.length} ${novos.length === 1 ? 'gancho' : 'ganchos'} em ${objetivos.size} ${objetivos.size === 1 ? 'objetivo' : 'objetivos'} (${[...objetivos].slice(0, 4).join(', ')}${objetivos.size > 4 ? '...' : ''})?${repetidos ? ` ${repetidos} já existiam e ficam de fora.` : ''}`;
-          if (!(await confirmarAcao(aviso, { textoConfirmar: 'Guardar', perigo: false }))) return false;
-          for (let i = 0; i < novos.length; i += 200) {
-            const { data, error } = await Auth.sb.from('planejador_ganchos').insert(novos.slice(i, i + 200)).select();
-            if (error) throw error;
-            glCache.push(...data);
-          }
-          dgToast(`${novos.length} ${novos.length === 1 ? 'gancho guardado' : 'ganchos guardados'}.`);
+          if (v.novo === pasta) return true;
+          const { data, error } = await Auth.sb.from('planejador_ganchos').update({ objetivo: v.novo }).eq('objetivo', pasta).select();
+          if (error) throw error;
+          const ids = new Set(data.map((d) => d.id));
+          glCache = glCache.map((g) => (ids.has(g.id) ? { ...g, objetivo: v.novo } : g));
+          if (glPasta === pasta) glPasta = v.novo;
           return true;
         },
       });
     }
 
-    function glFormularioRenomear(objetivo) {
-      dgAbrirForm({
-        titulo: 'Renomear objetivo',
-        campos: [{ k: 'novo', rotulo: 'Novo nome do objetivo', tipo: 'texto', obrigatorio: true }],
-        valores: { novo: objetivo },
-        depois: glAtualizarLista,
-        salvar: async (v) => {
-          if (v.novo === objetivo) return true;
-          const { data, error } = await Auth.sb.from('planejador_ganchos').update({ objetivo: v.novo }).eq('objetivo', objetivo).select();
-          if (error) throw error;
-          const ids = new Set(data.map((d) => d.id));
-          glCache = glCache.map((g) => (ids.has(g.id) ? { ...g, objetivo: v.novo } : g));
-          if (glFiltro === objetivo) glFiltro = v.novo;
-          return true;
-        },
-      });
+    async function glApagarPasta(pasta) {
+      const qtd = glDaPasta(pasta).length;
+      if (!(await confirmarAcao(`Apagar a pasta "${pasta}" e ${glPlural(qtd, 'o gancho', 'os ganchos')} dentro dela? Não dá pra desfazer.`))) return;
+      const { error } = await Auth.sb.from('planejador_ganchos').delete().eq('objetivo', pasta);
+      if (error) throw error;
+      glCache = glCache.filter((g) => g.objetivo !== pasta);
+      glPasta = '';
+      glAtualizar();
     }
 
     async function glCopiar(texto) {
@@ -16034,32 +16178,48 @@
     }
 
     function glLigarEventos() {
-      document.getElementById('ach-btn-ganchos').addEventListener('click', glAbrir);
-      const area = document.getElementById('ach-vista-ganchos');
+      // atalho que fica nos Achados quando o filtro Gancho está ligado
+      document.getElementById('ach-btn-ganchos').addEventListener('click', () => abrirPaginaPlanejador('ganchos'));
+      const area = document.getElementById('gl-area');
       area.addEventListener('click', async (e) => {
-        const chip = e.target.closest('[data-gl-objetivo]');
-        if (chip) {
-          glFiltro = chip.dataset.glObjetivo;
-          return glAtualizarLista();
+        const modo = e.target.closest('[data-gl-modo]');
+        if (modo) {
+          glModo = modo.dataset.glModo;
+          return glRenderizar();
+        }
+        const pasta = e.target.closest('[data-gl-pasta]');
+        if (pasta) {
+          glPasta = pasta.dataset.glPasta;
+          glBusca = '';
+          return glAtualizar();
         }
         const botao = e.target.closest('[data-gl-acao]');
         if (!botao) return;
         const acao = botao.dataset.glAcao;
         const g = glCache.find((x) => x.id === botao.dataset.id);
         try {
-          if (acao === 'voltar') glFechar();
-          else if (acao === 'novo') glFormularioGancho(null);
+          if (acao === 'voltar') {
+            glPasta = '';
+            glBusca = '';
+            glAtualizar();
+          } else if (acao === 'novo') glFormularioGancho(null);
+          else if (acao === 'nova-pasta') glFormularioNovaPasta();
           else if (acao === 'subir') glFormularioSubir();
-          else if (acao === 'editar' && g) glFormularioGancho(g);
+          else if (acao === 'achados') await glTrazerDosAchados();
+          else if (acao === 'pecas') {
+            if (await glGuardarVarios(glInterpretar(GL_PECAS_PRONTAS, ''))) glAtualizar();
+          } else if (acao === 'editar' && g) glFormularioGancho(g);
           else if (acao === 'copiar' && g) await glCopiar(g.texto);
-          else if (acao === 'copiar-grupo') await glCopiar(glCache.filter((x) => x.objetivo === botao.dataset.objetivo).map((x) => '- ' + x.texto).join('\n'));
-          else if (acao === 'renomear') glFormularioRenomear(botao.dataset.objetivo);
+          else if (acao === 'copiar-gerado') await glCopiar(glGerados[Number(botao.dataset.i)].texto);
+          else if (acao === 'copiar-pasta') await glCopiar(glDaPasta(glPasta).map((x) => '- ' + x.texto).join('\n'));
+          else if (acao === 'renomear') glFormularioRenomear(glPasta);
+          else if (acao === 'apagar-pasta') await glApagarPasta(glPasta);
           else if (acao === 'apagar' && g && (await confirmarAcao('Apagar este gancho?'))) {
             await glApagar(g.id);
-            glAtualizarLista();
+            glAtualizar();
           }
         } catch (err) {
-          console.error('Erro na lista de ganchos:', err);
+          console.error('Erro no banco de ganchos:', err);
           alert(tr('erro_salvar_generico'));
         }
       });
@@ -16067,7 +16227,15 @@
         if (e.target.id === 'gl-busca') {
           glBusca = e.target.value;
           glAtualizarLista();
+        } else if (e.target.dataset.glLacuna) {
+          glValores[e.target.dataset.glLacuna] = e.target.value;
+          glAtualizarSaida();
         }
+      });
+      area.addEventListener('change', (e) => {
+        if (e.target.id !== 'gl-ger-pasta') return;
+        glPastaGerador = e.target.value;
+        glAtualizarSaida();
       });
     }
 
@@ -17386,6 +17554,7 @@
       ugcSubAbaAtual = pagina;
       document.querySelectorAll('.ugc-subnav-btn').forEach((b) => b.classList.toggle('ativo', b.dataset.ugcPagina === pagina));
       document.querySelectorAll('.ugc-pagina').forEach((p) => (p.hidden = p.id !== 'ugc-pagina-' + pagina));
+      if (pagina === 'ganchos') glAbrir('ugc-pagina-ganchos');
     }
 
     function trocarSubAbaFinanceiro(pagina) {

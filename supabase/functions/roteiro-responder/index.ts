@@ -11,6 +11,7 @@
 
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "@supabase/server";
+import { avisarNovidadeRoteiro } from "../_shared/roteiro-novidade.ts";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -52,7 +53,7 @@ export default {
     const db = ctx.supabaseAdmin;
     // deno-lint-ignore no-explicit-any
     const { data: roteiro, error } = await (db.from("ugc_roteiros") as any)
-      .select("share_token, share_expira_em, modelo_blocos, ganchos, status, marca")
+      .select("share_token, share_expira_em, modelo_blocos, ganchos, gancho_escolhido, status")
       .eq("id", id)
       .maybeSingle();
 
@@ -74,6 +75,7 @@ export default {
       // deno-lint-ignore no-explicit-any
       const { error: erro } = await (db.from("ugc_roteiros") as any).update({ gancho_escolhido: escolha }).eq("id", id);
       if (erro) return jsonResponse({ ok: false, error: "não deu pra salvar" }, 500);
+      if (escolha !== null && escolha !== roteiro.gancho_escolhido) await avisarNovidadeRoteiro(db, id, "gancho");
       return jsonResponse({ ok: true, gancho: escolha });
     }
 
@@ -122,25 +124,12 @@ export default {
 
     // acerta o status do roteiro e o checklist da campanha (roteiro-respostas.sql)
     // deno-lint-ignore no-explicit-any
-    const { error: erroStatus } = await (db as any).rpc("ugc_recalcular_status_roteiro", { p_roteiro_id: id });
+    const { data: novoStatus, error: erroStatus } = await (db as any).rpc("ugc_recalcular_status_roteiro", { p_roteiro_id: id });
     if (erroStatus) console.error("Erro ao recalcular o status do roteiro:", erroStatus.message);
 
-    // pediu ajuste: agenda o aviso no celular dela (a função push-avisos envia em até 1 minuto)
-    if (resposta) {
-      // deno-lint-ignore no-explicit-any
-      const { error: erroAviso } = await (db.from("painel_avisos") as any).upsert(
-        {
-          chave: `roteiro:${id}`,
-          titulo: `Pediram ajuste no roteiro da ${roteiro.marca || "marca sem nome"}`,
-          corpo: "Toque pra abrir o roteiro.",
-          quando: new Date().toISOString(),
-          ativo: true,
-          enviado_em: null,
-        },
-        { onConflict: "chave" },
-      );
-      if (erroAviso) console.error("Erro ao agendar o aviso:", erroAviso.message);
-    }
+    // avisa ela: comentário/sugestão sempre; aprovação só quando fecha o roteiro inteiro
+    if (resposta) await avisarNovidadeRoteiro(db, id, "comentario");
+    else if (novoStatus === "Aprovado" && roteiro.status !== "Aprovado") await avisarNovidadeRoteiro(db, id, "aprovado");
 
     return jsonResponse({ ok: true, situacao, resposta });
   }),

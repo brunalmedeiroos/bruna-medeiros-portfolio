@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="css/painel-theme.css?v=20261129e">
+<link rel="stylesheet" href="css/painel-theme.css?v=20261130a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
@@ -4973,6 +4973,13 @@
         dash_atencao_ver_menos: '← Ver menos',
         dash_aguardando_marca: 'Aguardando a marca',
         atencao_ajustes_pedidos: 'Ajustes pedidos pela marca',
+        atencao_novidades_roteiro: 'Novidades nos roteiros',
+        roteiro_nov_comentario: '{marca} enviou um comentário no roteiro {produto}',
+        roteiro_nov_aprovado: '{marca} aprovou o roteiro {produto}',
+        roteiro_nov_gancho: '{marca} escolheu o gancho no roteiro {produto}',
+        roteiro_nov_marca: 'A marca',
+        roteiro_nov_campanha: 'campanha',
+        roteiro_nov_abrir: 'Abrir o roteiro',
         atencao_tarefas_atrasadas: 'Tarefas atrasadas',
         atencao_conteudo_aprovacao: 'Conteúdo aguardando aprovação',
         atencao_roteiros_aprovacao: 'Roteiros aguardando aprovação',
@@ -6356,6 +6363,13 @@
         dash_atencao_ver_menos: '← See less',
         dash_aguardando_marca: 'Waiting on the brand',
         atencao_ajustes_pedidos: 'Changes requested by the brand',
+        atencao_novidades_roteiro: 'Script updates',
+        roteiro_nov_comentario: '{marca} commented on the script {produto}',
+        roteiro_nov_aprovado: '{marca} approved the script {produto}',
+        roteiro_nov_gancho: '{marca} picked the hook on the script {produto}',
+        roteiro_nov_marca: 'The brand',
+        roteiro_nov_campanha: 'campaign',
+        roteiro_nov_abrir: 'Open the script',
         atencao_tarefas_atrasadas: 'Overdue tasks',
         atencao_conteudo_aprovacao: 'Content awaiting approval',
         atencao_roteiros_aprovacao: 'Scripts awaiting approval',
@@ -10127,8 +10141,11 @@
       add('atencao_pagamentos_pendentes', true, obterPagamentosPendentes()
         .map((t) => ({ texto: nome(t), detalhe: t.permuta ? tr('permuta') : formatarMoeda(t.valor), onClick: irTrabalho(t) })));
 
+      add('atencao_novidades_roteiro', true, ugcRoteirosComNovidade()
+        .map((r) => ({ texto: ugcTextoNovidade(r), detalhe: r.novidade_marca_em ? formatarDataCurta(new Date(r.novidade_marca_em)) : '', onClick: () => ugcAbrirRoteiroPorId(r.id), inteiro: true })));
+
       add('atencao_ajustes_pedidos', true, ugcRoteirosCache
-        .filter((r) => r.status === 'Ajustes pedidos')
+        .filter((r) => r.status === 'Ajustes pedidos' && !ugcTipoNovidade(r))
         .map((r) => ({ texto: nomeRoteiro(r), detalhe: tr('ugc_roteiro_status_ajustes'), onClick: irRoteiro(r) })));
 
       // Só tarefas "dia todo" e dos últimos 14 dias: compromisso com horário que já passou não é pendência.
@@ -10186,7 +10203,7 @@
       const linha = (item) => {
         const botao = document.createElement('button');
         botao.type = 'button';
-        botao.className = 'dash-compromisso';
+        botao.className = 'dash-compromisso' + (item.inteiro ? ' dash-atencao-inteiro' : '');
         botao.innerHTML = `
           <span class="dash-compromisso-marca${item.urgente ? ' dash-atencao-urgente' : ''}"></span>
           <span class="dash-compromisso-titulo">${escapeHtml(item.texto)}</span>
@@ -10218,36 +10235,73 @@
     // prazos de entrega UGC (atrasadas/próximas) por enquanto; reaproveita as
     // listas já calculadas em renderizarAtencaoDashboard(), sem buscar dados
     // de novo nem persistir estado de lido/não lido.
-    // ---- Ajuste pedido pela marca num roteiro ----
+    // ---- Novidades da marca num roteiro (comentou, aprovou, escolheu o gancho) ----
     let ugcAjustesAvisados = new Set();
     let ugcRoteiroDoAviso = new URLSearchParams(window.location.search).get('roteiro');
-    const ugcRoteirosComAjuste = () => ugcRoteirosCache.filter((r) => r.status === 'Ajustes pedidos');
-    const ugcTextoAjuste = (r) => `Pediram ajuste no roteiro da ${r.marca || 'marca sem nome'}`;
+    // Sem o roteiro-novidades.sql a coluna não existe: vale o status "Ajustes pedidos", como antes.
+    const ugcTipoNovidade = (r) => ('novidade_marca' in r ? r.novidade_marca : r.status === 'Ajustes pedidos' ? 'comentario' : null);
+    const ugcRoteirosComNovidade = () => ugcRoteirosCache
+      .filter((r) => ugcTipoNovidade(r))
+      .sort((a, b) => String(b.novidade_marca_em || '').localeCompare(String(a.novidade_marca_em || '')));
+    function ugcTextoNovidade(r) {
+      const trabalho = ugcTrabalhosCache.find((t) => t.id === r.trabalho_id);
+      const campanha = ((trabalho && trabalho.campanha) || '').trim();
+      const texto = tr('roteiro_nov_' + ugcTipoNovidade(r))
+        .replace('{marca}', () => r.marca || tr('roteiro_nov_marca'))
+        .replace('{produto}', () => r.produto || '')
+        .trim();
+      return campanha ? `${texto} (${tr('roteiro_nov_campanha')} ${campanha})` : texto;
+    }
+    async function ugcMarcarNovidadeVista(roteiro) {
+      if (!roteiro || !roteiro.novidade_marca) return;
+      try {
+        // o filtro pela data evita apagar uma novidade que chegou depois
+        const { error } = await Auth.sb.from('ugc_roteiros')
+          .update({ novidade_marca: null, novidade_marca_em: null })
+          .eq('id', roteiro.id)
+          .eq('novidade_marca_em', roteiro.novidade_marca_em);
+        if (error) throw error;
+        const salvo = ugcRoteirosCache.find((r) => r.id === roteiro.id);
+        if (salvo) Object.assign(salvo, { novidade_marca: null, novidade_marca_em: null });
+        renderizarAtencaoDashboard();
+      } catch (err) {
+        console.error('Erro ao marcar a novidade como vista:', err);
+      }
+    }
 
     function ugcAbrirRoteiroPorId(id) {
       const roteiro = ugcRoteirosCache.find((r) => r.id === id);
       if (!roteiro) return false;
-      trocarAba('ugc');
-      trocarSubAbaUGC('roteiros');
-      abrirModalRoteiro(roteiro);
+      (async () => {
+        const aberto = !document.getElementById('ugc-modal-roteiro-overlay').hidden;
+        if (aberto && ugcRoteiroTemAlteracoes()) {
+          const sair = await confirmarAcao(tr('ugc_fechar_roteiro_sem_salvar'), { textoConfirmar: tr('ugc_fechar_roteiro_sem_salvar_botao'), perigo: true });
+          if (!sair) return;
+        }
+        trocarAba('ugc');
+        trocarSubAbaUGC('roteiros');
+        abrirModalRoteiro(roteiro);
+      })();
       return true;
     }
 
     function ugcMostrarAvisoAjuste() {
-      const lista = ugcRoteirosComAjuste();
-      const novos = lista.filter((r) => !ugcAjustesAvisados.has(r.id));
-      ugcAjustesAvisados = new Set(lista.map((r) => r.id));
+      const lista = ugcRoteirosComNovidade();
+      const marcaDe = (r) => `${r.id}|${r.novidade_marca_em || ''}`;
+      const novos = lista.filter((r) => !ugcAjustesAvisados.has(marcaDe(r)));
+      ugcAjustesAvisados = new Set(lista.map(marcaDe));
       let caixa = document.getElementById('rt-aviso-ajuste');
-      if (caixa && !lista.length) caixa.remove();
+      if (caixa && !lista.some((r) => r.id === caixa.dataset.roteiro)) caixa.remove();
       // não avisa do roteiro que já está aberto na tela
       const aviso = novos.filter((r) => r.id !== ugcRoteiroAbertoId);
       if (!aviso.length) return;
       if (caixa) caixa.remove();
       caixa = document.createElement('div');
       caixa.id = 'rt-aviso-ajuste';
+      caixa.dataset.roteiro = aviso[0].id;
       caixa.setAttribute('role', 'status');
       const mais = aviso.length > 1 ? ` (e mais ${aviso.length - 1})` : '';
-      caixa.innerHTML = `<button type="button" class="rt-aviso-ir">🔔 ${escapeHtml(ugcTextoAjuste(aviso[0]))}${mais}<small>Abrir o roteiro</small></button><button type="button" class="rt-aviso-fechar" aria-label="Fechar">×</button>`;
+      caixa.innerHTML = `<button type="button" class="rt-aviso-ir">🔔 ${escapeHtml(ugcTextoNovidade(aviso[0]))}${mais}<small>${escapeHtml(tr('roteiro_nov_abrir'))}</small></button><button type="button" class="rt-aviso-fechar" aria-label="Fechar">×</button>`;
       caixa.querySelector('.rt-aviso-ir').addEventListener('click', () => {
         caixa.remove();
         ugcAbrirRoteiroPorId(aviso[0].id);
@@ -10260,20 +10314,36 @@
     async function ugcConferirAjustes() {
       if (!dashAtencaoPronto || document.hidden) return;
       try {
-        const { data, error } = await Auth.sb.from('ugc_roteiros').select('id, status');
-        if (error) return;
+        let busca = await Auth.sb.from('ugc_roteiros').select('id, status, novidade_marca, novidade_marca_em');
+        if (busca.error) busca = await Auth.sb.from('ugc_roteiros').select('id, status');
+        if (busca.error) return;
+        const data = busca.data;
         let mudou = false;
         let faltando = false;
+        let chegouNovidade = false;
         data.forEach((novo) => {
           const atual = ugcRoteirosCache.find((r) => r.id === novo.id);
-          if (!atual) faltando = faltando || novo.status === 'Ajustes pedidos';
-          else if (atual.status !== novo.status) {
+          if (!atual) {
+            faltando = faltando || novo.status === 'Ajustes pedidos' || !!novo.novidade_marca;
+            return;
+          }
+          if (atual.status !== novo.status) {
             atual.status = novo.status;
             mudou = true;
+          }
+          if ('novidade_marca' in novo && (atual.novidade_marca_em || null) !== (novo.novidade_marca_em || null)) {
+            atual.novidade_marca = novo.novidade_marca;
+            atual.novidade_marca_em = novo.novidade_marca_em;
+            mudou = true;
+            chegouNovidade = chegouNovidade || !!novo.novidade_marca;
           }
         });
         if (faltando) return carregarUGC();
         if (!mudou) return;
+        if (chegouNovidade) {
+          const comentarios = await Auth.sb.from('ugc_roteiro_comentarios').select('*');
+          if (!comentarios.error) ugcRoteiroComentariosCache = comentarios.data;
+        }
         renderizarRoteiros();
         renderizarAtencaoDashboard();
       } catch (err) {
@@ -10292,8 +10362,8 @@
     }
 
     function renderizarSinoNotificacoes(atrasadas, proximas) {
-      const ajustes = ugcRoteirosComAjuste();
-      const total = atrasadas.length + proximas.length + ajustes.length;
+      const novidades = ugcRoteirosComNovidade();
+      const total = atrasadas.length + proximas.length + novidades.length;
       const badge = document.getElementById('notif-badge');
       badge.textContent = String(total);
       badge.hidden = total === 0;
@@ -10323,11 +10393,11 @@
         return item;
       };
 
-      ajustes.forEach((r) => {
+      novidades.forEach((r) => {
         const item = document.createElement('button');
         item.type = 'button';
-        item.className = 'notif-item notif-item-urgente';
-        item.innerHTML = `<span>${escapeHtml(ugcTextoAjuste(r))}</span><span>${escapeHtml(r.produto || '')}</span>`;
+        item.className = 'notif-item notif-item-urgente notif-item-novidade';
+        item.innerHTML = `<span>${escapeHtml(ugcTextoNovidade(r))}</span><span>${r.novidade_marca_em ? escapeHtml(formatarDataCurta(new Date(r.novidade_marca_em))) : ''}</span>`;
         item.addEventListener('click', () => {
           fecharDropdownNotificacoes();
           ugcAbrirRoteiroPorId(r.id);
@@ -20265,6 +20335,10 @@
       if (frescos.roteiro) roteiro = frescos.roteiro;
       if (frescos.cenas && roteiro) ugcRoteiroCenasCache = [...ugcRoteiroCenasCache.filter((c) => c.roteiro_id !== roteiro.id), ...frescos.cenas];
       ugcGuardarRespostas(frescos);
+      if (roteiro && roteiro.novidade_marca) {
+        const comentarios = await Auth.sb.from('ugc_roteiro_comentarios').select('*').eq('roteiro_id', roteiro.id);
+        if (!comentarios.error) ugcRoteiroComentariosCache = [...ugcRoteiroComentariosCache.filter((c) => c.roteiro_id !== roteiro.id), ...comentarios.data];
+      }
       ugcRoteiroStatusInicial = roteiro ? roteiro.status || 'Rascunho' : 'Rascunho';
       ugcRoteiroGanchosIniciais = JSON.stringify([0, 1, 2].map((i) => (roteiro && Array.isArray(roteiro.ganchos) ? (roteiro.ganchos[i] || '').trim() : '')));
       document.getElementById('rt-ed-link-caixa').hidden = true;
@@ -20293,6 +20367,7 @@
       }
 
       renderizarComentariosRoteiro(roteiro ? roteiro.id : null);
+      ugcMarcarNovidadeVista(roteiro);
 
       document.getElementById('ugc-roteiro-marca').value = roteiro ? roteiro.marca || '' : '';
       document.getElementById('ugc-roteiro-produto').value = roteiro ? roteiro.produto || '' : '';

@@ -11,6 +11,7 @@
 
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "@supabase/server";
+import { avisarNovidadeRoteiro } from "../_shared/roteiro-novidade.ts";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -62,6 +63,7 @@ export default {
       .insert({ roteiro_id: id, autor, mensagem });
 
     if (erroInsert) return jsonResponse({ ok: false, error: erroInsert.message }, 500);
+    await avisarNovidadeRoteiro(ctx.supabaseAdmin, id, "comentario");
     return jsonResponse({ ok: true });
   }),
 };

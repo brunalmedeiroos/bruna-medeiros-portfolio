@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="css/painel-theme.css?v=20261130l">
+<link rel="stylesheet" href="css/painel-theme.css?v=20261130m">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
@@ -31419,14 +31419,74 @@ Antes de desistir de [resultado], vê isso.`;
       if (error) throw error;
     }
 
-    async function estTrocarMascote(arquivo) {
-      let imagem;
-      try {
-        imagem = await estReduzirImagem(arquivo);
-      } catch (err) {
-        alert('Não consegui abrir essa imagem. Use um arquivo JPG ou PNG.');
-        return;
+    // Apaga a cor lisa que encosta nas bordas da imagem (o desenho no meio fica) e recorta a sobra.
+    async function estSemFundo(arquivo) {
+      const imagem = await createImageBitmap(arquivo);
+      const largura = imagem.width;
+      const altura = imagem.height;
+      const tela = document.createElement('canvas');
+      tela.width = largura;
+      tela.height = altura;
+      const ctx = tela.getContext('2d');
+      ctx.drawImage(imagem, 0, 0);
+      const dados = ctx.getImageData(0, 0, largura, altura);
+      const px = dados.data;
+      if (px[3] < 10) return null; // o canto já é transparente
+      const fundo = [px[0], px[1], px[2]];
+      const TOLERANCIA = 30;
+      const longe = (i) => Math.hypot(px[i * 4] - fundo[0], px[i * 4 + 1] - fundo[1], px[i * 4 + 2] - fundo[2]);
+
+      const apagar = new Uint8Array(largura * altura);
+      const fila = [];
+      const tentar = (i) => {
+        if (!apagar[i] && longe(i) <= TOLERANCIA) {
+          apagar[i] = 1;
+          fila.push(i);
+        }
+      };
+      for (let x = 0; x < largura; x++) {
+        tentar(x);
+        tentar((altura - 1) * largura + x);
       }
+      for (let y = 0; y < altura; y++) {
+        tentar(y * largura);
+        tentar(y * largura + largura - 1);
+      }
+      const vizinhos = (i) => [i % largura ? i - 1 : -1, i % largura < largura - 1 ? i + 1 : -1, i - largura, i + largura].filter((v) => v >= 0 && v < apagar.length);
+      while (fila.length) vizinhos(fila.pop()).forEach(tentar);
+
+      let esquerda = largura;
+      let direita = 0;
+      let topo = altura;
+      let base = 0;
+      let apagados = 0;
+      for (let i = 0; i < apagar.length; i++) {
+        if (apagar[i]) {
+          px[i * 4 + 3] = 0;
+          apagados++;
+          continue;
+        }
+        // a beirada do desenho fica meio transparente, pra não sobrar um contorno da cor antiga
+        if (vizinhos(i).some((v) => apagar[v])) px[i * 4 + 3] = Math.round(px[i * 4 + 3] * Math.min(1, Math.max(0.35, (longe(i) - TOLERANCIA) / TOLERANCIA)));
+        const x = i % largura;
+        const y = (i - x) / largura;
+        esquerda = Math.min(esquerda, x);
+        direita = Math.max(direita, x);
+        topo = Math.min(topo, y);
+        base = Math.max(base, y);
+      }
+      const fracao = apagados / apagar.length;
+      if (fracao < 0.03 || fracao > 0.97) return null;
+      ctx.putImageData(dados, 0, 0);
+      const recorte = document.createElement('canvas');
+      recorte.width = direita - esquerda + 1;
+      recorte.height = base - topo + 1;
+      recorte.getContext('2d').drawImage(tela, esquerda, topo, recorte.width, recorte.height, 0, 0, recorte.width, recorte.height);
+      return new Promise((resolve) => recorte.toBlob(resolve, 'image/png'));
+    }
+
+    // Sobe uma imagem como mascote e apaga a anterior.
+    async function estSalvarImagemMascote(imagem) {
       const anterior = estMascoteCaminho;
       const caminho = `mascote/${Date.now()}.png`;
       const { error } = await Auth.sb.storage.from('estudos').upload(caminho, imagem, { contentType: 'image/png' });
@@ -31436,6 +31496,29 @@ Antes de desistir de [resultado], vê isso.`;
       estMascoteCaminho = caminho;
       if (anterior) await estApagarArquivos([anterior]);
       estRedesenharMascote();
+    }
+
+    async function estTirarFundoMascote() {
+      const { data, error } = await Auth.sb.storage.from('estudos').download(estMascoteCaminho);
+      if (error) throw error;
+      const limpa = await estSemFundo(data);
+      if (!limpa) {
+        alert('Não achei um fundo liso pra tirar nessa imagem. Funciona quando em volta do desenho é uma cor só.');
+        return;
+      }
+      await estSalvarImagemMascote(limpa);
+      dgToast('Fundo tirado.');
+    }
+
+    async function estTrocarMascote(arquivo) {
+      let imagem;
+      try {
+        imagem = await estReduzirImagem(arquivo);
+      } catch (err) {
+        alert('Não consegui abrir essa imagem. Use um arquivo JPG ou PNG.');
+        return;
+      }
+      await estSalvarImagemMascote(imagem);
       dgToast('Mascote trocado.');
     }
 
@@ -31468,7 +31551,7 @@ Antes de desistir de [resultado], vê isso.`;
       const lanches = estSessoes.filter((x) => x.minutos >= EST_MIN_LANCHE).length;
       caixa.innerHTML = `<p class="est-fala">${fala}</p>${estFiguraMascote(humor)}
         <div class="est-placar"><span><strong>${pontos}</strong> pontos</span><span><strong>${lanches}</strong> ${lanches === 1 ? 'lanche' : 'lanches'}</span></div>
-        <div class="gl-acoes"><button type="button" class="abd-link-discreto" data-est="trocar-mascote">🖼️ Trocar o mascote</button>${estMascoteUrl ? '<button type="button" class="abd-link-discreto" data-est="tirar-mascote">Voltar ao patinho</button>' : ''}</div>
+        <div class="gl-acoes"><button type="button" class="abd-link-discreto" data-est="trocar-mascote">🖼️ Trocar o mascote</button>${estMascoteUrl ? '<button type="button" class="abd-link-discreto" data-est="tirar-fundo">✂️ Tirar o fundo</button><button type="button" class="abd-link-discreto" data-est="tirar-mascote">Voltar ao patinho</button>' : ''}</div>
         <input type="file" id="est-mascote-arquivo" accept="image/*" hidden>`;
     }
 
@@ -31708,6 +31791,7 @@ Antes de desistir de [resultado], vê isso.`;
       else if (acao === 'continuar') estComecar(estTimerLer().modo);
       else if (acao === 'trocar-mascote') document.getElementById('est-mascote-arquivo').click();
       else if (acao === 'tirar-mascote') await estTirarMascote();
+      else if (acao === 'tirar-fundo') await estTirarFundoMascote();
       else if (acao === 'pausar') estPausar();
       else if (acao === 'encerrar') {
         estPausar();

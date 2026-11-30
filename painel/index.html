@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../painel-admin/css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261130h">
+<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261130j">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
@@ -9952,6 +9952,7 @@
       atualizarCapaPagina(aba);
       if (aba === 'estudos') estAbrir();
       else estSalvarAgora();
+      estAtualizarMini();
       if (aba === 'planejador' && !document.getElementById('pl-pagina-ganchos').hidden) glAbrir('pl-pagina-ganchos');
       document.getElementById('btn-nota-capa').hidden = !NOTA_ABAS.includes(aba);
       if (aba !== 'overview' && !NOTA_ABAS.includes(aba)) notaFechar();
@@ -30603,10 +30604,11 @@ Antes de desistir de [resultado], vê isso.`;
       estRenderizar();
       if (!estOk) estCarregar();
       if (!estSessoesOk) estCarregarSessoes();
+      if (!estColecaoOk) estCarregarColecao();
       estLigarTic();
     }
 
-    const estCapaHtml = (c, extra = '') => `<span class="est-capa est-capa-${escapeHtml(c.capa)} ${extra}" style="--cor:${escapeHtml(c.cor)}"><span class="est-etiqueta"></span></span>`;
+    const estCapaHtml = (c, extra = '') => `<span class="est-capa est-capa-${escapeHtml(c.capa)} ${extra}" style="--cor:${escapeHtml(c.cor)}"><span class="est-etiqueta"></span>${(c.adesivos || []).map((a) => estColado(a, true)).join('')}</span>`;
 
     function estRenderizar() {
       const area = document.getElementById('est-area');
@@ -30681,6 +30683,7 @@ Antes de desistir de [resultado], vê isso.`;
           <button type="button" class="cal-btn" data-est="estante">← Estante</button>
           <button type="button" class="abd-link-discreto" data-est-vista="timer" id="est-selo-timer"></button>
           <div class="gl-acoes">
+            <button type="button" class="cal-btn" data-est="enfeitar-capa">✨ Enfeitar capa</button>
             <button type="button" class="cal-btn" data-est="editar-caderno">✏️ Editar caderno</button>
             <button type="button" class="cal-btn" data-est="apagar-caderno">🗑 Apagar</button>
           </div>
@@ -30731,13 +30734,19 @@ Antes de desistir de [resultado], vê isso.`;
           <span class="est-grupo"><span>Cor</span>${cores('foreColor', EST_CORES_TEXTO, 'Cor do texto')}<input type="color" data-est-cor="foreColor" value="#5c6e91" title="Outra cor de texto" aria-label="Outra cor de texto"></span>
           <span class="est-grupo"><span>Grifo</span>${cores('hiliteColor', EST_CORES_GRIFO, 'Grifar')}<input type="color" data-est-cor="hiliteColor" value="#f5e1b4" title="Outra cor de grifo" aria-label="Outra cor de grifo">${botao('hiliteColor', '✕', 'Tirar o grifo', 'transparent')}</span>
           ${botao('undo', '↶', 'Desfazer')}${botao('redo', '↷', 'Refazer')}
+          <button type="button" class="est-ferr" data-est="adesivos">✨ Adesivos</button>
         </div>
+        <div id="est-bandeja" class="est-bandeja" hidden></div>
+        <div id="est-controles" class="gl-acoes" hidden><button type="button" class="cal-btn" data-ades-acao="menor">− Menor</button><button type="button" class="cal-btn" data-ades-acao="maior">+ Maior</button><button type="button" class="cal-btn" data-ades-acao="girar-esq">⟲</button><button type="button" class="cal-btn" data-ades-acao="girar-dir">⟳</button><button type="button" class="cal-btn" data-ades-acao="tirar">🗑 Tirar adesivo</button></div>
         <div class="est-folha">
           <input type="text" id="est-titulo" class="est-titulo" maxlength="160" aria-label="Título do tópico" value="${escapeHtml(estTopico.titulo)}">
           <div id="est-texto" class="est-texto est-pagina-${escapeHtml(c.pagina)}" contenteditable="true" role="textbox" aria-multiline="true" aria-label="Anotações"></div>
+          <div id="est-camada" class="est-camada"></div>
         </div>
         <div class="est-rodape"><span id="est-status" role="status">${estSujo ? 'Salvando...' : 'Salvo'}</span><button type="button" class="cal-btn" data-est="apagar-topico">🗑 Apagar tópico</button></div>`;
       document.getElementById('est-texto').innerHTML = estLimpar(estTopico.conteudo);
+      estAdesivoSel = null;
+      estDesenharAdesivos();
     }
 
     function estStatus(texto) {
@@ -30765,6 +30774,7 @@ Antes de desistir de [resultado], vê isso.`;
 
     async function estSalvarAgora() {
       clearTimeout(estRelogio);
+      if (estAdesivoPendente) await estGravarAdesivos();
       if (estSalvando) await estSalvando;
       if (!estSujo || !estTopico) return;
       const topico = estTopico;
@@ -30973,6 +30983,11 @@ Antes de desistir de [resultado], vê isso.`;
 
     function estLigarEventos() {
       const area = document.getElementById('est-area');
+      area.addEventListener('pointerdown', estPegarAdesivo);
+      setTimeout(() => {
+        estLigarTic();
+        estAtualizarRelogio();
+      }, 0);
       // clicar na barra não pode tirar a seleção do texto
       area.addEventListener('mousedown', (e) => {
         if (e.target.closest('[data-est-cmd]')) e.preventDefault();
@@ -30987,6 +31002,7 @@ Antes de desistir de [resultado], vê isso.`;
           }
           if (e.target.closest('[data-est-vista]')) await estSalvarAgora();
           if (await estCliqueTimer(e)) return;
+          if (await estCliqueAdesivo(e)) return;
           const assunto = e.target.closest('[data-est-assunto]');
           if (assunto) {
             estAssunto = assunto.dataset.estAssunto;
@@ -31096,7 +31112,7 @@ Antes de desistir de [resultado], vê isso.`;
         if (document.hidden) estSalvarAgora();
       });
       window.addEventListener('beforeunload', (e) => {
-        if (!estSujo) return;
+        if (!estSujo && !estAdesivoPendente) return;
         e.preventDefault();
         e.returnValue = '';
       });
@@ -31176,8 +31192,53 @@ Antes de desistir de [resultado], vê isso.`;
       o.stop(estSom.currentTime + 0.6);
     }
 
+    // Cartãozinho do cronômetro no canto, quando ela está em qualquer outra tela.
+    function estAtualizarMini() {
+      const t = estTimerLer();
+      const aba = document.getElementById('panel-estudos');
+      const naTela = aba && !aba.hidden && estVista === 'timer';
+      let caixa = document.getElementById('est-mini');
+      if (!t || naTela) {
+        if (caixa) caixa.remove();
+        return;
+      }
+      if (!caixa) {
+        caixa = document.createElement('div');
+        caixa.id = 'est-mini';
+        caixa.innerHTML = `<button type="button" class="est-mini-abrir" aria-label="Abrir o cronômetro"><svg viewBox="34 0 132 146" aria-hidden="true">${estPatoDesenho({ aberto: true })}</svg><span><strong></strong><small></small></span></button><button type="button" class="est-mini-botao"></button>`;
+        caixa.querySelector('.est-mini-abrir').addEventListener('click', () => {
+          estVista = 'timer';
+          trocarAba('estudos');
+        });
+        caixa.querySelector('.est-mini-botao').addEventListener('click', () => {
+          const atual = estTimerLer();
+          if (!atual) return;
+          if (atual.desde) estPausar();
+          else estComecar(atual.modo);
+        });
+        (document.querySelector('.painel-body') || document.body).appendChild(caixa);
+      }
+      const pomodoro = t.modo === 'pomodoro' ? estPomodoro(estDecorrido(t)) : null;
+      caixa.querySelector('strong').textContent = estRelogioTexto(pomodoro ? pomodoro.falta : estDecorrido(t));
+      caixa.querySelector('small').textContent = !t.desde ? 'Pausado' : pomodoro ? (pomodoro.focando ? 'Foco' : 'Pausa') : 'Estudando';
+      const botao = caixa.querySelector('.est-mini-botao');
+      botao.textContent = t.desde ? '⏸' : '▶';
+      botao.setAttribute('aria-label', t.desde ? 'Pausar' : 'Continuar');
+      // encosta no canto de baixo, depois do menu lateral (no celular o menu fica escondido)
+      const menu = document.getElementById('sidebar');
+      const borda = menu ? menu.getBoundingClientRect().right : 0;
+      caixa.style.left = (borda > 0 && borda < window.innerWidth / 2 ? borda + 14 : 14) + 'px';
+    }
+
+    // Depois de pausar ou continuar: só redesenha a tela se ela estiver no cronômetro.
+    function estRedesenharTimer() {
+      if (estVista === 'timer') estRenderizar();
+      else estAtualizarRelogio();
+    }
+
     function estAtualizarRelogio() {
       const t = estTimerLer();
+      estAtualizarMini();
       const selo = document.getElementById('est-selo-timer');
       if (selo) selo.textContent = t ? `⏱ ${estRelogioTexto(estSegundosEstudados(t))}` : '';
       const visor = document.getElementById('est-visor');
@@ -31224,7 +31285,7 @@ Antes de desistir de [resultado], vê isso.`;
         estSom = null;
       }
       estLigarTic();
-      estRenderizar();
+      estRedesenharTimer();
     }
 
     function estPausar() {
@@ -31233,7 +31294,7 @@ Antes de desistir de [resultado], vê isso.`;
       t.acumulado = estDecorrido(t);
       t.desde = null;
       estTimerGuardar(t);
-      estRenderizar();
+      estRedesenharTimer();
     }
 
     async function estCarregarSessoes() {
@@ -31249,7 +31310,7 @@ Antes de desistir de [resultado], vê isso.`;
       estRenderizar();
     }
 
-    // ---- patinho (desenho próprio): parado, estudando, comendo ou na pausa ----
+    // ---- patinho (desenho próprio, estilo "chibi"): parado, estudando, comendo ou na pausa ----
     function estHumor() {
       if (estLanche) return 'comendo';
       const t = estTimerLer();
@@ -31257,36 +31318,51 @@ Antes de desistir de [resultado], vê isso.`;
       return t.modo === 'pomodoro' && !estPomodoro(estDecorrido(t)).focando ? 'pausa' : 'estudando';
     }
 
-    function estPatoSvg(humor) {
-      const olhos =
-        humor === 'comendo' || humor === 'pausa'
-          ? '<path d="M76 78q6-8 12 0M112 78q6-8 12 0" fill="none" stroke="#4b3935" stroke-width="4" stroke-linecap="round"/>'
-          : '<circle cx="82" cy="77" r="5" fill="#4b3935"/><circle cx="118" cy="77" r="5" fill="#4b3935"/><circle cx="84" cy="75" r="1.6" fill="#fff"/><circle cx="120" cy="75" r="1.6" fill="#fff"/>';
-      const oculos = humor === 'estudando' ? '<g fill="none" stroke="#5c6e91" stroke-width="3"><circle cx="82" cy="77" r="13"/><circle cx="118" cy="77" r="13"/><path d="M95 76q5-4 10 0"/></g>' : '';
-      const livro =
-        humor === 'estudando'
-          ? '<g><path d="M52 150l48 10 48-10v28l-48 10-48-10z" fill="#5c6e91"/><path d="M57 148l43 9v24l-43-9z" fill="#fff"/><path d="M143 148l-43 9v24l43-9z" fill="#f1f1f1"/><path d="M63 156l30 6M63 164l30 6M137 156l-30 6M137 164l-30 6" stroke="#9cbbd8" stroke-width="2.5" stroke-linecap="round"/></g>'
-          : '';
-      return `<svg viewBox="0 0 200 210" class="est-pato est-pato-${humor}" role="img" aria-label="Patinho de estudos">
-        <ellipse cx="100" cy="196" rx="56" ry="7" fill="#4b3935" opacity=".12"/>
-        <path d="M78 186l-14 10h24zM122 186l14 10h-24z" fill="#e8964f"/>
+    // Corpo do patinho, usado no mascote, nos adesivos e no cartão do cronômetro.
+    function estPatoDesenho({ aberto = true, felizes = false, oculos = false, livro = false, laco = false } = {}) {
+      const l = 'stroke="#8a6a38" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"';
+      const roupa = 'stroke="#3d4f75" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"';
+      const bico = 'stroke="#8a5a1e" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"';
+      const olhos = felizes
+        ? '<path d="M68 80q10-14 20 0M112 80q10-14 20 0" fill="none" stroke="#3a2c28" stroke-width="5" stroke-linecap="round"/>'
+        : '<ellipse cx="78" cy="76" rx="7.5" ry="13" fill="#3a2c28"/><ellipse cx="122" cy="76" rx="7.5" ry="13" fill="#3a2c28"/><ellipse cx="80" cy="70" rx="2.6" ry="4" fill="#fff"/><ellipse cx="124" cy="70" rx="2.6" ry="4" fill="#fff"/>';
+      const boca = aberto
+        ? `<path d="M70 106q4 38 30 38t30-38z" fill="#f7b452" ${bico}/><path d="M80 108q3 25 20 25t20-25z" fill="#8a3324"/><path d="M88 126q12-12 24 0-5 8-12 8t-12-8z" fill="#e8776c"/><path d="M60 104c4-16 20-20 40-20s36 4 42 18c3 8-4 12-13 10q-29-8-58 0c-9 2-13-1-11-8z" fill="#f7b452" ${bico}/><path d="M72 95q28-9 56 0" fill="none" stroke="#fbd083" stroke-width="5" stroke-linecap="round"/>`
+        : `<path d="M74 106q6 22 26 22t26-22z" fill="#e89a3c" ${bico}/><path d="M60 104c4-16 20-20 40-20s36 4 42 18c3 8-4 12-13 10q-29-8-58 0c-9 2-13-1-11-8z" fill="#f7b452" ${bico}/><path d="M72 95q28-9 56 0" fill="none" stroke="#fbd083" stroke-width="5" stroke-linecap="round"/>`;
+      return `
+        <ellipse cx="100" cy="224" rx="50" ry="6" fill="#4b3935" opacity=".12"/>
+        <path d="M84 186v20M116 186v20" stroke="#f7b452" stroke-width="13" stroke-linecap="round"/>
+        <ellipse cx="78" cy="212" rx="22" ry="12" fill="#f7b452" ${bico}/><ellipse cx="122" cy="212" rx="22" ry="12" fill="#f7b452" ${bico}/>
+        <path d="M60 214q16 10 36 2M104 216q20 8 36-2" fill="none" stroke="#e08a2c" stroke-width="4" stroke-linecap="round"/>
         <g class="est-pato-corpo">
-          <path d="M100 100c40 0 60 24 60 52 0 25-27 40-60 40s-60-15-60-40c0-28 20-52 60-52z" fill="#f5e1b4" stroke="#4b3935" stroke-width="3"/>
-          <path d="M46 138q-18 8-12 28 18 2 26-14M154 138q18 8 12 28-18 2-26-14" fill="#f5e1b4" stroke="#4b3935" stroke-width="3" stroke-linejoin="round"/>
-          <path d="M63 112l37 30 37-30q-14-9-37-9t-37 9z" fill="#5c6e91" stroke="#4b3935" stroke-width="3" stroke-linejoin="round"/>
-          <path d="M72 114l28 22 28-22" fill="none" stroke="#fff" stroke-width="3"/>
-          <circle cx="100" cy="144" r="7" fill="#9cbbd8" stroke="#4b3935" stroke-width="2.5"/>
-          <circle cx="100" cy="73" r="46" fill="#f5e1b4" stroke="#4b3935" stroke-width="3"/>
-          <path d="M66 42q34-30 68 0-34-10-68 0z" fill="#fff" stroke="#4b3935" stroke-width="3" stroke-linejoin="round"/>
-          <path d="M65 43q35-11 70 0" fill="none" stroke="#5c6e91" stroke-width="5" stroke-linecap="round"/>
-          <circle cx="100" cy="23" r="5" fill="#9cbbd8" stroke="#4b3935" stroke-width="2"/>
-          ${olhos}${oculos}
-          <ellipse cx="68" cy="90" rx="8" ry="5" fill="#e8964f" opacity=".35"/><ellipse cx="132" cy="90" rx="8" ry="5" fill="#e8964f" opacity=".35"/>
-          <g class="est-pato-bico"><path d="M80 92q20-14 40 0-6 16-20 16t-20-16z" fill="#e8964f" stroke="#4b3935" stroke-width="3" stroke-linejoin="round"/><path d="M82 93q18 8 36 0" fill="none" stroke="#4b3935" stroke-width="2.5" stroke-linecap="round"/></g>
+          <path d="M68 142c-20 2-38 18-33 29 5 9 24 3 37-11zM132 142c20 2 38 18 33 29-5 9-24 3-37-11z" fill="#fbe39a" ${l}/>
+          <ellipse cx="100" cy="164" rx="40" ry="34" fill="#fbe39a" ${l}/>
+          <path d="M62 164q38 14 76 0-3 34-38 34t-38-34z" fill="#9cbbd8" ${roupa}/>
+          <path d="M79 168l-9-30M121 168l9-30" stroke="#5c6e91" stroke-width="7" stroke-linecap="round"/>
+          <rect x="78" y="150" width="44" height="28" rx="9" fill="#9cbbd8" ${roupa}/>
+          <path d="M116 170q14 4 20-2-6 24-30 28 14-10 10-26z" fill="#5c6e91" opacity=".45"/>
+          <circle cx="85" cy="157" r="4.5" fill="#FFF7C5" stroke="#3d4f75" stroke-width="2"/><circle cx="115" cy="157" r="4.5" fill="#FFF7C5" stroke="#3d4f75" stroke-width="2"/>
+          <path d="M94 26c-8-16-2-24 9-23-4 7 0 11 4 12 3-9 10-11 17-8-9 6-10 12-10 20z" fill="#fbe39a" ${l}/>
+          <circle cx="100" cy="82" r="60" fill="#fbe39a" ${l}/>
+          <path d="M124 27c25 10 36 31 36 55 0 33-27 60-60 60-7 0-13-1-19-3 36-2 62-27 62-62 0-20-6-37-19-50z" fill="#eecb6e" opacity=".75"/>
+          <ellipse cx="68" cy="46" rx="19" ry="10" fill="#fff" opacity=".55" transform="rotate(-36 68 46)"/>
+          <ellipse cx="58" cy="97" rx="9" ry="6" fill="#f2977c" opacity=".45"/><ellipse cx="143" cy="95" rx="9" ry="6" fill="#f2977c" opacity=".45"/>
+          ${olhos}
+          ${oculos ? '<g fill="none" stroke="#5c6e91" stroke-width="4"><circle cx="78" cy="76" r="19"/><circle cx="122" cy="76" r="19"/><path d="M97 73q3-3 6 0"/></g>' : ''}
+          <g class="est-pato-bico">${boca}</g>
+          ${laco ? `<path d="M102 24L76 8q-6 16 0 30zM102 24l26-16q6 16 0 30z" fill="#f2a0ae" ${l}/><circle cx="102" cy="24" r="8" fill="#f2a0ae" ${l}/>` : ''}
         </g>
-        ${livro}
-        ${estLanche ? `<text x="140" y="122" font-size="34" class="est-pato-lanche">${estLanche}</text>` : ''}
-      </svg>`;
+        ${livro ? '<g><path d="M44 172l56 12 56-12v34l-56 12-56-12z" fill="#5c6e91" stroke="#3d4f75" stroke-width="3.5" stroke-linejoin="round"/><path d="M50 170l50 11v29l-50-11z" fill="#fff"/><path d="M150 170l-50 11v29l50-11z" fill="#f1f1f1"/><path d="M58 180l34 7M58 190l34 7M142 180l-34 7M142 190l-34 7" stroke="#9cbbd8" stroke-width="3" stroke-linecap="round"/></g>' : ''}`;
+    }
+
+    function estPatoSvg(humor) {
+      const jeito = {
+        parado: { aberto: true },
+        estudando: { aberto: false, oculos: true, livro: true },
+        pausa: { aberto: false, felizes: true },
+        comendo: { aberto: true, felizes: true },
+      }[humor];
+      return `<svg viewBox="0 0 200 232" class="est-pato est-pato-${humor}" role="img" aria-label="Patinho de estudos">${estPatoDesenho(jeito)}${estLanche ? `<text x="146" y="140" font-size="38" class="est-pato-lanche">${estLanche}</text>` : ''}</svg>`;
     }
 
     function estDesenharPato() {
@@ -31299,7 +31375,7 @@ Antes de desistir de [resultado], vê isso.`;
         pausa: 'Hora de esticar as asas.',
         comendo: 'Nham! Que delícia, quack!',
       }[humor];
-      const pontos = estSessoes.reduce((s, x) => s + x.minutos, 0);
+      const pontos = Math.max(0, estSaldo());
       const lanches = estSessoes.filter((x) => x.minutos >= EST_MIN_LANCHE).length;
       caixa.innerHTML = `<p class="est-fala">${fala}</p>${estPatoSvg(humor)}
         <div class="est-placar"><span><strong>${pontos}</strong> pontos</span><span><strong>${lanches}</strong> ${lanches === 1 ? 'lanche' : 'lanches'}</span></div>`;
@@ -31584,6 +31660,408 @@ Antes de desistir de [resultado], vê isso.`;
         }
       } else return false;
       return true;
+    }
+
+    // ---- Estudos > Adesivos: lojinha com pontos, colar na página e na capa (estudos-adesivos.sql) ----
+    // Todos os desenhos são próprios. Os emojis são os do aparelho (no iPhone, no estilo da Apple).
+    const estSvg = (miolo, caixa = '0 0 100 100') => `<svg viewBox="${caixa}" aria-hidden="true">${miolo}</svg>`;
+    const EST_TRACO = 'stroke="#4b3935" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"';
+
+    const estFlor = (petala, miolo) =>
+      estSvg(`<g fill="${petala}" ${EST_TRACO}>${[0, 72, 144, 216, 288].map((g) => `<ellipse cx="50" cy="26" rx="17" ry="22" transform="rotate(${g} 50 50)"/>`).join('')}</g><circle cx="50" cy="50" r="15" fill="${miolo}" ${EST_TRACO}/>`);
+    const estCoracao = (cor, extra = '') => estSvg(`<path d="M50 86C20 66 8 50 8 33c0-13 10-22 22-22 9 0 16 5 20 13 4-8 11-13 20-13 12 0 22 9 22 22 0 17-12 33-42 53z" fill="${cor}" ${EST_TRACO}/>${extra}`);
+    const estLaco = (cor) =>
+      estSvg(`<g fill="${cor}" ${EST_TRACO}><path d="M45 44C30 20 8 18 8 38s20 24 37 12zM55 44c15-24 37-26 37-6S72 62 55 50z"/><path d="M44 55L28 88l12-3 8 9 6-38zM56 55l16 33-12-3-8 9-6-38z"/><rect x="40" y="38" width="20" height="21" rx="7"/></g>`);
+    const estFita = (fundo, desenho) =>
+      estSvg(`<defs></defs><path d="M6 6h148l-6 7 6 6-6 7 6 6-6 6 6 6H6l6-6-6-6 6-6-6-7 6-7-6-6z" fill="${fundo}" opacity=".88"/>${desenho}`, '0 0 160 50');
+    const estPatinho = (jeito) => estSvg(estPatoDesenho(jeito), '0 0 200 232');
+
+    const EST_TEMAS = [
+      ['papelaria', 'Papelaria', 30, [
+        ['lapis', estSvg(`<g ${EST_TRACO}><path d="M18 82l6-22 46-46 16 16-46 46z" fill="#f5e1b4"/><path d="M24 60l16 16-22 6z" fill="#fff"/><path d="M62 22l16 16 8-8-16-16z" fill="#9cbbd8"/></g>`)],
+        ['clipe', estSvg('<path d="M34 30v42a16 16 0 0032 0V24a11 11 0 00-22 0v46a5 5 0 0010 0V32" fill="none" stroke="#5c6e91" stroke-width="7" stroke-linecap="round"/>')],
+        ['recado', estSvg(`<g ${EST_TRACO}><path d="M16 16h68v50L66 84H16z" fill="#FFF7C5"/><path d="M66 84V66h18z" fill="#f5e1b4"/></g><path d="M28 36h42M28 48h42M28 60h26" stroke="#5c6e91" stroke-width="4" stroke-linecap="round"/>`)],
+        ['caderninho', estSvg(`<g ${EST_TRACO}><rect x="22" y="12" width="58" height="76" rx="7" fill="#9cbbd8"/><rect x="38" y="24" width="30" height="16" rx="3" fill="#fff"/></g><path d="M16 26h14M16 42h14M16 58h14M16 74h14" ${EST_TRACO}/>`)],
+        ['alfinete', estSvg(`<g ${EST_TRACO}><path d="M50 60v30"/><path d="M32 14h36l-6 10v18l12 14H26l12-14V24z" fill="#5c6e91"/></g>`)],
+      ]],
+      ['flor', 'Flores', 45, [
+        ['margarida', estFlor('#fff', '#f5e1b4')],
+        ['azul', estFlor('#9cbbd8', '#FFF7C5')],
+        ['rosa', estFlor('#f2b8c0', '#f5e1b4')],
+        ['tulipa', estSvg(`<g ${EST_TRACO}><path d="M50 56v36M50 82q-18 2-24-16 18 0 24 16zM50 76q16 0 22-16-17 0-22 16z" fill="#a8c39a"/><path d="M26 14l13 14 11-18 11 18 13-14v26c0 12-11 20-24 20s-24-8-24-20z" fill="#f2b8c0"/></g>`)],
+      ]],
+      ['patinho', 'Patinhos', 60, [
+        ['oi', estPatinho({})],
+        ['laco', estPatinho({ laco: true, felizes: true })],
+        ['oculos', estPatinho({ oculos: true, aberto: false })],
+        ['livro', estPatinho({ livro: true, aberto: false, oculos: true })],
+      ]],
+      ['fita', 'Washi tape', 30, [
+        ['listras', estFita('#9cbbd8', '<path d="M20 6l-14 22M50 6L22 50M80 6L52 50M110 6L82 50M140 6l-28 44M154 28l-14 22" stroke="#fff" stroke-width="8" opacity=".7"/>')],
+        ['bolinhas', estFita('#f5e1b4', [18, 42, 66, 90, 114, 138].map((x, i) => `<circle cx="${x}" cy="${i % 2 ? 34 : 18}" r="6" fill="#fff" opacity=".85"/>`).join(''))],
+        ['xadrez', estFita('#f2b8c0', '<path d="M8 18h146M8 34h146" stroke="#fff" stroke-width="6" opacity=".65"/><path d="M30 6v38M60 6v38M90 6v38M120 6v38" stroke="#fff" stroke-width="8" opacity=".55"/>')],
+        ['florzinhas', estFita('#a8c39a', [28, 64, 100, 134].map((x) => `<g fill="#fff"><circle cx="${x}" cy="18" r="5"/><circle cx="${x - 7}" cy="25" r="5"/><circle cx="${x + 7}" cy="25" r="5"/><circle cx="${x}" cy="32" r="5"/></g><circle cx="${x}" cy="25" r="4" fill="#f5e1b4"/>`).join(''))],
+      ]],
+      ['coracao', 'Corações', 30, [
+        ['rosa', estCoracao('#f2b8c0')],
+        ['azul', estCoracao('#9cbbd8')],
+        ['creme', estCoracao('#f5e1b4', '<path d="M26 28q4-8 12-7" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/>')],
+        ['contorno', estSvg('<path d="M50 84C22 66 10 50 10 34c0-12 9-21 21-21 8 0 15 5 19 12 4-7 11-12 19-12 12 0 21 9 21 21 0 16-12 32-40 50z" fill="none" stroke="#5c6e91" stroke-width="6" stroke-dasharray="10 9" stroke-linecap="round"/>')],
+      ]],
+      ['laco', 'Laços', 45, [
+        ['rosa', estLaco('#f2b8c0')],
+        ['azul', estLaco('#9cbbd8')],
+        ['marinho', estLaco('#5c6e91')],
+        ['creme', estLaco('#f5e1b4')],
+      ]],
+      ['fada', 'Contos de fada', 90, [
+        ['estrela', estSvg(`<path d="M50 8l11 27 29 3-22 20 7 29-25-15-25 15 7-29L10 38l29-3z" fill="#f5e1b4" ${EST_TRACO}/>`)],
+        ['coroa', estSvg(`<g ${EST_TRACO}><path d="M14 30l18 18 18-32 18 32 18-18-8 48H22z" fill="#f5e1b4"/><circle cx="50" cy="62" r="6" fill="#9cbbd8"/></g>`)],
+        ['castelo', estSvg(`<g ${EST_TRACO}><path d="M12 92V46h18v14h12V32h16v28h12V46h18v46z" fill="#fff"/><path d="M10 46l11-18 11 18zM40 32l10-22 10 22zM68 46l11-18 11 18z" fill="#9cbbd8"/><path d="M42 92V78a8 8 0 0116 0v14z" fill="#5c6e91"/></g>`)],
+        ['varinha', estSvg(`<g ${EST_TRACO}><path d="M18 86l40-40" stroke-width="8"/><path d="M68 10l6 16 17 2-13 11 4 17-14-9-14 9 4-17-13-11 17-2z" fill="#f2b8c0"/></g><path d="M24 30l4 8 8 4-8 4-4 8-4-8-8-4 8-4z" fill="#f5e1b4"/>`)],
+      ]],
+    ];
+    const EST_EMOJIS = ['✨', '📚', '✏️', '☕', '💡', '📌', '✅', '⭐', '🎀', '💛', '🌸', '🔥', '👏', '🥳', '😍', '🤓', '🧠', '📎', '🌷', '🦆'];
+
+    // Catálogo: o primeiro de cada tema e os emojis são de graça.
+    const EST_ADESIVOS = new Map();
+    const EST_ABAS_ADESIVO = [
+      ...EST_TEMAS.map(([tema, nome, preco, itens]) => {
+        const chaves = itens.map(([id, svg], i) => {
+          const chave = `${tema}:${id}`;
+          EST_ADESIVOS.set(chave, { html: svg, preco: i === 0 ? 0 : preco, largo: tema === 'fita' });
+          return chave;
+        });
+        return { id: tema, nome, chaves };
+      }),
+      {
+        id: 'emoji',
+        nome: 'Emoji',
+        chaves: EST_EMOJIS.map((e) => {
+          const chave = 'emoji:' + e;
+          EST_ADESIVOS.set(chave, { html: `<span class="est-emoji">${e}</span>`, preco: 0 });
+          return chave;
+        }),
+      },
+    ];
+
+    let estColecaoOk = null;
+    let estColecao = []; // adesivos já trocados por pontos
+    let estAbaAdesivo = 'papelaria';
+    let estAdesivoSel = null;
+    let estAdesivoRelogio = null;
+    let estAdesivoPendente = null; // { id do tópico, lista } esperando salvar
+
+    async function estCarregarColecao() {
+      try {
+        const { data, error } = await Auth.sb.from('estudo_colecao').select('chave, custo');
+        if (error) throw error;
+        estColecao = data;
+        estColecaoOk = true;
+      } catch (err) {
+        console.error('Adesivos ainda não disponíveis (estudos-adesivos.sql):', err);
+        estColecaoOk = false;
+      }
+      estRenderizar();
+    }
+
+    const estSaldo = () => estSoma(estSessoes) - estColecao.reduce((s, c) => s + c.custo, 0);
+    const estTem = (chave) => EST_ADESIVOS.get(chave).preco === 0 || estColecao.some((c) => c.chave === chave);
+
+    // Desenho de um adesivo colado. Na página: x em %, y e tamanho em pixels. Na capa: tudo em % da capa.
+    function estColado(a, capa) {
+      const d = EST_ADESIVOS.get(a.k);
+      if (!d) return '';
+      const n = (v) => Number(v) || 0;
+      const u = capa ? '%' : 'px';
+      return `<span class="est-adesivo${d.largo ? ' largo' : ''}" data-ades="${escapeHtml(a.id)}" style="left:${n(a.x)}%;top:${n(a.y)}${u};width:${n(a.s)}${u};--s:${capa ? n(a.s) + 'cqw' : n(a.s) + 'px'};transform:translate(-50%,-50%) rotate(${n(a.r)}deg)">${d.html}</span>`;
+    }
+
+    const estNovoAdesivo = (k, capa, y) => ({
+      id: 'a' + Date.now().toString(36) + Math.floor(Math.random() * 1000),
+      k,
+      x: 50,
+      y: capa ? 60 : y,
+      s: EST_ADESIVOS.get(k).largo ? (capa ? 70 : 170) : capa ? 34 : 72,
+      r: 0,
+    });
+
+    // Lista de adesivos pra escolher; os que faltam mostram o preço.
+    function estHtmlBandeja() {
+      const aba = EST_ABAS_ADESIVO.find((a) => a.id === estAbaAdesivo) || EST_ABAS_ADESIVO[0];
+      return `<p class="est-saldo">Você tem <strong>${Math.max(0, estSaldo())}</strong> pontos</p>
+        <div class="rt-chips">${EST_ABAS_ADESIVO.map((a) => `<button type="button" class="rt-chip${a.id === aba.id ? ' ativo' : ''}" data-ades-aba="${a.id}">${a.nome}</button>`).join('')}</div>
+        <div class="est-loja">${aba.chaves
+          .map((chave) => {
+            const d = EST_ADESIVOS.get(chave);
+            const tem = estTem(chave);
+            return `<button type="button" class="est-opcao-adesivo${tem ? '' : ' fechado'}${d.largo ? ' largo' : ''}" data-ades-escolher="${chave}" title="${tem ? 'Colar' : `Trocar por ${d.preco} pontos`}">${d.html}${tem ? '' : `<small>${d.preco} pts</small>`}</button>`;
+          })
+          .join('')}</div>`;
+    }
+
+    // Clique num adesivo da bandeja: cola o que ela tem, ou troca por pontos o que falta.
+    async function estEscolherAdesivo(chave) {
+      if (estTem(chave)) return true;
+      const preco = EST_ADESIVOS.get(chave).preco;
+      if (estSaldo() < preco) {
+        alert(`Faltam ${preco - Math.max(0, estSaldo())} pontos pra esse adesivo. Cada minuto de estudo vale 1 ponto.`);
+        return false;
+      }
+      if (!(await confirmarAcao(`Trocar ${preco} pontos por esse adesivo?`, { perigo: false, textoConfirmar: 'Trocar' }))) return false;
+      const { error } = await Auth.sb.from('estudo_colecao').insert({ chave, custo: preco });
+      if (error) throw error;
+      estColecao.push({ chave, custo: preco });
+      dgToast('Adesivo novo na sua coleção!');
+      return true;
+    }
+
+    // ---- na página ----
+    function estDesenharAdesivos() {
+      const camada = document.getElementById('est-camada');
+      if (!camada || !estTopico) return;
+      const lista = Array.isArray(estTopico.adesivos) ? estTopico.adesivos : [];
+      camada.innerHTML = lista.map((a) => estColado(a, false)).join('');
+      // a folha cresce pra caber um adesivo colado lá embaixo
+      camada.parentElement.style.minHeight = lista.length ? Math.max(...lista.map((a) => (Number(a.y) || 0) + (Number(a.s) || 0))) + 'px' : '';
+      const sel = estAdesivoSel && camada.querySelector(`[data-ades="${estAdesivoSel}"]`);
+      if (sel) sel.classList.add('sel');
+      const controles = document.getElementById('est-controles');
+      if (controles) controles.hidden = !sel;
+    }
+
+    async function estGravarAdesivos() {
+      clearTimeout(estAdesivoRelogio);
+      const pendente = estAdesivoPendente;
+      if (!pendente) return;
+      estAdesivoPendente = null;
+      const { error } = await Auth.sb.from('estudo_topicos').update({ adesivos: pendente.lista }).eq('id', pendente.id);
+      if (error) {
+        console.error('Erro ao salvar os adesivos:', error);
+        estAdesivoPendente = estAdesivoPendente || pendente;
+        estAdesivoRelogio = setTimeout(estGravarAdesivos, 5000);
+        estStatus('Não salvou o adesivo ainda. Tentando de novo...');
+      }
+    }
+
+    function estMudouAdesivo() {
+      estAdesivoPendente = { id: estTopico.id, lista: estTopico.adesivos.map((a) => ({ ...a })) };
+      clearTimeout(estAdesivoRelogio);
+      estAdesivoRelogio = setTimeout(estGravarAdesivos, 600);
+    }
+
+    // Arrastar (mouse ou dedo). "mover" recebe a posição nova em pixels dentro da área.
+    function estArrastar(ev, elemento, area, mover, soltar) {
+      ev.preventDefault();
+      const caixa = area.getBoundingClientRect();
+      const inicio = elemento.getBoundingClientRect();
+      const dx = ev.clientX - (inicio.left + inicio.width / 2);
+      const dy = ev.clientY - (inicio.top + inicio.height / 2);
+      let mexeu = false;
+      const aoMover = (e) => {
+        mexeu = true;
+        const x = Math.min(caixa.width, Math.max(0, e.clientX - dx - caixa.left));
+        const y = Math.max(0, e.clientY - dy - caixa.top);
+        mover(x, y, caixa);
+      };
+      const aoSoltar = () => {
+        window.removeEventListener('pointermove', aoMover);
+        window.removeEventListener('pointerup', aoSoltar);
+        window.removeEventListener('pointercancel', aoSoltar);
+        if (mexeu) soltar();
+      };
+      window.addEventListener('pointermove', aoMover);
+      window.addEventListener('pointerup', aoSoltar);
+      window.addEventListener('pointercancel', aoSoltar);
+    }
+
+    function estPegarAdesivo(ev) {
+      const elemento = ev.target.closest('#est-camada .est-adesivo');
+      if (!elemento) {
+        // clicou fora: solta a seleção
+        if (estAdesivoSel && !ev.target.closest('#est-controles')) {
+          estAdesivoSel = null;
+          estDesenharAdesivos();
+        }
+        return;
+      }
+      const a = estTopico.adesivos.find((x) => x.id === elemento.dataset.ades);
+      if (!a) return;
+      estAdesivoSel = a.id;
+      document.querySelectorAll('#est-camada .est-adesivo').forEach((el) => el.classList.toggle('sel', el === elemento));
+      document.getElementById('est-controles').hidden = false;
+      estArrastar(
+        ev,
+        elemento,
+        document.getElementById('est-camada'),
+        (x, y, caixa) => {
+          a.x = Math.round((x / caixa.width) * 1000) / 10;
+          a.y = Math.round(y);
+          elemento.style.left = a.x + '%';
+          elemento.style.top = a.y + 'px';
+        },
+        () => {
+          estMudouAdesivo();
+          estDesenharAdesivos();
+        }
+      );
+    }
+
+    function estAjustarSelecionado(acao) {
+      const a = estTopico && estTopico.adesivos.find((x) => x.id === estAdesivoSel);
+      if (!a) return;
+      if (acao === 'maior') a.s = Math.min(320, Math.round(a.s * 1.2));
+      else if (acao === 'menor') a.s = Math.max(28, Math.round(a.s / 1.2));
+      else if (acao === 'girar-esq') a.r = (a.r - 15) % 360;
+      else if (acao === 'girar-dir') a.r = (a.r + 15) % 360;
+      else if (acao === 'tirar') {
+        estTopico.adesivos = estTopico.adesivos.filter((x) => x.id !== a.id);
+        estAdesivoSel = null;
+      }
+      estMudouAdesivo();
+      estDesenharAdesivos();
+    }
+
+    // Cliques dos adesivos dentro da aba. Devolve true quando era deles.
+    async function estCliqueAdesivo(e) {
+      const controle = e.target.closest('[data-ades-acao]');
+      if (controle) {
+        estAjustarSelecionado(controle.dataset.adesAcao);
+        return true;
+      }
+      const aba = e.target.closest('[data-ades-aba]');
+      if (aba) {
+        estAbaAdesivo = aba.dataset.adesAba;
+        document.getElementById('est-bandeja').innerHTML = estHtmlBandeja();
+        return true;
+      }
+      const escolha = e.target.closest('[data-ades-escolher]');
+      if (escolha) {
+        const chave = escolha.dataset.adesEscolher;
+        const tinha = estTem(chave);
+        if (!(await estEscolherAdesivo(chave))) return true;
+        if (tinha) {
+          // cola no meio do pedaço da folha que está na tela
+          const topo = document.getElementById('est-camada').getBoundingClientRect().top;
+          const novo = estNovoAdesivo(chave, false, Math.max(60, Math.round(window.innerHeight * 0.45 - topo)));
+          estTopico.adesivos = [...(estTopico.adesivos || []), novo];
+          estAdesivoSel = novo.id;
+          estMudouAdesivo();
+          estDesenharAdesivos();
+        } else document.getElementById('est-bandeja').innerHTML = estHtmlBandeja();
+        return true;
+      }
+      const botao = e.target.closest('[data-est="adesivos"], [data-est="enfeitar-capa"]');
+      if (!botao) return false;
+      if (!estColecaoOk) {
+        alert('Falta rodar o arquivo estudos-adesivos.sql no Supabase pra usar os adesivos.');
+        return true;
+      }
+      if (botao.dataset.est === 'enfeitar-capa') estEnfeitarCapa();
+      else {
+        const bandeja = document.getElementById('est-bandeja');
+        bandeja.hidden = !bandeja.hidden;
+        bandeja.innerHTML = bandeja.hidden ? '' : estHtmlBandeja();
+      }
+      return true;
+    }
+
+    // ---- na capa ----
+    function estEnfeitarCapa() {
+      const c = estCaderno();
+      let lista = (c.adesivos || []).map((a) => ({ ...a }));
+      let sel = null;
+      const fundo = document.createElement('div');
+      fundo.className = 'pl-modal-overlay';
+      fundo.id = 'est-capa-form';
+      fundo.innerHTML = `<div class="pl-modal est-modal" role="dialog" aria-label="Enfeitar capa">
+        <div class="pl-modal-topo"><h3 class="card-titulo">✨ Enfeitar capa</h3><button type="button" class="cal-btn cal-btn-icon" data-c="fechar" aria-label="Fechar">×</button></div>
+        <div class="est-capa-grande" id="est-capa-previa"></div>
+        <div class="gl-acoes est-capa-controles"><button type="button" class="cal-btn" data-c="menor">− Menor</button><button type="button" class="cal-btn" data-c="maior">+ Maior</button><button type="button" class="cal-btn" data-c="girar">⟳ Girar</button><button type="button" class="cal-btn" data-c="tirar">🗑 Tirar</button></div>
+        <div id="est-capa-bandeja"></div>
+        <div class="gl-acoes"><button type="button" class="cal-btn cal-btn-primario" data-c="salvar">Salvar capa</button></div>
+      </div>`;
+      document.body.appendChild(fundo);
+      const previa = fundo.querySelector('#est-capa-previa');
+      const bandeja = fundo.querySelector('#est-capa-bandeja');
+      const desenhar = () => {
+        previa.innerHTML = estCapaHtml({ ...c, adesivos: lista });
+        const el = sel && previa.querySelector(`[data-ades="${sel}"]`);
+        if (el) el.classList.add('sel');
+        fundo.querySelectorAll('.est-capa-controles button').forEach((b) => (b.disabled = !el));
+      };
+      desenhar();
+      bandeja.innerHTML = estHtmlBandeja();
+      previa.addEventListener('pointerdown', (ev) => {
+        const el = ev.target.closest('.est-adesivo');
+        if (!el) return;
+        const a = lista.find((x) => x.id === el.dataset.ades);
+        sel = a.id;
+        previa.querySelectorAll('.est-adesivo').forEach((n) => n.classList.toggle('sel', n === el));
+        fundo.querySelectorAll('.est-capa-controles button').forEach((b) => (b.disabled = false));
+        estArrastar(
+          ev,
+          el,
+          previa.querySelector('.est-capa'),
+          (x, y, caixa) => {
+            a.x = Math.round((x / caixa.width) * 1000) / 10;
+            a.y = Math.round((Math.min(y, caixa.height) / caixa.height) * 1000) / 10;
+            el.style.left = a.x + '%';
+            el.style.top = a.y + '%';
+          },
+          desenhar
+        );
+      });
+      fundo.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Escape') fundo.remove();
+      });
+      fundo.addEventListener('click', async (ev) => {
+        try {
+          const aba = ev.target.closest('[data-ades-aba]');
+          if (aba) {
+            estAbaAdesivo = aba.dataset.adesAba;
+            bandeja.innerHTML = estHtmlBandeja();
+            return;
+          }
+          const escolha = ev.target.closest('[data-ades-escolher]');
+          if (escolha) {
+            const chave = escolha.dataset.adesEscolher;
+            const tinha = estTem(chave);
+            if (!(await estEscolherAdesivo(chave))) return;
+            if (tinha) {
+              const novo = estNovoAdesivo(chave, true);
+              lista.push(novo);
+              sel = novo.id;
+              desenhar();
+            } else bandeja.innerHTML = estHtmlBandeja();
+            return;
+          }
+          const b = ev.target.closest('[data-c]');
+          if (!b) return;
+          const acao = b.dataset.c;
+          if (acao === 'fechar') return fundo.remove();
+          if (acao === 'salvar') {
+            const { error } = await Auth.sb.from('estudo_cadernos').update({ adesivos: lista }).eq('id', c.id);
+            if (error) throw error;
+            c.adesivos = lista;
+            fundo.remove();
+            return estRenderizar();
+          }
+          const a = lista.find((x) => x.id === sel);
+          if (!a) return;
+          if (acao === 'maior') a.s = Math.min(110, Math.round(a.s * 1.2));
+          else if (acao === 'menor') a.s = Math.max(12, Math.round(a.s / 1.2));
+          else if (acao === 'girar') a.r = (a.r + 15) % 360;
+          else if (acao === 'tirar') {
+            lista = lista.filter((x) => x.id !== a.id);
+            sel = null;
+          }
+          desenhar();
+        } catch (err) {
+          console.error('Erro nos adesivos da capa:', err);
+          alert(tr('erro_salvar_generico'));
+        }
+      });
     }
 
     // ---- Portfólio > Editar portfólio (nichos, vídeos, feedbacks, marcas, textos e fotos do site) ----

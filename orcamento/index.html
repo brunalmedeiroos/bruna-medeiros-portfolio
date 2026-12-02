@@ -441,66 +441,51 @@
     white-space: pre-line;
   }
 
-  /* ---------- vídeo avulso (discreto) ---------- */
-  .avulso {
-    margin-top: 56px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
+  /* ---------- outros formatos (lista com valores) + o que está incluído ---------- */
+  .formatos { margin-top: 88px; padding: 76px 0 80px; background: var(--butter); }
+  .formatos-grade { display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: start; }
+  .formatos h2 { font-size: clamp(28px, 3.2vw, 38px); color: var(--ink); margin-bottom: 22px; }
 
-  .avulso-item {
+  .formatos-lista { list-style: none; }
+  .formato {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    justify-content: space-between;
-    gap: 18px 28px;
-    padding: 22px 28px;
-    background: var(--white);
-    border: 1px solid var(--blue-pale-2);
-    border-radius: 18px;
-    box-shadow: 0 14px 34px rgba(156, 187, 216, .18);
-  }
-
-  .avulso-texto { flex: 1; min-width: 240px; }
-
-  .avulso-topo { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--blue); margin-bottom: 4px; }
-
-  .avulso-nome { font-family: var(--font-display); font-size: 21px; font-weight: 700; color: var(--navy); }
-
-  .avulso-inclui { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px 18px; list-style: none; font-size: 13.5px; color: var(--ink-65); }
-  .avulso-inclui li::before { content: '✓ '; color: var(--blue); font-weight: 800; }
-
-  .avulso-valor { font-family: var(--font-display); font-size: 30px; font-weight: 800; color: var(--navy); white-space: nowrap; }
-
-  .avulso-direita { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
-
-  /* ---------- serviços adicionais ---------- */
-  .adicionais { margin-top: 56px; }
-
-  .adicionais-grade {
-    margin-top: 14px;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
     gap: 16px;
+    padding: 18px 4px;
+    border-bottom: 1px solid rgba(59, 74, 107, 0.2);
+    transition: padding 0.2s ease, background 0.2s ease;
   }
+  a.formato:hover, a.formato:focus-visible { padding-left: 14px; padding-right: 14px; background: rgba(255, 255, 255, 0.55); }
+  .formato-texto { flex: 1; min-width: 0; }
+  .formato-nome { display: block; font-size: 16.5px; font-weight: 600; color: var(--ink); }
+  .formato-detalhe { display: block; margin-top: 3px; font-size: 13px; line-height: 1.5; color: var(--ink-65); }
+  .formato-valor { font-family: var(--font-display); font-weight: 900; font-size: 19px; color: var(--ink); white-space: nowrap; }
+  .formato svg { width: 16px; height: 16px; flex-shrink: 0; color: var(--ink); }
+  .formatos-nota { margin-top: 18px; font-size: 13px; line-height: 1.6; color: var(--ink-65); }
 
-  .adicional {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 22px 24px;
+  .incluso {
     background: var(--white);
-    border: 1px solid var(--blue-pale-2);
-    border-radius: 18px;
-    box-shadow: 0 14px 34px rgba(156, 187, 216, .18);
+    border-radius: 24px;
+    padding: 40px 38px;
+    box-shadow: var(--shadow-sm);
   }
-
-  .adicional-nome { font-family: var(--font-display); font-size: 20px; line-height: 1.25; font-weight: 700; color: var(--navy); }
-
-  .adicional-desc { font-size: 13.5px; line-height: 1.55; color: var(--ink-65); }
-
-  .adicional-valor { margin-top: auto; padding-top: 8px; font-family: var(--font-display); font-size: 24px; font-weight: 800; color: var(--navy); }
+  .incluso .eyebrow { display: block; margin-bottom: 12px; }
+  .incluso ul { list-style: none; display: flex; flex-direction: column; gap: 16px; }
+  .incluso li { display: flex; gap: 14px; font-size: 15px; line-height: 1.6; font-weight: 500; color: var(--ink); }
+  .incluso li::before {
+    content: '✓';
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--navy);
+    color: var(--butter);
+    font-size: 12px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
 
   /* ---------- observações (só texto, sem valor) ---------- */
   .observacoes { margin-top: 56px; }
@@ -618,6 +603,7 @@
     .pacotes { grid-template-columns: 1fr; max-width: 480px; margin: 0 auto; gap: 30px; }
     .pacote.destaque { transform: none; }
     .pacote.destaque:hover { transform: translateY(-4px); }
+    .formatos-grade { grid-template-columns: 1fr; gap: 44px; }
     .contato-painel { grid-template-columns: 1fr; padding: 40px 28px; gap: 44px; }
     .foto { max-width: 300px; margin: 0 auto; }
   }
@@ -631,7 +617,8 @@
     .deco { display: none; }
     .secao { padding-top: 64px; }
     .pacote { padding: 32px 24px 26px; }
-    .avulso-item { padding: 20px; }
+    .formatos { margin-top: 64px; padding: 52px 0 56px; }
+    .incluso { padding: 30px 22px; }
     .contato-painel { padding: 32px 22px; border-radius: 26px; }
     .topo-inner { padding: 10px 18px; }
   }
@@ -750,7 +737,10 @@
     raiz.innerHTML = '';
     const pacotesTodos = Array.isArray(dados.pacotes) ? dados.pacotes : [];
     const pacotes = pacotesTodos.filter((p) => p.tipo !== 'avulso' && p.tipo !== 'adicional' && p.tipo !== 'observacao');
-    const observacoes = pacotesTodos.filter((p) => p.tipo === 'observacao');
+    // uma observação chamada "O que está incluído" vira a lista do bloco de incluídos (uma linha por item)
+    const ehIncluso = (p) => /inclu[ií]|incluso/i.test(p.nome || '');
+    const inclusoDoPainel = pacotesTodos.find((p) => p.tipo === 'observacao' && ehIncluso(p) && p.descricao);
+    const observacoes = pacotesTodos.filter((p) => p.tipo === 'observacao' && p !== inclusoDoPainel);
     // bloco de observações: título + texto livre, sem valor e sem botão
     const blocoObservacoes = () => {
       const bloco = el('div', 'observacoes');
@@ -829,6 +819,51 @@
       raiz.appendChild(faixa);
     }
 
+    // outros formatos (avulsos e adicionais numa lista só) e, ao lado, o que está incluído
+    const blocoFormatos = () => {
+      const secao = el('section', 'formatos');
+      secao.id = 'formatos';
+      const grade = el('div', 'wrap formatos-grade');
+
+      if (avulsos.length || adicionais.length) {
+        const esquerda = el('div');
+        esquerda.appendChild(el('h2', 'titulo', 'Outros formatos.'));
+        const lista = el('ul', 'formatos-lista');
+        avulsos.concat(adicionais).forEach((p) => {
+          const li = el('li');
+          const linha = el('a', 'formato');
+          const texto = el('span', 'formato-texto');
+          texto.appendChild(el('span', 'formato-nome', p.nome));
+          const detalhe = p.tipo === 'avulso' ? (p.itens || []).map(linhaItem).join(' · ') : p.descricao;
+          if (detalhe) texto.appendChild(el('span', 'formato-detalhe', detalhe));
+          linha.append(texto, el('span', 'formato-valor', moeda(p.valor_final)), icone(['M7 17 17 7', 'M8 7h9v9'], null, { grosso: true }));
+          abreFora(linha, linkInteresse(p.nome));
+          li.appendChild(linha);
+          lista.appendChild(li);
+        });
+        esquerda.append(lista, el('p', 'formatos-nota', 'Clique em um formato para falar comigo sobre ele.'));
+        grade.appendChild(esquerda);
+      }
+
+      const direita = el('div', 'incluso');
+      const padrao = [
+        'Triagem para entender a marca, o produto, o público e os objetivos.',
+        'Moodboard, roteiro e briefing alinhados antes de gravar.',
+        'Entrega em até 10 dias após o recebimento do produto.',
+        'Direito de uso para anúncios pelo período indicado em cada formato.',
+      ];
+      const itens = inclusoDoPainel
+        ? inclusoDoPainel.descricao.split('\n').map((l) => l.replace(/^\s*[-•✓]\s*/, '').trim()).filter(Boolean)
+        : padrao;
+      const ul = el('ul');
+      itens.forEach((t) => ul.appendChild(el('li', null, t)));
+      direita.append(el('span', 'eyebrow', 'O que está incluído'), el('h2', 'titulo', 'Seu conteúdo, pronto para circular.'), ul);
+      grade.appendChild(direita);
+
+      secao.appendChild(grade);
+      return secao;
+    };
+
     // pacotes
     if (pacotes.length) {
       const secao = el('section', 'secao');
@@ -871,49 +906,18 @@
       wrap.appendChild(grade);
 
       if (dados.condicoes) wrap.appendChild(el('p', 'condicoes', dados.condicoes));
-
-      // vídeo avulso: discreto, abaixo dos pacotes
-      if (avulsos.length) {
-        const caixa = el('div', 'avulso');
-        avulsos.forEach((p) => {
-          const item = el('div', 'avulso-item');
-          const texto = el('div', 'avulso-texto');
-          texto.append(el('div', 'avulso-topo', 'Serviço avulso'), el('div', 'avulso-nome', p.nome));
-          const inclui = el('ul', 'avulso-inclui');
-          (p.itens || []).forEach((i) => inclui.appendChild(el('li', null, linhaItem(i))));
-          texto.appendChild(inclui);
-          const direita = el('div', 'avulso-direita');
-          const botao = el('a', 'btn btn-ghost btn-sm', 'Tenho interesse');
-          abreFora(botao, linkInteresse(p.nome));
-          direita.append(el('div', 'avulso-valor', moeda(p.valor_final)), botao);
-          item.append(texto, direita);
-          caixa.appendChild(item);
-        });
-        wrap.appendChild(caixa);
-      }
-
-      // serviços adicionais: cards lado a lado, só o texto em destaque e o valor (sem botão)
-      if (adicionais.length) {
-        const bloco = el('div', 'adicionais');
-        bloco.appendChild(el('span', 'eyebrow', 'Serviços adicionais'));
-        const grade2 = el('div', 'adicionais-grade');
-        adicionais.forEach((p) => {
-          const card = el('div', 'adicional');
-          card.appendChild(el('div', 'adicional-nome', p.nome));
-          if (p.descricao) card.appendChild(el('p', 'adicional-desc', p.descricao));
-          card.appendChild(el('div', 'adicional-valor', moeda(p.valor_final)));
-          grade2.appendChild(card);
-        });
-        bloco.appendChild(grade2);
-        wrap.appendChild(bloco);
-      }
-      if (observacoes.length) wrap.appendChild(blocoObservacoes());
       secao.appendChild(wrap);
       raiz.appendChild(secao);
-    } else if (dados.condicoes || observacoes.length) {
+    } else if (dados.condicoes) {
       const wrap = el('div', 'wrap');
-      if (dados.condicoes) wrap.appendChild(el('p', 'condicoes', dados.condicoes));
-      if (observacoes.length) wrap.appendChild(blocoObservacoes());
+      wrap.appendChild(el('p', 'condicoes', dados.condicoes));
+      raiz.appendChild(wrap);
+    }
+
+    if (pacotes.length || avulsos.length || adicionais.length || inclusoDoPainel) raiz.appendChild(blocoFormatos());
+    if (observacoes.length) {
+      const wrap = el('div', 'wrap');
+      wrap.appendChild(blocoObservacoes());
       raiz.appendChild(wrap);
     }
 

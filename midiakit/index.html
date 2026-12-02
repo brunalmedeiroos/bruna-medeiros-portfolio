@@ -884,9 +884,47 @@ a.info-value:hover{ text-decoration:underline; }
 }
 .midiakit-nichos-linha .sep{ color: var(--offwhite); opacity:.6; font-weight:700; }
 
-.midiakit-metricas .section-title{ display:flex; align-items:center; gap:12px; }
-.midiakit-metricas .section-title .icone{ width:.78em; height:.78em; display:inline-block; }
-.midiakit-stats-atualizado{ margin-top:18px; font-size:.78rem; color: var(--offwhite); opacity:.65; }
+/* cada rede com a própria marca: logo grande, nome em destaque e cartões de métricas */
+.rede{ padding: 96px 0; scroll-margin-top: var(--nav-h); }
+.rede--instagram{ background: var(--offwhite); }
+.rede--tiktok{ background: var(--blue-light); }
+.rede .wrap{ max-width:1280px; }
+.rede-topo{ display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:22px; margin-bottom:34px; }
+.rede-marca{ display:flex; align-items:center; gap:22px; }
+.rede-logo{ width:84px; height:84px; border-radius:24px; display:flex; align-items:center; justify-content:center; color:#fff; flex-shrink:0; }
+.rede-logo svg{ width:48px; height:48px; }
+.rede--instagram .rede-logo{ background: radial-gradient(circle at 30% 108%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 62%, #285aeb 92%); }
+.rede--tiktok .rede-logo{ background:#010101; }
+.rede-nome{ font-family: var(--font-display); font-weight:900; letter-spacing:-1.5px; line-height:1; font-size:4.4rem; color: var(--ink); }
+.rede-arroba{ display:inline-block; margin-top:8px; font-weight:700; font-size:1rem; color: var(--blue-dark); }
+.rede-periodo{ font-size:.82rem; font-weight:700; color: var(--ink); background: var(--butter); padding:10px 18px; border-radius:999px; }
+.rede-periodo:empty{ display:none; }
+.rede-numeros{ display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:18px; margin-bottom:22px; }
+.rede-numero{ background:#fff; border-radius:22px; padding:28px; border:1px solid rgba(59,74,107,0.1); box-shadow: 0 10px 26px rgba(59,74,107,0.08); }
+.rede-numero strong{ display:block; font-family: var(--font-display); font-weight:900; letter-spacing:-1.5px; line-height:1; font-size:3rem; color: var(--ink); margin-bottom:10px; }
+.rede-numero span{ font-size:.76rem; font-weight:800; letter-spacing:.1em; text-transform:uppercase; color: var(--blue-dark); }
+.rede-colunas{ display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:22px; align-items:start; }
+.rede-coluna{ display:flex; flex-direction:column; gap:16px; min-width:0; }
+.rede-coluna > h3{ font-family: var(--font-display); font-weight:900; font-size:1.25rem; letter-spacing:-0.3px; color: var(--ink); }
+.rede-card{ background:#fff; border-radius:20px; padding:24px; border:1px solid rgba(59,74,107,0.1); box-shadow: 0 10px 26px rgba(59,74,107,0.08); }
+.rede-card h4{ font-size:.92rem; font-weight:800; color: var(--ink); margin-bottom:16px; }
+.barra{ margin-bottom:14px; }
+.barra:last-child{ margin-bottom:0; }
+.barra-topo{ display:flex; justify-content:space-between; gap:12px; font-size:.86rem; font-weight:600; color: var(--ink); margin-bottom:7px; }
+.barra-topo strong{ font-weight:800; }
+.barra-trilho{ height:7px; border-radius:999px; background: rgba(92,110,145,0.12); overflow:hidden; }
+.barra-trilho i{ display:block; height:100%; border-radius:999px; background: var(--blue-dark); }
+.destaque-post{ display:grid; grid-template-columns:116px 1fr; gap:16px; padding:14px; align-items:center; }
+.destaque-post-capa{ width:116px; aspect-ratio: 4 / 5; object-fit:cover; border-radius:12px; background: var(--butter); }
+.destaque-post-legenda{ font-size:.84rem; font-weight:600; line-height:1.5; color: var(--ink); display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin-bottom:12px; }
+.destaque-post-numeros{ display:grid; grid-template-columns:1fr 1fr; gap:8px 12px; }
+.destaque-post-numeros div strong{ display:block; font-family: var(--font-display); font-weight:900; font-size:1.15rem; color: var(--ink); line-height:1.1; }
+.destaque-post-numeros div span{ font-size:.66rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color: var(--blue-dark); }
+.rede [hidden]{ display:none !important; }
+@media (max-width: 860px){
+  .rede-numeros, .rede-colunas{ grid-auto-flow:row; }
+  .rede-nome{ font-size:3rem; }
+}
 
 </style>
 </head>
@@ -903,10 +941,9 @@ a.info-value:hover{ text-decoration:underline; }
     <span class="midiakit-logo">Bruna Medeiros<span style="color:var(--butter)">.</span></span>
     <nav class="midiakit-nav">
       <a href="#sobre" class="nav-tab">Sobre mim</a>
-      <a href="#nichos-linha" class="nav-tab">Nichos</a>
+      <a href="#marcas" class="nav-tab">Marcas</a>
       <a href="#metricas-instagram" class="nav-tab">Instagram</a>
       <a href="#metricas-tiktok" class="nav-tab">TikTok</a>
-      <a href="#marcas" class="nav-tab">Marcas</a>
       <a href="../" class="midiakit-voltar">&larr; portfólio</a>
     </nav>
   </div>
@@ -964,38 +1001,73 @@ a.info-value:hover{ text-decoration:underline; }
 </section>
 
 <!-- =========================================================
-     MÉTRICAS — ao vivo, puxadas do midiakit-publico (que lê os tokens
-     já conectados no painel admin)
-========================================================== -->
-<section class="section section--dark midiakit-metricas" id="metricas-instagram">
-  <div class="wrap">
-    <h2 class="section-title">instagram</h2>
-    <div class="midiakit-stats">
-      <div class="midiakit-stat"><strong id="igSeguidores">—</strong><span>seguidores</span></div>
-      <div class="midiakit-stat"><strong id="igAlcance">—</strong><span>alcance (30 dias)</span></div>
-      <div class="midiakit-stat"><strong id="igInteracoes">—</strong><span>interações (30 dias)</span></div>
-    </div>
-  </div>
-</section>
-
-<section class="section section--dark midiakit-metricas" id="metricas-tiktok">
-  <div class="wrap">
-    <h2 class="section-title">tiktok</h2>
-    <div class="midiakit-stats">
-      <div class="midiakit-stat"><strong id="tkSeguidores">—</strong><span>seguidores</span></div>
-      <div class="midiakit-stat"><strong id="tkCurtidas">—</strong><span>curtidas</span></div>
-      <div class="midiakit-stat"><strong id="tkViews">—</strong><span>views somadas</span></div>
-    </div>
-  </div>
-</section>
-
-<!-- =========================================================
-     MARCAS — reaproveita a mesma lista do painel (portfolio-publico)
+     MARCAS — logo depois do Sobre; mesma lista do painel (portfolio-publico)
 ========================================================== -->
 <section class="brands-strip" id="marcas">
   <div class="brands-title">marcas que confiaram no meu trabalho</div>
   <div class="marquee-wrap">
     <div class="marquee-track" id="marqueeTrack"></div>
+  </div>
+</section>
+
+<!-- =========================================================
+     INSTAGRAM — ao vivo, puxado do midiakit-publico (que lê os tokens
+     já conectados no painel admin). Bloco sem dado fica escondido.
+========================================================== -->
+<section class="rede rede--instagram" id="metricas-instagram">
+  <div class="wrap">
+    <div class="rede-topo">
+      <div class="rede-marca">
+        <span class="rede-logo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="1.1" fill="currentColor" stroke="none"/></svg></span>
+        <div>
+          <h2 class="rede-nome">Instagram</h2>
+          <a class="rede-arroba" href="https://instagram.com/brunalmedeiroos" target="_blank" rel="noopener">@brunalmedeiroos</a>
+        </div>
+      </div>
+      <span class="rede-periodo" id="igPeriodo">últimos 30 dias</span>
+    </div>
+    <div class="rede-numeros">
+      <div class="rede-numero"><strong id="igSeguidores">—</strong><span>seguidores</span></div>
+      <div class="rede-numero"><strong id="igAlcance">—</strong><span>alcance do perfil</span></div>
+      <div class="rede-numero"><strong id="igInteracoes">—</strong><span>interações</span></div>
+      <div class="rede-numero" id="igViewsCaixa" hidden><strong id="igViews">—</strong><span>visualizações</span></div>
+    </div>
+    <div class="rede-colunas">
+      <div class="rede-coluna" id="colAlcance" hidden>
+        <h3>Alcance do perfil</h3>
+        <div class="rede-card" id="cardSeguimento" hidden><h4>Quem o conteúdo alcança</h4><div id="listaSeguimento"></div></div>
+        <div class="rede-card" id="cardTipos" hidden><h4 id="tituloTipos">Visualizações por tipo de conteúdo</h4><div id="listaTipos"></div></div>
+      </div>
+      <div class="rede-coluna" id="colPublico" hidden>
+        <h3>Quem me acompanha</h3>
+        <div class="rede-card" id="cardGenero" hidden><h4>Gênero</h4><div id="listaGenero"></div></div>
+        <div class="rede-card" id="cardCidades" hidden><h4>Principais cidades</h4><div id="listaCidades"></div></div>
+        <div class="rede-card" id="cardIdades" hidden><h4>Principais faixas etárias</h4><div id="listaIdades"></div></div>
+      </div>
+      <div class="rede-coluna" id="colDestaques" hidden>
+        <h3>Conteúdos em destaque</h3>
+        <div class="rede-coluna" id="listaDestaques"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="rede rede--tiktok" id="metricas-tiktok">
+  <div class="wrap">
+    <div class="rede-topo">
+      <div class="rede-marca">
+        <span class="rede-logo"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.6 3c.4 2.4 1.9 3.9 4.2 4.1v3c-1.5.1-2.9-.3-4.2-1.2v6.3c0 3.5-2.7 6.1-6.1 6.1a6 6 0 0 1-6-6c0-3.6 3.1-6.4 6.8-5.9v3.1c-1.9-.5-3.6.8-3.6 2.8a2.9 2.9 0 0 0 2.9 2.9c1.7 0 2.9-1.3 2.9-3.1V3z"/></svg></span>
+        <div>
+          <h2 class="rede-nome">TikTok</h2>
+          <a class="rede-arroba" href="https://www.tiktok.com/@brunamedeiros" target="_blank" rel="noopener">@brunamedeiros</a>
+        </div>
+      </div>
+    </div>
+    <div class="rede-numeros">
+      <div class="rede-numero"><strong id="tkSeguidores">—</strong><span>seguidores</span></div>
+      <div class="rede-numero"><strong id="tkCurtidas">—</strong><span>curtidas</span></div>
+      <div class="rede-numero"><strong id="tkViews">—</strong><span>views somadas</span></div>
+    </div>
   </div>
 </section>
 
@@ -1116,9 +1188,7 @@ a.info-value:hover{ text-decoration:underline; }
     .then(function(resposta){
       if (!resposta || !resposta.ok) return;
       if (resposta.instagram){
-        preencherMidiaKit('igSeguidores', resposta.instagram.seguidores);
-        preencherMidiaKit('igAlcance', resposta.instagram.alcance);
-        preencherMidiaKit('igInteracoes', resposta.instagram.interacoes);
+        desenharInstagram(resposta.instagram);
       }
       if (resposta.tiktok){
         preencherMidiaKit('tkSeguidores', resposta.tiktok.seguidores);
@@ -1127,6 +1197,96 @@ a.info-value:hover{ text-decoration:underline; }
       }
     })
     .catch(function(err){ console.error('Não consegui carregar as métricas no mídia kit:', err); });
+
+  function criar(tag, classe, texto){
+    var e = document.createElement(tag);
+    if (classe) e.className = classe;
+    if (texto != null) e.textContent = texto;
+    return e;
+  }
+  function mostrar(id){ var e = document.getElementById(id); if (e) e.hidden = false; }
+  function porcento(parte, total){ return (parte / total * 100).toFixed(1).replace('.', ',').replace(/,0$/, '') + '%'; }
+
+  // Lista de barras: cada item {nome, valor}; a porcentagem é sobre o total informado.
+  function barras(idLista, idCard, idColuna, itens, total){
+    var lista = document.getElementById(idLista);
+    if (!lista || !itens || !itens.length) return;
+    total = total || itens.reduce(function(soma, i){ return soma + i.valor; }, 0);
+    if (!total) return;
+    lista.innerHTML = '';
+    itens.forEach(function(i){
+      var barra = criar('div', 'barra');
+      var topo = criar('div', 'barra-topo');
+      topo.appendChild(criar('span', null, i.nome));
+      topo.appendChild(criar('strong', null, porcento(i.valor, total)));
+      var trilho = criar('div', 'barra-trilho');
+      var cheio = document.createElement('i');
+      cheio.style.width = Math.min(100, i.valor / total * 100) + '%';
+      trilho.appendChild(cheio);
+      barra.appendChild(topo);
+      barra.appendChild(trilho);
+      lista.appendChild(barra);
+    });
+    mostrar(idCard);
+    mostrar(idColuna);
+  }
+  function traduzir(itens, nomes){
+    return (itens || []).map(function(i){ return { nome: nomes[i.chave] || i.chave, valor: i.valor }; });
+  }
+  function maiores(itens, quantos){
+    return (itens || []).slice().sort(function(a, b){ return b.valor - a.valor; }).slice(0, quantos);
+  }
+  function somar(itens){ return (itens || []).reduce(function(s, i){ return s + i.valor; }, 0); }
+
+  function numeroDoPost(rotulo, valor){
+    if (valor === null || valor === undefined) return null;
+    var caixa = criar('div');
+    caixa.appendChild(criar('strong', null, valor >= 1000 ? (valor / 1000).toFixed(1).replace('.', ',').replace(/,0$/, '') + ' mil' : String(valor)));
+    caixa.appendChild(criar('span', null, rotulo));
+    return caixa;
+  }
+  function desenharDestaques(posts){
+    var lista = document.getElementById('listaDestaques');
+    if (!lista || !posts || !posts.length) return;
+    posts.forEach(function(p){
+      var card = criar('a', 'rede-card destaque-post');
+      if (p.link && /^https:/.test(p.link)){ card.href = p.link; card.target = '_blank'; card.rel = 'noopener'; }
+      var capa = criar('img', 'destaque-post-capa');
+      capa.alt = '';
+      if (p.capa) capa.src = p.capa;
+      var corpo = criar('div');
+      corpo.appendChild(criar('p', 'destaque-post-legenda', p.legenda || 'Publicação em destaque'));
+      var nums = criar('div', 'destaque-post-numeros');
+      [numeroDoPost('views', p.views), numeroDoPost('curtidas', p.curtidas), numeroDoPost('comentários', p.comentarios), numeroDoPost('salvos', p.salvos)]
+        .forEach(function(n){ if (n) nums.appendChild(n); });
+      corpo.appendChild(nums);
+      card.appendChild(capa);
+      card.appendChild(corpo);
+      lista.appendChild(card);
+    });
+    mostrar('colDestaques');
+  }
+
+  function desenharInstagram(ig){
+    preencherMidiaKit('igSeguidores', ig.seguidores);
+    preencherMidiaKit('igAlcance', ig.alcance);
+    preencherMidiaKit('igInteracoes', ig.interacoes);
+    if (ig.visualizacoes){ preencherMidiaKit('igViews', ig.visualizacoes); mostrar('igViewsCaixa'); }
+    if (ig.periodo){
+      var br = function(iso){ return iso.slice(8, 10) + '/' + iso.slice(5, 7); };
+      document.getElementById('igPeriodo').textContent = 'últimos 30 dias · ' + br(ig.periodo.de) + ' a ' + br(ig.periodo.ate);
+    }
+    barras('listaSeguimento', 'cardSeguimento', 'colAlcance', traduzir(ig.porSeguimento, { FOLLOWER: 'Seguidores', NON_FOLLOWER: 'Não seguidores', UNKNOWN: 'Outros' }));
+    if (ig.porTipo){
+      if (ig.porTipo.metrica === 'reach') document.getElementById('tituloTipos').textContent = 'Alcance por tipo de conteúdo';
+      barras('listaTipos', 'cardTipos', 'colAlcance', maiores(traduzir(ig.porTipo.itens, { REEL: 'Reels', REELS: 'Reels', POST: 'Posts', STORY: 'Stories', CAROUSEL_CONTAINER: 'Carrosséis', AD: 'Anúncios', IGTV: 'Vídeos' }), 5));
+    }
+    barras('listaGenero', 'cardGenero', 'colPublico', maiores(traduzir(ig.genero, { F: 'Mulheres', M: 'Homens', U: 'Não informado' }), 3));
+    // cidades e idades: a porcentagem é sobre todo o público, não só sobre as que aparecem
+    barras('listaCidades', 'cardCidades', 'colPublico', maiores(traduzir(ig.cidades, {}), 4).map(function(c){ return { nome: c.nome.split(',')[0], valor: c.valor }; }), somar(ig.cidades));
+    barras('listaIdades', 'cardIdades', 'colPublico', maiores(traduzir(ig.idades, {}), 4), somar(ig.idades));
+    desenharDestaques(ig.destaques);
+  }
 })();
 </script>
 

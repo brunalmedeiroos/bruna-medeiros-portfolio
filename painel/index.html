@@ -3885,6 +3885,17 @@
             <option value="experiencia">Experiência</option>
           </select>
         </div>
+        <div class="cal-form-campo" id="pf-grupo-print" hidden>
+          <label data-i18n="pf_lbl_print">Foto (print) do feedback</label>
+          <img id="pf-print-previa" alt="" hidden style="display:block; max-width:100%; max-height:240px; width:auto; margin:0 auto 8px; border-radius:10px">
+          <div class="pf-logo-linha">
+            <label class="cal-btn pf-btn-arquivo" for="pf-campo-print" data-i18n="pf_enviar_print">Anexar print</label>
+            <input type="file" id="pf-campo-print" accept="image/*" hidden>
+            <button type="button" class="cal-btn" id="pf-print-remover" data-i18n="pf_remover_logo" hidden>Remover</button>
+          </div>
+          <span class="texto-vazio" id="pf-print-status"></span>
+          <span class="texto-vazio" data-i18n="pf_dica_print">Com o print anexado, o site mostra a foto inteira e não precisa de texto.</span>
+        </div>
         <div class="cal-form-campo" id="pf-grupo-texto" hidden>
           <label for="pf-campo-texto-pt" id="pf-lbl-texto-pt">Texto do feedback</label>
           <textarea id="pf-campo-texto-pt" rows="4"></textarea>
@@ -4779,6 +4790,11 @@
         pf_lbl_logo: 'Logo',
         pf_lbl_logo_opcional: 'Logo (opcional)',
         pf_enviar_logo: 'Enviar imagem',
+        pf_lbl_print: 'Foto (print) do feedback',
+        pf_enviar_print: 'Anexar print',
+        pf_dica_print: 'Com o print anexado, o site mostra a foto inteira e não precisa de texto.',
+        pf_print_sub: 'Print anexado',
+        pf_dica_topicos: 'Para listar tópicos no cartão, comece cada linha com um traço (-).',
         pf_remover_logo: 'Remover',
         pf_lbl_ativo: 'Mostrar no site',
         pf_enviando: 'Enviando...',
@@ -6176,6 +6192,11 @@
         pf_lbl_logo: 'Logo',
         pf_lbl_logo_opcional: 'Logo (optional)',
         pf_enviar_logo: 'Upload image',
+        pf_lbl_print: 'Feedback screenshot',
+        pf_enviar_print: 'Attach screenshot',
+        pf_dica_print: 'With a screenshot attached, the site shows the whole image and no text is needed.',
+        pf_print_sub: 'Screenshot attached',
+        pf_dica_topicos: 'To list bullet points on the card, start each line with a dash (-).',
         pf_remover_logo: 'Remove',
         pf_lbl_ativo: 'Show on the site',
         pf_enviando: 'Uploading...',
@@ -32335,13 +32356,14 @@ Antes de desistir de [resultado], vê isso.`;
       { categoria: 'entretenimento', titulo: 'Entretenimento' },
       { categoria: 'experiencia', titulo: 'Experiência' },
     ];
-    const PF_TEXTOS_PADRAO = [{"key":"hero_badge","destaque":null,"pt":"Creator & Estrategista de Conteúdo · Disponível 2026","en":"Creator & Content Strategist · Available 2026"},{"key":"hero_headline","destaque":"accent","pt":"Conteúdo que gera *identificação* de verdade.","en":"Content that creates real *connection*."},{"key":"hero_botao","destaque":null,"pt":"Solicitar proposta","en":"Request a proposal"},{"key":"hero_link","destaque":null,"pt":"Ver portfólio →","en":"View portfolio →"},{"key":"menu_sobre","destaque":null,"pt":"Sobre","en":"About"},{"key":"menu_portfolio","destaque":null,"pt":"Portfólio","en":"Portfolio"},{"key":"menu_servicos","destaque":null,"pt":"Serviços","en":"Services"},{"key":"menu_feedbacks","destaque":null,"pt":"Feedbacks","en":"Feedback"},{"key":"menu_proposta","destaque":null,"pt":"Solicitar proposta","en":"Request a proposal"},{"key":"lock_dica","destaque":null,"pt":"clique em qualquer lugar pra desbloquear","en":"click anywhere to unlock"},{"key":"sobre_titulo","destaque":"script","pt":"Oii!! sou a *Bruna*,","en":"Hii!! I'm *Bruna*,"},{"key":"sobre_texto","destaque":"notes-highlight","pt":"tenho 20 anos, criadora de conteúdo. Sempre fui apaixonada pelo audiovisual e meu olhar está em transformar produtos em experiências reais. Por isso, antes de criar qualquer conteúdo, penso em *como uma marca pode se conectar às pessoas de forma natural*, respeitando sua comunicação e criando histórias que façam sentido. Hoje trabalho com marcas de diferentes nichos, desenvolvendo conteúdos estratégicos, autênticos e pensados para *gerar identificação e resultados*.","en":"I'm 20 years old, a content creator. I've always been passionate about audiovisual work, and my focus is turning products into real experiences. That's why, before creating any content, I think about *how a brand can connect with people naturally*, respecting their voice and telling stories that make sense. Today I work with brands across different niches, developing strategic, authentic content built to *create identification and results*."},{"key":"marcas_titulo","destaque":null,"pt":"marcas que já passaram pelo meu computador","en":"brands that have passed through my computer"},{"key":"servicos_janela","destaque":null,"pt":"serviços.app","en":"services.app"},{"key":"servicos_titulo","destaque":null,"pt":"como podemos trabalhar juntos","en":"how we can work together"},{"key":"servicos_sub","destaque":null,"pt":"todos os botões abaixo levam direto pro meu whatsapp.","en":"all the buttons below go straight to my whatsapp."},{"key":"portfolio_janela","destaque":null,"pt":"meus-arquivos.finder","en":"my-files.finder"},{"key":"portfolio_nichos","destaque":null,"pt":"nichos","en":"niches"},{"key":"feedbacks_titulo","destaque":null,"pt":"o que as marcas acham do meu trabalho","en":"what brands think of my work"},{"key":"feedbacks_sub","destaque":null,"pt":"arraste pro lado e toque nas pastas pra ler.","en":"drag sideways and tap the folders to read."},{"key":"contato_titulo","destaque":"script","pt":"Vamos criar *algo incrível*\npara a sua marca?","en":"Let's create *something amazing*\nfor your brand?"},{"key":"contato_texto","destaque":null,"pt":"Me conta um pouco sobre a sua marca e o que você precisa, eu te respondo com uma proposta pensada pro seu momento e objetivo.","en":"Tell me a bit about your brand and what you need, and I'll get back to you with a proposal tailored to your moment and goals."},{"key":"contato_base","destaque":null,"pt":"Eusébio, CE · Brasil inteiro","en":"Eusébio, CE · all of Brazil"},{"key":"form_titulo","destaque":null,"pt":"formulário de proposta","en":"proposal form"},{"key":"form_nome","destaque":null,"pt":"Nome","en":"Name"},{"key":"form_empresa","destaque":null,"pt":"Empresa","en":"Company"},{"key":"form_email","destaque":null,"pt":"E-mail","en":"Email"},{"key":"form_briefing","destaque":null,"pt":"Briefing","en":"Brief"},{"key":"form_botao","destaque":null,"pt":"Enviar proposta","en":"Send proposal"},{"key":"form_nota","destaque":null,"pt":"* Conecte este formulário a um serviço de e-mail/CRM de sua preferência.","en":"* Connect this form to an email/CRM service of your choice."},{"key":"form_sucesso","destaque":null,"pt":"Recebido! A Bruna vai te responder em breve.","en":"Got it! Bruna will get back to you soon."},{"key":"popup_arquivo","destaque":null,"pt":"proposta_rápida.exe","en":"quick_proposal.exe"},{"key":"popup_titulo","destaque":null,"pt":"me conta rapidinho o que você precisa.","en":"quickly tell me what you need."},{"key":"popup_nome","destaque":null,"pt":"nome","en":"name"},{"key":"popup_empresa","destaque":null,"pt":"empresa","en":"company"},{"key":"popup_mensagem","destaque":null,"pt":"mensagem","en":"message"},{"key":"popup_botao","destaque":null,"pt":"solicitar proposta","en":"request a proposal"},{"key":"rodape_texto","destaque":null,"pt":"criadora de conteúdo & UGC creator · Eusébio, CE.\nconteúdo que conecta marcas e pessoas.","en":"content creator & UGC creator · Eusébio, CE.\ncontent that connects brands and people."},{"key":"rodape_local","destaque":null,"pt":"Eusébio, CE · Brasil","en":"Eusébio, CE · Brazil"},{"key":"rodape_copy","destaque":null,"pt":"© 2026 Bruna Medeiros · todos os direitos reservados","en":"© 2026 Bruna Medeiros · all rights reserved"}];
+    const PF_TEXTOS_PADRAO = [{"key":"hero_badge","destaque":null,"pt":"Creator & Estrategista de Conteúdo · Disponível 2026","en":"Creator & Content Strategist · Available 2026"},{"key":"hero_headline","destaque":"accent","pt":"Conteúdo que gera *identificação* de verdade.","en":"Content that creates real *connection*."},{"key":"hero_botao","destaque":null,"pt":"Solicitar proposta","en":"Request a proposal"},{"key":"hero_link","destaque":null,"pt":"Ver portfólio →","en":"View portfolio →"},{"key":"menu_sobre","destaque":null,"pt":"Sobre","en":"About"},{"key":"menu_portfolio","destaque":null,"pt":"Portfólio","en":"Portfolio"},{"key":"menu_servicos","destaque":null,"pt":"Serviços","en":"Services"},{"key":"menu_feedbacks","destaque":null,"pt":"Feedbacks","en":"Feedback"},{"key":"menu_proposta","destaque":null,"pt":"Solicitar proposta","en":"Request a proposal"},{"key":"lock_dica","destaque":null,"pt":"clique em qualquer lugar pra desbloquear","en":"click anywhere to unlock"},{"key":"sobre_titulo","destaque":"script","pt":"Oii!! sou a *Bruna*,","en":"Hii!! I'm *Bruna*,"},{"key":"sobre_texto","destaque":"notes-highlight","pt":"tenho 20 anos, criadora de conteúdo. Sempre fui apaixonada pelo audiovisual e meu olhar está em transformar produtos em experiências reais. Por isso, antes de criar qualquer conteúdo, penso em *como uma marca pode se conectar às pessoas de forma natural*, respeitando sua comunicação e criando histórias que façam sentido. Hoje trabalho com marcas de diferentes nichos, desenvolvendo conteúdos estratégicos, autênticos e pensados para *gerar identificação e resultados*.","en":"I'm 20 years old, a content creator. I've always been passionate about audiovisual work, and my focus is turning products into real experiences. That's why, before creating any content, I think about *how a brand can connect with people naturally*, respecting their voice and telling stories that make sense. Today I work with brands across different niches, developing strategic, authentic content built to *create identification and results*."},{"key":"marcas_titulo","destaque":null,"pt":"marcas que já passaram pelo meu computador","en":"brands that have passed through my computer"},{"key":"servicos_janela","destaque":null,"pt":"serviços.app","en":"services.app"},{"key":"servicos_titulo","destaque":"accent-italic","pt":"como podemos trabalhar *juntos*","en":"how we can work *together*"},{"key":"servicos_sub","destaque":null,"pt":"todos os botões abaixo levam direto pro meu whatsapp.","en":"all the buttons below go straight to my whatsapp."},{"key":"portfolio_janela","destaque":null,"pt":"meus-arquivos.finder","en":"my-files.finder"},{"key":"portfolio_nichos","destaque":null,"pt":"nichos","en":"niches"},{"key":"feedbacks_titulo","destaque":null,"pt":"o que as marcas acham do meu trabalho","en":"what brands think of my work"},{"key":"feedbacks_sub","destaque":null,"pt":"arraste pro lado e toque nas pastas pra ler.","en":"drag sideways and tap the folders to read."},{"key":"contato_titulo","destaque":"script","pt":"Vamos criar *algo incrível*\npara a sua marca?","en":"Let's create *something amazing*\nfor your brand?"},{"key":"contato_texto","destaque":null,"pt":"Me conta um pouco sobre a sua marca e o que você precisa, eu te respondo com uma proposta pensada pro seu momento e objetivo.","en":"Tell me a bit about your brand and what you need, and I'll get back to you with a proposal tailored to your moment and goals."},{"key":"contato_base","destaque":null,"pt":"Eusébio, CE · Brasil inteiro","en":"Eusébio, CE · all of Brazil"},{"key":"form_titulo","destaque":null,"pt":"formulário de proposta","en":"proposal form"},{"key":"form_nome","destaque":null,"pt":"Nome","en":"Name"},{"key":"form_empresa","destaque":null,"pt":"Empresa","en":"Company"},{"key":"form_email","destaque":null,"pt":"E-mail","en":"Email"},{"key":"form_briefing","destaque":null,"pt":"Briefing","en":"Brief"},{"key":"form_botao","destaque":null,"pt":"Enviar proposta","en":"Send proposal"},{"key":"form_nota","destaque":null,"pt":"* Conecte este formulário a um serviço de e-mail/CRM de sua preferência.","en":"* Connect this form to an email/CRM service of your choice."},{"key":"form_sucesso","destaque":null,"pt":"Recebido! A Bruna vai te responder em breve.","en":"Got it! Bruna will get back to you soon."},{"key":"popup_arquivo","destaque":null,"pt":"proposta_rápida.exe","en":"quick_proposal.exe"},{"key":"popup_titulo","destaque":null,"pt":"me conta rapidinho o que você precisa.","en":"quickly tell me what you need."},{"key":"popup_nome","destaque":null,"pt":"nome","en":"name"},{"key":"popup_empresa","destaque":null,"pt":"empresa","en":"company"},{"key":"popup_mensagem","destaque":null,"pt":"mensagem","en":"message"},{"key":"popup_botao","destaque":null,"pt":"solicitar proposta","en":"request a proposal"},{"key":"rodape_texto","destaque":null,"pt":"criadora de conteúdo & UGC creator · Eusébio, CE.\nconteúdo que conecta marcas e pessoas.","en":"content creator & UGC creator · Eusébio, CE.\ncontent that connects brands and people."},{"key":"rodape_local","destaque":null,"pt":"Eusébio, CE · Brasil","en":"Eusébio, CE · Brazil"},{"key":"rodape_copy","destaque":null,"pt":"© 2026 Bruna Medeiros · todos os direitos reservados","en":"© 2026 Bruna Medeiros · all rights reserved"}];
     const PF_FOTOS_PADRAO = [{"key":"hero","src":"fotos/hero-capa-fundo.jpg"},{"key":"sobre","src":"fotos/sobre.jpg"},{"key":"lock","src":"fotos/lock-avatar.jpg"}];
     let pfItens = [];
     let pfAbertoId = null;
     let pfTipoAberto = null;
     let pfChave = null;
     let pfLogoUrl = null;
+    let pfPrintUrl = null;
     let pfFotoChave = null;
 
     function pfUrlImagem(url) {
@@ -32443,7 +32465,7 @@ Antes de desistir de [resultado], vê isso.`;
             miniatura = item.logo_url
               ? '<img class="pf-thumb pf-thumb-logo" src="' + escapeHtml(pfUrlImagem(item.logo_url)) + '" alt="" loading="lazy">'
               : '<span class="pf-thumb pf-thumb-vazio" aria-hidden="true">Aa</span>';
-            sub = tipo === 'feedback' ? (item.texto_pt || '').slice(0, 90) : '';
+            sub = tipo === 'feedback' ? (item.categoria === 'print' ? tr('pf_print_sub') : (item.texto_pt || '').slice(0, 90)) : '';
           }
           const mover = tipo === 'data' ? '' : '<button type="button" class="cal-btn cal-btn-icon pf-mover" data-dir="-1" aria-label="↑"' + (idx === 0 ? ' disabled' : '') + '>↑</button>'
             + '<button type="button" class="cal-btn cal-btn-icon pf-mover" data-dir="1" aria-label="↓"' + (idx === itens.length - 1 ? ' disabled' : '') + '>↓</button>';
@@ -32507,7 +32529,9 @@ Antes de desistir de [resultado], vê isso.`;
       pfTipoAberto = tipo;
       pfAbertoId = item ? item.id : null;
       pfChave = chave || null;
-      pfLogoUrl = item ? item.logo_url || null : null;
+      const itemPrint = !!item && tipo === 'feedback' && item.categoria === 'print';
+      pfPrintUrl = itemPrint ? item.logo_url || null : null;
+      pfLogoUrl = item && !itemPrint ? item.logo_url || null : null;
       const ehTexto = tipo === 'texto';
       const ehContato = tipo === 'contato';
       const ehDataPadrao = tipo === 'data' && !!pfChave;
@@ -32577,8 +32601,10 @@ Antes de desistir de [resultado], vê isso.`;
       document.getElementById('pf-campo-texto-en').value = textoEn;
       const dica = document.getElementById('pf-dica-texto');
       const padraoTexto = ehTexto ? PF_TEXTOS_PADRAO.find((t) => t.key === pfChave) : null;
-      dica.hidden = !(padraoTexto && padraoTexto.destaque) && !ehContato;
-      dica.textContent = ehContato ? tr('pf_dica_c_' + pfChave) : tr('pf_dica_destaque');
+      dica.hidden = !(padraoTexto && padraoTexto.destaque) && !ehContato && tipo !== 'servico';
+      dica.textContent = ehContato ? tr('pf_dica_c_' + pfChave) : tr(tipo === 'servico' ? 'pf_dica_topicos' : 'pf_dica_destaque');
+      document.getElementById('pf-grupo-print').hidden = tipo !== 'feedback';
+      document.getElementById('pf-print-status').textContent = '';
       if (tipo === 'data' && !pfChave) {
         document.getElementById('pf-campo-mes').value = item && item.data_mes ? item.data_mes : new Date().getMonth() + 1;
         document.getElementById('pf-campo-dia').value = item && item.data_dia ? item.data_dia : '';
@@ -32586,6 +32612,7 @@ Antes de desistir de [resultado], vê isso.`;
       document.getElementById('pf-campo-ativo').checked = item ? !!item.ativo : true;
       document.getElementById('pf-logo-status').textContent = '';
       pfAtualizarLogoPrevia();
+      pfAtualizarPrint();
       const voltaAoOriginal = ehTexto || ehContato || ehDataPadrao;
       const btnExcluir = document.getElementById('pf-modal-excluir');
       btnExcluir.hidden = !item;
@@ -32599,6 +32626,42 @@ Antes de desistir de [resultado], vê isso.`;
       img.hidden = !pfLogoUrl;
       img.src = pfLogoUrl ? pfUrlImagem(pfLogoUrl) : '';
       document.getElementById('pf-logo-remover').hidden = !pfLogoUrl;
+    }
+
+    // Feedback em foto: com print anexado, os campos de texto e logo saem da frente.
+    function pfAtualizarPrint() {
+      const img = document.getElementById('pf-print-previa');
+      img.hidden = !pfPrintUrl;
+      img.style.display = pfPrintUrl ? 'block' : 'none';
+      img.src = pfPrintUrl ? pfUrlImagem(pfPrintUrl) : '';
+      document.getElementById('pf-print-remover').hidden = !pfPrintUrl;
+      if (pfTipoAberto === 'feedback') {
+        document.getElementById('pf-grupo-texto').hidden = !!pfPrintUrl;
+        document.getElementById('pf-grupo-logo').hidden = !!pfPrintUrl;
+      }
+    }
+
+    async function pfEnviarPrint(arquivo) {
+      if (!arquivo) return;
+      const status = document.getElementById('pf-print-status');
+      if (arquivo.size > 20 * 1024 * 1024) {
+        status.textContent = tr('pf_imagem_grande');
+        return;
+      }
+      const salvar = document.getElementById('pf-modal-salvar');
+      salvar.disabled = true;
+      status.textContent = tr('pf_enviando');
+      try {
+        // o prefixo "foto" faz a imagem ser reduzida antes de subir, sem cortar nada
+        pfPrintUrl = await pfUploadImagem('foto-feedback-print', arquivo);
+        status.textContent = '';
+        pfAtualizarPrint();
+      } catch (err) {
+        console.error('Erro ao enviar o print do feedback:', err);
+        status.textContent = tr('pf_erro_upload');
+      } finally {
+        salvar.disabled = false;
+      }
     }
 
     function pfFecharModal() {
@@ -32950,10 +33013,12 @@ Antes de desistir de [resultado], vê isso.`;
           linha.youtube_id = id;
           linha.categoria = document.getElementById('pf-campo-categoria').value;
         } else if (tipo === 'feedback') {
-          linha.texto_pt = textoPt;
+          linha.texto_pt = textoPt || null;
           linha.texto_en = textoEn;
-          linha.logo_url = pfLogoUrl;
-          if (!linha.texto_pt) {
+          // feedback em foto: categoria "print" e a imagem vai em logo_url
+          linha.categoria = pfPrintUrl ? 'print' : null;
+          linha.logo_url = pfPrintUrl || pfLogoUrl;
+          if (!pfPrintUrl && !linha.texto_pt) {
             alert(tr('pf_preencha_texto'));
             return;
           }
@@ -33147,6 +33212,14 @@ Antes de desistir de [resultado], vê isso.`;
       document.getElementById('pf-campo-link-tipo').addEventListener('change', pfAtualizarCampoLink);
       document.getElementById('pf-modal-salvar').addEventListener('click', pfSalvar);
       document.getElementById('pf-modal-excluir').addEventListener('click', pfExcluir);
+      document.getElementById('pf-campo-print').addEventListener('change', (e) => {
+        pfEnviarPrint(e.target.files[0]);
+        e.target.value = '';
+      });
+      document.getElementById('pf-print-remover').addEventListener('click', () => {
+        pfPrintUrl = null;
+        pfAtualizarPrint();
+      });
       document.getElementById('pf-campo-logo').addEventListener('change', (e) => {
         pfEnviarLogo(e.target.files[0]);
         e.target.value = '';

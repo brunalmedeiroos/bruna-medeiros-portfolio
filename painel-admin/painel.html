@@ -1034,6 +1034,14 @@
               enquanto, só a conexão já fica guardada.
             </p>
           </div>
+
+          <div class="card" id="tiktok-kit" style="margin-top:16px">
+            <h3 class="card-titulo" data-i18n="tkk_titulo">Números do TikTok no mídia kit</h3>
+            <p class="instagram-conectar-texto" data-i18n="tkk_dica">A conexão do TikTok não entrega alcance nem público. Copie do TikTok Studio (Análise, últimos 28 dias) e salve. Campo vazio não aparece no mídia kit.</p>
+            <div id="tiktok-kit-campos"></div>
+            <button type="button" class="cal-btn cal-btn-primario" id="tiktok-kit-salvar" data-i18n="tkk_salvar">Salvar no mídia kit</button>
+            <p class="texto-vazio" id="tiktok-kit-status"></p>
+          </div>
         </section>
 
         <!-- ---------- Aba: Planejador de Conteúdo ---------- -->
@@ -5220,6 +5228,29 @@
         tiktok_conectar_titulo: 'Conectar seu TikTok',
         tiktok_conectar_texto: 'Conecte sua conta do TikTok pra ver seguidores, curtidas e vídeos direto aqui. Essa conexão só funciona depois que o TikTok aprovar o aplicativo.',
         tiktok_conectar_btn: 'Conectar TikTok',
+        tkk_titulo: 'Números do TikTok no mídia kit',
+        tkk_dica: 'A conexão do TikTok não entrega alcance nem público. Copie do TikTok Studio (Análise, últimos 28 dias) e salve. Campo vazio não aparece no mídia kit.',
+        tkk_salvar: 'Salvar no mídia kit',
+        tkk_salvo: 'Salvo. O mídia kit já usa estes números.',
+        tkk_atualizado: 'Atualizado em',
+        tkk_erro: 'Não consegui carregar ou salvar. Tente de novo.',
+        tkk_g_geral: 'Aba Visão geral e Espectadores',
+        tkk_g_origem: 'Origem de tráfego (%)',
+        tkk_g_genero: 'Gênero dos seguidores (%)',
+        tkk_g_paises: 'Localização dos seguidores (%)',
+        tkk_g_idades: 'Idade dos seguidores (%)',
+        tkk_alcance: 'Total de espectadores',
+        tkk_novos: 'Novos espectadores',
+        tkk_visualizacoes: 'Visualizações de vídeo',
+        tkk_interacoes: 'Interações (curtidas + comentários + envios)',
+        tkk_pesquisa: 'Pesquisar',
+        tkk_paravoce: 'Para você',
+        tkk_perfil: 'Perfil pessoal',
+        tkk_seguindo: 'Seguindo',
+        tkk_mulheres: 'Feminino',
+        tkk_homens: 'Masculino',
+        tkk_brasil: 'Brasil',
+        tkk_outros: 'Outros países',
         tiktok_em_breve: 'As métricas do TikTok (seguidores, curtidas, views) aparecem aqui assim que essa parte do Mídia Kit for montada — por enquanto, só a conexão já fica guardada.',
         tiktok_desconectar_confirmar: 'Desconectar o TikTok? Você vai precisar autorizar de novo pra reconectar.',
         instagram_atualizar_metricas_aria: 'Atualizar métricas',
@@ -6625,6 +6656,29 @@
         tiktok_conectar_titulo: 'Connect your TikTok',
         tiktok_conectar_texto: "Connect your TikTok account to see followers, likes, and videos right here. This connection only works once TikTok approves the app.",
         tiktok_conectar_btn: 'Connect TikTok',
+        tkk_titulo: 'TikTok numbers on the media kit',
+        tkk_dica: 'The TikTok connection does not provide reach or audience. Copy them from TikTok Studio (Analytics, last 28 days) and save. Empty fields are not shown on the media kit.',
+        tkk_salvar: 'Save to media kit',
+        tkk_salvo: 'Saved. The media kit now uses these numbers.',
+        tkk_atualizado: 'Updated on',
+        tkk_erro: 'Could not load or save. Please try again.',
+        tkk_g_geral: 'Overview and Viewers tabs',
+        tkk_g_origem: 'Traffic source (%)',
+        tkk_g_genero: 'Follower gender (%)',
+        tkk_g_paises: 'Follower location (%)',
+        tkk_g_idades: 'Follower age (%)',
+        tkk_alcance: 'Total viewers',
+        tkk_novos: 'New viewers',
+        tkk_visualizacoes: 'Video views',
+        tkk_interacoes: 'Interactions (likes + comments + shares)',
+        tkk_pesquisa: 'Search',
+        tkk_paravoce: 'For You',
+        tkk_perfil: 'Personal profile',
+        tkk_seguindo: 'Following',
+        tkk_mulheres: 'Female',
+        tkk_homens: 'Male',
+        tkk_brasil: 'Brazil',
+        tkk_outros: 'Other countries',
         tiktok_em_breve: "TikTok metrics (followers, likes, views) will show up here once that part of the Media Kit is built — for now, the connection itself is already saved.",
         tiktok_desconectar_confirmar: 'Disconnect TikTok? You will need to authorize again to reconnect.',
         instagram_atualizar_metricas_aria: 'Refresh metrics',
@@ -11761,7 +11815,80 @@
       }
     }
 
+    // Números do TikTok digitados à mão (a conexão não entrega alcance nem público).
+    // Ficam num item de portfolio_itens (tipo texto) que o mídia kit lê.
+    const TKK_CATEGORIA = 'midiakit_tiktok';
+    const TKK_GRUPOS = [
+      ['tkk_g_geral', [['alcance', 'tkk_alcance'], ['novos', 'tkk_novos'], ['visualizacoes', 'tkk_visualizacoes'], ['interacoes', 'tkk_interacoes']]],
+      ['tkk_g_origem', [['origem.pesquisa', 'tkk_pesquisa'], ['origem.paraVoce', 'tkk_paravoce'], ['origem.perfil', 'tkk_perfil'], ['origem.seguindo', 'tkk_seguindo']]],
+      ['tkk_g_genero', [['genero.mulheres', 'tkk_mulheres'], ['genero.homens', 'tkk_homens']]],
+      ['tkk_g_paises', [['paises.brasil', 'tkk_brasil'], ['paises.outros', 'tkk_outros']]],
+      ['tkk_g_idades', [['idades.i18', '18-24'], ['idades.i25', '25-34'], ['idades.i35', '35-44'], ['idades.i45', '45-54']]],
+    ];
+    let tkkItemId = null;
+
+    function tkkMontar(dados) {
+      const caixa = document.getElementById('tiktok-kit-campos');
+      caixa.innerHTML = TKK_GRUPOS.map(([grupo, campos]) => `
+        <h4 style="margin:14px 0 8px" data-i18n="${grupo}">${escapeHtml(tr(grupo))}</h4>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px">
+          ${campos.map(([chave, rotulo]) => {
+            const valor = chave.split('.').reduce((o, k) => (o ? o[k] : undefined), dados);
+            const i18n = rotulo.startsWith('tkk_') ? `data-i18n="${rotulo}"` : '';
+            return `<div class="cal-form-campo"><label ${i18n}>${escapeHtml(i18n ? tr(rotulo) : rotulo)}</label><input type="number" min="0" step="any" data-tkk="${chave}" value="${valor ?? ''}"></div>`;
+          }).join('')}
+        </div>`).join('');
+    }
+
+    function tkkMostrarData(iso) {
+      document.getElementById('tiktok-kit-status').textContent = iso ? tr('tkk_atualizado') + ' ' + iso.split('-').reverse().join('/') : '';
+    }
+
+    async function carregarTiktokKit() {
+      document.getElementById('tiktok-kit-salvar').onclick = salvarTiktokKit;
+      const salvar = document.getElementById('tiktok-kit-salvar');
+      salvar.disabled = true;
+      const { data, error } = await Auth.sb.from('portfolio_itens').select('id, texto_pt').eq('tipo', 'texto').eq('categoria', TKK_CATEGORIA).limit(1);
+      if (error) {
+        console.error('Erro ao ler os números do TikTok:', error);
+        document.getElementById('tiktok-kit-status').textContent = tr('tkk_erro');
+        return;
+      }
+      let dados = {};
+      tkkItemId = data && data[0] ? data[0].id : null;
+      try { dados = JSON.parse((data && data[0] && data[0].texto_pt) || '{}'); } catch (e) { console.error(e); }
+      tkkMontar(dados);
+      tkkMostrarData(dados.atualizado);
+      salvar.disabled = false;
+    }
+
+    async function salvarTiktokKit() {
+      const botao = document.getElementById('tiktok-kit-salvar');
+      botao.disabled = true;
+      const agora = new Date();
+      const dados = { atualizado: [agora.getFullYear(), String(agora.getMonth() + 1).padStart(2, '0'), String(agora.getDate()).padStart(2, '0')].join('-') };
+      document.querySelectorAll('#tiktok-kit-campos input[data-tkk]').forEach((input) => {
+        if (input.value === '') return;
+        const partes = input.dataset.tkk.split('.');
+        if (partes.length === 1) dados[partes[0]] = Number(input.value);
+        else (dados[partes[0]] = dados[partes[0]] || {})[partes[1]] = Number(input.value);
+      });
+      const linha = { tipo: 'texto', titulo: 'Mídia kit TikTok', categoria: TKK_CATEGORIA, texto_pt: JSON.stringify(dados), ativo: true };
+      const resposta = tkkItemId
+        ? await Auth.sb.from('portfolio_itens').update(linha).eq('id', tkkItemId).select('id')
+        : await Auth.sb.from('portfolio_itens').insert(linha).select('id');
+      botao.disabled = false;
+      if (resposta.error || !resposta.data || !resposta.data.length) {
+        console.error('Erro ao salvar os números do TikTok:', resposta.error);
+        document.getElementById('tiktok-kit-status').textContent = tr('tkk_erro');
+        return;
+      }
+      tkkItemId = resposta.data[0].id;
+      document.getElementById('tiktok-kit-status').textContent = tr('tkk_salvo');
+    }
+
     async function carregarTiktok() {
+      carregarTiktokKit();
       try {
         const resultado = await chamarFuncao('tiktok-metrics');
         if (!resultado.ok) {

@@ -14,7 +14,7 @@
 import "@supabase/functions-js/edge-runtime.d.ts";
 import { withSupabase } from "@supabase/server";
 import { chamarGraph, insightDeConta, insightDeMidia, insightTotalValue, obterAccessTokenValido } from "../_shared/instagram.ts";
-import { buscarPerfilTiktok, obterAccessTokenValidoTiktok, somarViewsTiktok } from "../_shared/tiktok.ts";
+import { buscarPerfilTiktok, obterAccessTokenValidoTiktok } from "../_shared/tiktok.ts";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -130,6 +130,53 @@ async function dadosInstagram(token: string) {
   };
 }
 
+// Lista os vídeos públicos do TikTok (até 10 páginas de 20) com os números de
+// cada um: dá as views somadas e os conteúdos em destaque.
+// deno-lint-ignore no-explicit-any
+async function videosTiktok(accessToken: string): Promise<any[]> {
+  const campos = "title,video_description,cover_image_url,share_url,create_time,view_count,like_count,comment_count,share_count";
+  const url = `https://open.tiktokapis.com/v2/video/list/?fields=${campos}`;
+  // deno-lint-ignore no-explicit-any
+  const todos: any[] = [];
+  let cursor: number | undefined;
+  for (let pagina = 0; pagina < 10; pagina++) {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify(cursor ? { max_count: 20, cursor } : { max_count: 20 }),
+    });
+    const data = await res.json();
+    if (!res.ok || (data.error?.code && data.error.code !== "ok")) {
+      throw new Error(`Erro ao listar vídeos do TikTok (${res.status}): ${JSON.stringify(data.error || data)}`);
+    }
+    todos.push(...(data.data?.videos ?? []));
+    if (!data.data?.has_more) break;
+    cursor = data.data?.cursor;
+  }
+  return todos;
+}
+
+// Os 2 vídeos mais vistos entre os publicados nos últimos 30 dias (ou, se houver
+// menos de 2 no período, entre todos).
+// deno-lint-ignore no-explicit-any
+function destaquesTiktok(videos: any[]) {
+  const limite = Date.now() / 1000 - 30 * 24 * 60 * 60;
+  const recentes = videos.filter((v) => (v.create_time ?? 0) >= limite);
+  const base = recentes.length >= 2 ? recentes : videos;
+  return [...base]
+    .sort((a, b) => (b.view_count ?? 0) - (a.view_count ?? 0))
+    .slice(0, 2)
+    .map((v) => ({
+      capa: v.cover_image_url ?? null,
+      link: v.share_url ?? null,
+      legenda: String(v.video_description || v.title || "").split("\n")[0].slice(0, 120),
+      views: v.view_count ?? null,
+      curtidas: v.like_count ?? null,
+      comentarios: v.comment_count ?? null,
+      compartilhamentos: v.share_count ?? null,
+    }));
+}
+
 // A página é pública: guarda a resposta por 1 hora pra não gastar o limite de
 // chamadas da Meta a cada visita.
 let guardado: { ate: number; corpo: unknown } | null = null;
@@ -155,14 +202,18 @@ export default {
     try {
       const token = await obterAccessTokenValidoTiktok(ctx.supabaseAdmin);
       if (token) {
-        const [perfil, views] = await Promise.all([
+        const [perfil, videos] = await Promise.all([
           buscarPerfilTiktok(token.access_token).catch(() => null),
-          somarViewsTiktok(token.access_token).catch(() => null),
+          videosTiktok(token.access_token).catch((e) => {
+            console.error("midiakit-publico: vídeos do TikTok:", e);
+            return null;
+          }),
         ]);
         tiktok = {
           seguidores: perfil?.follower_count ?? null,
           curtidas: perfil?.likes_count ?? null,
-          views,
+          views: videos ? videos.reduce((soma, v) => soma + (v.view_count ?? 0), 0) : null,
+          destaques: videos ? destaquesTiktok(videos) : null,
         };
       }
     } catch (e) {

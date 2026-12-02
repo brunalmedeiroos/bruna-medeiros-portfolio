@@ -1062,11 +1062,34 @@ a.info-value:hover{ text-decoration:underline; }
           <a class="rede-arroba" href="https://www.tiktok.com/@brunamedeiros" target="_blank" rel="noopener">@brunamedeiros</a>
         </div>
       </div>
+      <span class="rede-periodo" id="tkPeriodo"></span>
     </div>
     <div class="rede-numeros">
       <div class="rede-numero"><strong id="tkSeguidores">—</strong><span>seguidores</span></div>
-      <div class="rede-numero"><strong id="tkCurtidas">—</strong><span>curtidas</span></div>
+      <div class="rede-numero" id="tkAlcanceCaixa" hidden><strong id="tkAlcance">—</strong><span>alcance do perfil</span></div>
+      <div class="rede-numero" id="tkInteracoesCaixa" hidden><strong id="tkInteracoes">—</strong><span>interações</span></div>
+      <div class="rede-numero" id="tkVisualizacoesCaixa" hidden><strong id="tkVisualizacoes">—</strong><span>visualizações</span></div>
+    </div>
+    <div class="rede-numeros">
+      <div class="rede-numero"><strong id="tkCurtidas">—</strong><span>curtidas no total</span></div>
       <div class="rede-numero"><strong id="tkViews">—</strong><span>views somadas</span></div>
+    </div>
+    <div class="rede-colunas">
+      <div class="rede-coluna" id="tkColAlcance" hidden>
+        <h3>Alcance do perfil</h3>
+        <div class="rede-card" id="tkCardNovos" hidden><h4>Quem o conteúdo alcança</h4><div id="tkListaNovos"></div></div>
+        <div class="rede-card" id="tkCardOrigem" hidden><h4>De onde vêm as visualizações</h4><div id="tkListaOrigem"></div></div>
+      </div>
+      <div class="rede-coluna" id="tkColPublico" hidden>
+        <h3>Quem me acompanha</h3>
+        <div class="rede-card" id="tkCardGenero" hidden><h4>Gênero</h4><div id="tkListaGenero"></div></div>
+        <div class="rede-card" id="tkCardPaises" hidden><h4>Principais países</h4><div id="tkListaPaises"></div></div>
+        <div class="rede-card" id="tkCardIdades" hidden><h4>Principais faixas etárias</h4><div id="tkListaIdades"></div></div>
+      </div>
+      <div class="rede-coluna" id="tkColDestaques" hidden>
+        <h3>Conteúdos em destaque</h3>
+        <div class="rede-coluna" id="tkListaDestaques"></div>
+      </div>
     </div>
   </div>
 </section>
@@ -1164,6 +1187,7 @@ a.info-value:hover{ text-decoration:underline; }
     .then(function(res){ return res.json(); })
     .then(function(resposta){
       if (resposta && resposta.ok && Array.isArray(resposta.marcas)) aplicarMarcas(resposta.marcas);
+      if (resposta && resposta.ok) desenharTiktokDoPainel(resposta.textos);
     })
     .catch(function(err){ console.error('Não consegui carregar as marcas no mídia kit:', err); });
 
@@ -1194,6 +1218,7 @@ a.info-value:hover{ text-decoration:underline; }
         preencherMidiaKit('tkSeguidores', resposta.tiktok.seguidores);
         preencherMidiaKit('tkCurtidas', resposta.tiktok.curtidas);
         preencherMidiaKit('tkViews', resposta.tiktok.views);
+        desenharDestaques(resposta.tiktok.destaques, 'tkListaDestaques', 'tkColDestaques');
       }
     })
     .catch(function(err){ console.error('Não consegui carregar as métricas no mídia kit:', err); });
@@ -1245,8 +1270,8 @@ a.info-value:hover{ text-decoration:underline; }
     caixa.appendChild(criar('span', null, rotulo));
     return caixa;
   }
-  function desenharDestaques(posts){
-    var lista = document.getElementById('listaDestaques');
+  function desenharDestaques(posts, idLista, idColuna){
+    var lista = document.getElementById(idLista || 'listaDestaques');
     if (!lista || !posts || !posts.length) return;
     posts.forEach(function(p){
       var card = criar('a', 'rede-card destaque-post');
@@ -1257,14 +1282,46 @@ a.info-value:hover{ text-decoration:underline; }
       var corpo = criar('div');
       corpo.appendChild(criar('p', 'destaque-post-legenda', p.legenda || 'Publicação em destaque'));
       var nums = criar('div', 'destaque-post-numeros');
-      [numeroDoPost('views', p.views), numeroDoPost('curtidas', p.curtidas), numeroDoPost('comentários', p.comentarios), numeroDoPost('salvos', p.salvos)]
+      [numeroDoPost('views', p.views), numeroDoPost('curtidas', p.curtidas), numeroDoPost('comentários', p.comentarios), numeroDoPost('salvos', p.salvos), numeroDoPost('envios', p.compartilhamentos)]
         .forEach(function(n){ if (n) nums.appendChild(n); });
       corpo.appendChild(nums);
       card.appendChild(capa);
       card.appendChild(corpo);
       lista.appendChild(card);
     });
-    mostrar('colDestaques');
+    mostrar(idColuna || 'colDestaques');
+  }
+
+  // Alcance e público do TikTok: a conexão do TikTok não entrega esses dados,
+  // então eles vêm do que é salvo no painel (aba TikTok). Sem dado, o bloco some.
+  function desenharTiktokDoPainel(textos){
+    var item = (textos || []).filter(function(t){ return t.categoria === 'midiakit_tiktok'; })[0];
+    if (!item || !item.texto_pt) return;
+    var d;
+    try { d = JSON.parse(item.texto_pt); } catch (e) { return; }
+    function numero(id, valor){
+      if (!(valor > 0)) return;
+      preencherMidiaKit(id, valor);
+      // abaixo de 10 mil mostra a casa decimal, pra não arredondar 6,7 mil pra "+7Mil"
+      if (valor >= 1000 && valor < 10000) document.getElementById(id).textContent = (Math.floor(valor / 100) / 10).toString().replace('.', ',') + 'Mil';
+      mostrar(id + 'Caixa');
+    }
+    numero('tkAlcance', d.alcance);
+    numero('tkInteracoes', d.interacoes);
+    numero('tkVisualizacoes', d.visualizacoes);
+    function lista(pares){ return pares.filter(function(p){ return p[1] > 0; }).map(function(p){ return { nome: p[0], valor: p[1] }; }); }
+    if (d.alcance > 0 && d.novos > 0 && d.novos <= d.alcance){
+      var novos = Math.round(d.novos / d.alcance * 100);
+      barras('tkListaNovos', 'tkCardNovos', 'tkColAlcance', lista([['Novos espectadores', novos], ['Já tinham assistido', 100 - novos]]), 100);
+    }
+    var o = d.origem || {}, g = d.genero || {}, p = d.paises || {}, i = d.idades || {};
+    barras('tkListaOrigem', 'tkCardOrigem', 'tkColAlcance', lista([['Pesquisa', o.pesquisa], ['Para você', o.paraVoce], ['Perfil', o.perfil], ['Seguindo', o.seguindo]]), 100);
+    barras('tkListaGenero', 'tkCardGenero', 'tkColPublico', lista([['Mulheres', g.mulheres], ['Homens', g.homens]]), 100);
+    barras('tkListaPaises', 'tkCardPaises', 'tkColPublico', lista([['Brasil', p.brasil], ['Outros países', p.outros]]), 100);
+    barras('tkListaIdades', 'tkCardIdades', 'tkColPublico', maiores(lista([['18-24', i.i18], ['25-34', i.i25], ['35-44', i.i35], ['45-54', i.i45]]), 4), 100);
+    if (d.atualizado){
+      document.getElementById('tkPeriodo').textContent = 'últimos 28 dias · atualizado em ' + d.atualizado.slice(8, 10) + '/' + d.atualizado.slice(5, 7);
+    }
   }
 
   function desenharInstagram(ig){

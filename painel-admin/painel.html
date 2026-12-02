@@ -1029,9 +1029,7 @@
             </div>
             <p class="instagram-avisos" id="tiktok-avisos" hidden></p>
             <p class="instagram-conectar-texto" data-i18n="tiktok_em_breve">
-              As métricas do TikTok (seguidores, curtidas, views) aparecem
-              aqui assim que essa parte do Mídia Kit for montada — por
-              enquanto, só a conexão já fica guardada.
+              Seguidores, curtidas, views e conteúdos em destaque entram sozinhos no mídia kit. Alcance e público você atualiza logo abaixo.
             </p>
           </div>
 
@@ -1039,7 +1037,7 @@
             <h3 class="card-titulo" data-i18n="tkk_titulo">Números do TikTok no mídia kit</h3>
             <p class="instagram-conectar-texto" data-i18n="tkk_dica">A conexão do TikTok não entrega alcance nem público. Copie do TikTok Studio (Análise, últimos 28 dias) e salve. Campo vazio não aparece no mídia kit.</p>
             <div id="tiktok-kit-campos"></div>
-            <button type="button" class="cal-btn cal-btn-primario" id="tiktok-kit-salvar" data-i18n="tkk_salvar">Salvar no mídia kit</button>
+            <button type="button" class="cal-btn cal-btn-primario" id="tiktok-kit-salvar" style="margin-top:16px" data-i18n="tkk_salvar">Salvar no mídia kit</button>
             <p class="texto-vazio" id="tiktok-kit-status"></p>
           </div>
         </section>
@@ -5251,7 +5249,7 @@
         tkk_homens: 'Masculino',
         tkk_brasil: 'Brasil',
         tkk_outros: 'Outros países',
-        tiktok_em_breve: 'As métricas do TikTok (seguidores, curtidas, views) aparecem aqui assim que essa parte do Mídia Kit for montada — por enquanto, só a conexão já fica guardada.',
+        tiktok_em_breve: 'Seguidores, curtidas, views e conteúdos em destaque entram sozinhos no mídia kit. Alcance e público você atualiza logo abaixo.',
         tiktok_desconectar_confirmar: 'Desconectar o TikTok? Você vai precisar autorizar de novo pra reconectar.',
         instagram_atualizar_metricas_aria: 'Atualizar métricas',
         instagram_seguidores: '👥 Seguidores',
@@ -6679,7 +6677,7 @@
         tkk_homens: 'Male',
         tkk_brasil: 'Brazil',
         tkk_outros: 'Other countries',
-        tiktok_em_breve: "TikTok metrics (followers, likes, views) will show up here once that part of the Media Kit is built — for now, the connection itself is already saved.",
+        tiktok_em_breve: 'Followers, likes, views and featured content reach the media kit automatically. Update reach and audience below.',
         tiktok_desconectar_confirmar: 'Disconnect TikTok? You will need to authorize again to reconnect.',
         instagram_atualizar_metricas_aria: 'Refresh metrics',
         instagram_seguidores: '👥 Followers',
@@ -11835,7 +11833,7 @@
           ${campos.map(([chave, rotulo]) => {
             const valor = chave.split('.').reduce((o, k) => (o ? o[k] : undefined), dados);
             const i18n = rotulo.startsWith('tkk_') ? `data-i18n="${rotulo}"` : '';
-            return `<div class="cal-form-campo"><label ${i18n}>${escapeHtml(i18n ? tr(rotulo) : rotulo)}</label><input type="number" min="0" step="any" data-tkk="${chave}" value="${valor ?? ''}"></div>`;
+            return `<div class="cal-form-campo"><label ${i18n}>${escapeHtml(i18n ? tr(rotulo) : rotulo)}</label><input type="number" min="0" step="any" data-tkk="${chave}" value="${valor ?? ''}" style="width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid rgba(59,74,107,0.2); border-radius:10px; font:inherit"></div>`;
           }).join('')}
         </div>`).join('');
     }

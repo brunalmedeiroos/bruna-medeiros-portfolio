@@ -3894,7 +3894,7 @@
             <button type="button" class="cal-btn" id="pf-print-remover" data-i18n="pf_remover_logo" hidden>Remover</button>
           </div>
           <span class="texto-vazio" id="pf-print-status"></span>
-          <span class="texto-vazio" data-i18n="pf_dica_print">Com o print anexado, o site mostra a foto inteira e não precisa de texto.</span>
+          <span class="texto-vazio" data-i18n="pf_dica_print">O site mostra só o print, inteiro, sem cortar.</span>
         </div>
         <div class="cal-form-campo" id="pf-grupo-texto" hidden>
           <label for="pf-campo-texto-pt" id="pf-lbl-texto-pt">Texto do feedback</label>
@@ -4792,7 +4792,9 @@
         pf_enviar_logo: 'Enviar imagem',
         pf_lbl_print: 'Foto (print) do feedback',
         pf_enviar_print: 'Anexar print',
-        pf_dica_print: 'Com o print anexado, o site mostra a foto inteira e não precisa de texto.',
+        pf_dica_print: 'O site mostra só o print, inteiro, sem cortar.',
+        pf_anexe_print: 'Anexe o print do feedback.',
+        pf_print_falta: 'Sem print: não aparece no site',
         pf_print_sub: 'Print anexado',
         pf_dica_topicos: 'Para listar tópicos no cartão, comece cada linha com um traço (-).',
         pf_remover_logo: 'Remover',
@@ -6194,7 +6196,9 @@
         pf_enviar_logo: 'Upload image',
         pf_lbl_print: 'Feedback screenshot',
         pf_enviar_print: 'Attach screenshot',
-        pf_dica_print: 'With a screenshot attached, the site shows the whole image and no text is needed.',
+        pf_dica_print: 'The site shows only the screenshot, whole and uncropped.',
+        pf_anexe_print: 'Attach the feedback screenshot.',
+        pf_print_falta: 'No screenshot: hidden on the site',
         pf_print_sub: 'Screenshot attached',
         pf_dica_topicos: 'To list bullet points on the card, start each line with a dash (-).',
         pf_remover_logo: 'Remove',
@@ -32465,7 +32469,7 @@ Antes de desistir de [resultado], vê isso.`;
             miniatura = item.logo_url
               ? '<img class="pf-thumb pf-thumb-logo" src="' + escapeHtml(pfUrlImagem(item.logo_url)) + '" alt="" loading="lazy">'
               : '<span class="pf-thumb pf-thumb-vazio" aria-hidden="true">Aa</span>';
-            sub = tipo === 'feedback' ? (item.categoria === 'print' ? tr('pf_print_sub') : (item.texto_pt || '').slice(0, 90)) : '';
+            sub = tipo === 'feedback' ? tr(item.categoria === 'print' ? 'pf_print_sub' : 'pf_print_falta') : '';
           }
           const mover = tipo === 'data' ? '' : '<button type="button" class="cal-btn cal-btn-icon pf-mover" data-dir="-1" aria-label="↑"' + (idx === 0 ? ' disabled' : '') + '>↑</button>'
             + '<button type="button" class="cal-btn cal-btn-icon pf-mover" data-dir="1" aria-label="↓"' + (idx === itens.length - 1 ? ' disabled' : '') + '>↓</button>';
@@ -32531,7 +32535,7 @@ Antes de desistir de [resultado], vê isso.`;
       pfChave = chave || null;
       const itemPrint = !!item && tipo === 'feedback' && item.categoria === 'print';
       pfPrintUrl = itemPrint ? item.logo_url || null : null;
-      pfLogoUrl = item && !itemPrint ? item.logo_url || null : null;
+      pfLogoUrl = item && tipo !== 'feedback' ? item.logo_url || null : null;
       const ehTexto = tipo === 'texto';
       const ehContato = tipo === 'contato';
       const ehDataPadrao = tipo === 'data' && !!pfChave;
@@ -32553,7 +32557,7 @@ Antes de desistir de [resultado], vê isso.`;
       if (ehDataPadrao) titulo = tr('pf_d_' + pfChave);
       document.getElementById('pf-modal-titulo').textContent = titulo;
       document.getElementById('pf-lbl-titulo').textContent = ehContato ? tr('pf_c_' + pfChave) : tr(nomes[2]);
-      document.getElementById('pf-grupo-titulo').hidden = ehTexto;
+      document.getElementById('pf-grupo-titulo').hidden = ehTexto || tipo === 'feedback';
       document.getElementById('pf-campo-titulo').value = item && !ehTexto ? (ehContato ? item.texto_pt || '' : item.titulo) : '';
       if (ehContato && !item) document.getElementById('pf-campo-titulo').value = PF_CONTATOS_PADRAO.find((c) => c.key === pfChave).valor;
       if (ehDataPadrao && !item) document.getElementById('pf-campo-titulo').value = padraoData.pt_t;
@@ -32570,14 +32574,14 @@ Antes de desistir de [resultado], vê isso.`;
         document.getElementById('pf-campo-categoria').innerHTML = pfNichos().map((n) => '<option value="' + escapeHtml(n.categoria) + '">' + escapeHtml(n.titulo) + '</option>').join('');
         document.getElementById('pf-campo-categoria').value = item && item.categoria ? item.categoria : pfNichos()[0].categoria;
       }
-      const temTexto = tipo === 'feedback' || ehTexto || tipo === 'servico' || tipo === 'data';
+      const temTexto = ehTexto || tipo === 'servico' || tipo === 'data';
       document.getElementById('pf-grupo-texto').hidden = !temTexto;
-      const rotulosTexto = { feedback: ['pf_lbl_texto_pt', 'pf_lbl_texto_en'], texto: ['pf_lbl_texto_geral_pt', 'pf_lbl_texto_geral_en'], servico: ['pf_lbl_desc_pt', 'pf_lbl_desc_en'], data: ['pf_lbl_sub_pt', 'pf_lbl_sub_en'] }[tipo];
+      const rotulosTexto = { texto: ['pf_lbl_texto_geral_pt', 'pf_lbl_texto_geral_en'], servico: ['pf_lbl_desc_pt', 'pf_lbl_desc_en'], data: ['pf_lbl_sub_pt', 'pf_lbl_sub_en'] }[tipo];
       if (rotulosTexto) {
         document.getElementById('pf-lbl-texto-pt').textContent = tr(rotulosTexto[0]);
         document.getElementById('pf-lbl-texto-en').textContent = tr(rotulosTexto[1]);
       }
-      document.getElementById('pf-grupo-logo').hidden = !(tipo === 'feedback' || tipo === 'marca' || tipo === 'dock');
+      document.getElementById('pf-grupo-logo').hidden = !(tipo === 'marca' || tipo === 'dock');
       document.getElementById('pf-grupo-data').hidden = !(tipo === 'data' && !pfChave);
       document.getElementById('pf-grupo-ativo').hidden = ehTexto || ehContato;
       document.getElementById('pf-lbl-logo').textContent = tr(tipo === 'marca' ? 'pf_lbl_logo' : tipo === 'dock' ? 'pf_lbl_icone_dock' : 'pf_lbl_logo_opcional');
@@ -32628,17 +32632,13 @@ Antes de desistir de [resultado], vê isso.`;
       document.getElementById('pf-logo-remover').hidden = !pfLogoUrl;
     }
 
-    // Feedback em foto: com print anexado, os campos de texto e logo saem da frente.
+    // Feedback é só o print.
     function pfAtualizarPrint() {
       const img = document.getElementById('pf-print-previa');
       img.hidden = !pfPrintUrl;
       img.style.display = pfPrintUrl ? 'block' : 'none';
       img.src = pfPrintUrl ? pfUrlImagem(pfPrintUrl) : '';
       document.getElementById('pf-print-remover').hidden = !pfPrintUrl;
-      if (pfTipoAberto === 'feedback') {
-        document.getElementById('pf-grupo-texto').hidden = !!pfPrintUrl;
-        document.getElementById('pf-grupo-logo').hidden = !!pfPrintUrl;
-      }
     }
 
     async function pfEnviarPrint(arquivo) {
@@ -32999,7 +32999,7 @@ Antes de desistir de [resultado], vê isso.`;
         }
         linha = { tipo, titulo: tr('pf_c_' + pfChave), categoria: pfChave, texto_pt: valor, ordem: 0, ativo: true };
       } else {
-        if (!campoTitulo) {
+        if (!campoTitulo && tipo !== 'feedback') {
           alert(tr('pf_preencha_nome'));
           return;
         }
@@ -33013,15 +33013,18 @@ Antes de desistir de [resultado], vê isso.`;
           linha.youtube_id = id;
           linha.categoria = document.getElementById('pf-campo-categoria').value;
         } else if (tipo === 'feedback') {
-          linha.texto_pt = textoPt || null;
-          linha.texto_en = textoEn;
-          // feedback em foto: categoria "print" e a imagem vai em logo_url
-          linha.categoria = pfPrintUrl ? 'print' : null;
-          linha.logo_url = pfPrintUrl || pfLogoUrl;
-          if (!pfPrintUrl && !linha.texto_pt) {
-            alert(tr('pf_preencha_texto'));
+          // feedback é só a foto: categoria "print" e a imagem vai em logo_url
+          if (!pfPrintUrl) {
+            alert(tr('pf_anexe_print'));
             return;
           }
+          const antes = pfAbertoId ? pfItens.find((i) => i.id === pfAbertoId) : null;
+          // o nome é automático e único: o editor do site usa pra achar o print clicado
+          linha.titulo = antes ? antes.titulo : 'Print ' + new Date().toLocaleString('pt-BR');
+          linha.texto_pt = antes ? antes.texto_pt : null;
+          linha.texto_en = antes ? antes.texto_en : null;
+          linha.categoria = 'print';
+          linha.logo_url = pfPrintUrl;
         } else if (tipo === 'nicho') {
           linha.texto_en = nomeEn || campoTitulo;
           const atual = pfAbertoId ? pfItens.find((i) => i.id === pfAbertoId) : null;

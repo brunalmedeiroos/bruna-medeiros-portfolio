@@ -732,38 +732,20 @@ html[lang="en"] .widget-glass:first-child::before{ --selo-destaque: "my focus"; 
 }
 .feedback-grid::-webkit-scrollbar{ display:none; }
 .feedback-grid.is-dragging{ cursor:grabbing; scroll-behavior:auto; }
-/* cartão de feedback: logo e nome em cima, texto embaixo (com cara de print) */
+/* cartão de feedback: só o print, inteiro, sem cortar */
 .feedback-folder{
-  position:relative; flex:0 0 340px; height:390px; overflow:hidden;
-  background:#fff; border-radius:18px; padding:28px 28px 24px;
-  display:grid; grid-template-columns:auto 1fr; grid-template-rows:auto 1fr;
-  column-gap:14px; row-gap:18px; align-items:center;
+  position:relative; flex:0 0 calc((100% - 44px) / 3); height:320px; overflow:hidden;
+  background:#fff; border-radius:18px; padding:16px;
+  display:flex; align-items:center; justify-content:center; cursor:zoom-in;
 }
-.feedback-logo{
-  grid-column:1; grid-row:1; width:52px; height:52px; border-radius:50%; background: var(--blue-dark);
-  display:flex; align-items:center; justify-content:center; overflow:hidden;
-}
-.feedback-logo img{ max-width:70%; max-height:60%; width:auto; height:auto; display:block; }
-/* foto quadrada da marca preenche o círculo inteiro; logo comprido fica menor no meio */
-.feedback-logo img.is-foto{ max-width:none; max-height:none; width:100%; height:100%; object-fit:cover; }
-.feedback-logo.feedback-logo--text{ color:#fff; font-size:0; }
-.feedback-logo.feedback-logo--text::before{ content:"\201C"; font-family: Georgia, serif; font-size:2.4rem; line-height:1; margin-top:14px; color: var(--butter); }
-.feedback-peek{
-  grid-column:2; grid-row:1; display:block;
-  font-family: var(--font-display); font-weight:700; letter-spacing:-0.3px; line-height:1.2; color: var(--ink); overflow-wrap:anywhere;
-}
-.feedback-note{ grid-column:1 / -1; grid-row:2; align-self:start; max-height:100%; overflow:auto; scrollbar-width:thin; }
-.feedback-note p{ font-size:.96rem; line-height:1.7; color: var(--ink); font-weight:500; }
-/* feedback em print: a foto inteira, sem cortar; a largura acompanha o formato do print */
-.feedback-folder.is-print{ flex:0 0 auto; display:flex; align-items:center; justify-content:center; padding:14px; cursor:zoom-in; }
-.feedback-folder.is-print .feedback-peek{ display:none; }
-.feedback-print{ height:362px; width:auto; min-width:220px; max-width:600px; object-fit:contain; border-radius:8px; -webkit-user-drag:none; user-select:none; }
+.feedback-folder .feedback-peek{ display:none; }
+.feedback-print{ width:100%; height:100%; object-fit:contain; -webkit-user-drag:none; user-select:none; }
 .fb-zoom{
   position:fixed; inset:0; z-index:1100; display:flex; align-items:center; justify-content:center; padding:40px;
   background: rgba(59,74,107,0.78); backdrop-filter: blur(6px); cursor:zoom-out;
 }
 .fb-zoom[hidden]{ display:none; }
-.fb-zoom img{ max-width:min(900px, 92vw); max-height:88vh; border-radius:14px; box-shadow: 0 30px 70px rgba(0,0,0,0.4); }
+.fb-zoom img{ width:min(760px, 92vw); max-height:88vh; object-fit:contain; background:#fff; padding:18px; border-radius:14px; box-shadow: 0 30px 70px rgba(0,0,0,0.4); }
 
 /* =====================================================================
    08 — CONTATO
@@ -1179,21 +1161,18 @@ a.info-value:hover{ text-decoration:underline; }
           <button type="button" class="catalog-arrow catalog-arrow--next" id="feedbackNext" aria-label="Próximos feedbacks"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
         </div>
       </div>
-      <!-- SUBSTITUA os textos e nomes de marca pelos feedbacks reais -->
       <div class="feedback-grid" id="feedbackGrid">
-    <div class="feedback-folder">
-      <div class="feedback-logo"><img src="logos/Labotrat.png" alt="@luselabpop"></div>
-      <span class="feedback-peek" data-pt="@luselabpop" data-en="@luselabpop">@luselabpop</span>
-      <div class="feedback-note">
-        <p data-pt="Realizou uma ótima entrega, com um conteúdo bem alinhado à proposta da campanha e executado com qualidade." data-en="Delivered great work, with content well aligned to the campaign's brief and executed with quality.">"Realizou uma ótima entrega, com um conteúdo bem alinhado à proposta da campanha e executado com qualidade."</p>
-      </div>
+    <div class="feedback-folder is-print">
+      <span class="feedback-peek" data-pt="print 1" data-en="print 1">print 1</span>
+      <img class="feedback-print" src="feedbacks/print-1.png" alt="Print de feedback de uma marca" draggable="false">
     </div>
-    <div class="feedback-folder">
-      <div class="feedback-logo feedback-logo--text" data-pt="@eilaradam" data-en="@eilaradam">@eilaradam</div>
-      <span class="feedback-peek" data-pt="@eilaradam" data-en="@eilaradam">@eilaradam</span>
-      <div class="feedback-note">
-        <p data-pt="OIEEE DIVA, eu amei amei amei o vídeo, ficou muto bom, obrigadaaaaa." data-en="HEEY DIVA, I loved loved loved the video, it turned out so good, thank youuuu.">"OIEEE DIVA, eu amei amei amei o vídeo, ficou muto bom, obrigadaaaaa."</p>
-      </div>
+    <div class="feedback-folder is-print">
+      <span class="feedback-peek" data-pt="print 2" data-en="print 2">print 2</span>
+      <img class="feedback-print" src="feedbacks/print-2.png" alt="Print de feedback de uma marca" draggable="false">
+    </div>
+    <div class="feedback-folder is-print">
+      <span class="feedback-peek" data-pt="print 3" data-en="print 3">print 3</span>
+      <img class="feedback-print" src="feedbacks/print-3.jpg" alt="Print de feedback de uma marca" draggable="false">
     </div>
       </div>
     </div>
@@ -1750,11 +1729,6 @@ a.info-value:hover{ text-decoration:underline; }
     });
   }
 
-  /* o feedback aparece sem as aspas, mesmo que venham escritas no painel */
-  function semAspas(texto){
-    return (texto || '').trim().replace(/^["“”]+|["“”]+$/g, '').trim();
-  }
-
   /* logo das marcas na bolinha (o site olha a imagem e escolhe sozinho):
      - fundo de uma cor só (como o amarelo do Mercado Livre): a bolinha ganha essa cor e o logo aparece inteiro, sem corte e sem borda;
      - foto (fundo que não é uma cor lisa): preenche a bolinha inteira;
@@ -1808,78 +1782,31 @@ a.info-value:hover{ text-decoration:underline; }
     if (img.complete && img.naturalWidth) rodar(); else img.addEventListener('load', rodar);
   }
 
-  /* foto quadrada da marca preenche o círculo; logo comprido (largo) fica menor no meio */
-  function ajustarLogoFeedback(img){
-    function marcar(){
-      var r = img.naturalWidth / img.naturalHeight;
-      img.classList.toggle('is-foto', r > 0.75 && r < 1.34);
-    }
-    if (img.complete && img.naturalWidth) marcar(); else img.addEventListener('load', marcar);
-  }
-
+  /* Feedbacks são só prints (categoria "print", imagem em logo_url). O nome fica
+     escondido no cartão: o editor do painel usa pra achar o item clicado. */
   function aplicarFeedbacks(feedbacks){
     if (!Array.isArray(feedbacks)) return;
-    function ehPrint(f){ return f.categoria === 'print' && !!f.logo_url; }
-    var validos = feedbacks.filter(function(f){ return f.titulo && (f.texto_pt || ehPrint(f)); });
+    var validos = feedbacks.filter(function(f){ return f.categoria === 'print' && !!f.logo_url; });
     var grid = document.getElementById('feedbackGrid');
     if (!validos.length || !grid) return;
     grid.innerHTML = '';
     validos.forEach(function(f){
-      if (ehPrint(f)){
-        var cartao = document.createElement('div');
-        cartao.className = 'feedback-folder is-print';
-        var nome = document.createElement('span');
-        nome.className = 'feedback-peek';
-        nome.textContent = f.titulo;
-        var foto = document.createElement('img');
-        foto.className = 'feedback-print';
-        foto.src = f.logo_url;
-        foto.alt = 'Feedback de ' + f.titulo;
-        foto.draggable = false;
-        cartao.appendChild(nome);
-        cartao.appendChild(foto);
-        grid.appendChild(cartao);
-        return;
-      }
-      var pt = semAspas(f.texto_pt);
-      var en = semAspas(f.texto_en) || pt;
-
-      var pasta = document.createElement('div');
-      pasta.className = 'feedback-folder';
-
-      var logo = document.createElement('div');
-      if (f.logo_url){
-        logo.className = 'feedback-logo';
-        var img = document.createElement('img');
-        img.src = f.logo_url;
-        img.alt = f.titulo;
-        ajustarLogoFeedback(img);
-        logo.appendChild(img);
-      } else {
-        logo.className = 'feedback-logo feedback-logo--text';
-        logo.setAttribute('data-pt', f.titulo);
-        logo.setAttribute('data-en', f.titulo);
-        logo.textContent = f.titulo;
-      }
-
-      var peek = document.createElement('span');
-      peek.className = 'feedback-peek';
-      peek.setAttribute('data-pt', f.titulo);
-      peek.setAttribute('data-en', f.titulo);
-      peek.textContent = f.titulo;
-
-      var nota = document.createElement('div');
-      nota.className = 'feedback-note';
-      var texto = document.createElement('p');
-      texto.setAttribute('data-pt', pt);
-      texto.setAttribute('data-en', en);
-      texto.textContent = currentLang === 'en' ? en : pt;
-      nota.appendChild(texto);
-
-      pasta.appendChild(logo);
-      pasta.appendChild(peek);
-      pasta.appendChild(nota);
-      grid.appendChild(pasta);
+      var cartao = document.createElement('div');
+      cartao.className = 'feedback-folder is-print';
+      var nome = document.createElement('span');
+      nome.className = 'feedback-peek';
+      nome.setAttribute('data-pt', f.titulo);
+      nome.setAttribute('data-en', f.titulo);
+      nome.textContent = f.titulo;
+      var foto = document.createElement('img');
+      foto.className = 'feedback-print';
+      foto.addEventListener('load', function(){ window.dispatchEvent(new Event('resize')); });
+      foto.src = f.logo_url;
+      foto.alt = 'Print de feedback de uma marca';
+      foto.draggable = false;
+      cartao.appendChild(nome);
+      cartao.appendChild(foto);
+      grid.appendChild(cartao);
     });
   }
 
@@ -2620,7 +2547,6 @@ a.info-value:hover{ text-decoration:underline; }
   modal.addEventListener('click', function(e){ if (e.target === modal) closeModal(); });
   document.addEventListener('keydown', function(e){ if (e.key === 'Escape'){ closeModal(); hidePopup(); } });
 
-  document.querySelectorAll('.feedback-logo img').forEach(ajustarLogoFeedback);
   document.querySelectorAll('.brand-tile img').forEach(ajustarLogoMarca);
 
   /* ---------------- Setas dos carrosséis (vídeos e feedbacks) ---------------- */

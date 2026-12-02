@@ -487,6 +487,29 @@
     justify-content: center;
   }
 
+  /* ---------- extras por quantidade (somam ao pacote escolhido) ---------- */
+  .extras { margin-top: 56px; }
+  .extras h2 { font-size: clamp(22px, 2.4vw, 28px); color: var(--ink); margin-bottom: 16px; }
+  .extra {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 14px 22px;
+    background: var(--white); border: 1.5px solid rgba(59, 74, 107, 0.14); border-radius: 18px; padding: 20px 24px;
+    transition: border-color 0.2s ease;
+  }
+  .extra + .extra { margin-top: 10px; }
+  .extra.escolhido { border-color: var(--navy); }
+  .extra-texto { flex: 1; min-width: 220px; }
+  .extra-nome { display: block; font-size: 16.5px; font-weight: 600; color: var(--ink); }
+  .extra-desc { display: block; margin-top: 3px; font-size: 13.5px; color: var(--ink-65); }
+  .extra-valor { font-family: var(--font-display); font-weight: 900; font-size: 17px; color: var(--ink); background: var(--butter); border-radius: 999px; padding: 6px 14px; white-space: nowrap; }
+  .extra-qtd { display: flex; align-items: center; gap: 12px; font-size: 13.5px; color: var(--ink-65); }
+  .passo { display: flex; align-items: center; border: 1.5px solid rgba(59, 74, 107, 0.2); border-radius: 12px; overflow: hidden; }
+  .passo button { width: 42px; height: 40px; border: 0; background: none; font: inherit; font-size: 20px; color: var(--ink); cursor: pointer; }
+  .passo button:hover:not(:disabled) { background: rgba(59, 74, 107, 0.08); }
+  .passo button:disabled { opacity: 0.3; cursor: default; }
+  .passo output { min-width: 38px; text-align: center; font-weight: 700; color: var(--ink); }
+  .extras-resumo { margin-top: 10px; border: 1.5px dashed rgba(59, 74, 107, 0.35); border-radius: 14px; padding: 16px 20px; font-size: 14px; line-height: 1.6; color: var(--ink-65); }
+  .extras-resumo strong { color: var(--ink); }
+
   /* ---------- observações (só texto, sem valor) ---------- */
   .observacoes { margin-top: 56px; }
 
@@ -740,7 +763,17 @@
     // uma observação chamada "O que está incluído" vira a lista do bloco de incluídos (uma linha por item)
     const ehIncluso = (p) => /inclu[ií]|incluso/i.test(p.nome || '');
     const inclusoDoPainel = pacotesTodos.find((p) => p.tipo === 'observacao' && ehIncluso(p) && p.descricao);
-    const observacoes = pacotesTodos.filter((p) => p.tipo === 'observacao' && p !== inclusoDoPainel);
+    const doPainel = pacotesTodos.filter((p) => p.tipo === 'observacao' && p !== inclusoDoPainel);
+    const ehPadrao = (dados.tipo_pagina || 'padrao') === 'padrao';
+    // observações fixas da página; uma do painel com o mesmo nome substitui, as outras entram depois
+    const fixas = !ehPadrao ? [] : [
+      { nome: 'Entrega e ajustes', descricao: 'O prazo começa a contar quando eu recebo o produto (quando houver envio) e o briefing completo, com tudo o que a marca precisa que apareça no vídeo.\n\nCada vídeo inclui 1 rodada de ajustes.' },
+      { nome: 'Direitos de uso', descricao: 'Uso orgânico nas redes da marca. O uso em anúncios (tráfego pago) vale pelo período indicado em cada formato. Prazos maiores são combinados à parte.' },
+      { nome: 'Pagamento', descricao: '50% na aprovação da proposta e 50% na entrega dos vídeos.' },
+    ];
+    const chaveNome = (p) => (p.nome || '').trim().toLowerCase();
+    const observacoes = fixas.map((f) => doPainel.find((p) => chaveNome(p) === chaveNome(f)) || f)
+      .concat(doPainel.filter((p) => !fixas.some((f) => chaveNome(f) === chaveNome(p))));
     // bloco de observações: título + texto livre, sem valor e sem botão
     const blocoObservacoes = () => {
       const bloco = el('div', 'observacoes');
@@ -756,13 +789,67 @@
       return bloco;
     };
     const avulsos = pacotesTodos.filter((p) => p.tipo === 'avulso');
-    const adicionais = pacotesTodos.filter((p) => p.tipo === 'adicional');
+    // o gancho é somado por quantidade; um adicional do painel com "gancho" no nome manda no valor e no texto
+    const ehExtra = (p) => /gancho/i.test(p.nome || '');
+    const adicionais = pacotesTodos.filter((p) => p.tipo === 'adicional' && !ehExtra(p));
+    let extras = pacotesTodos.filter((p) => p.tipo === 'adicional' && ehExtra(p));
+    if (!extras.length && ehPadrao) extras = [{ nome: 'Gancho extra', descricao: 'Uma abertura diferente para testar em anúncios', valor_final: 47 }];
+    const qtds = extras.map(() => 0);
+    const linksComExtras = []; // botões cuja mensagem leva junto os extras escolhidos
+    const escolhidos = () => extras.map((p, i) => qtds[i] ? `${qtds[i]}× ${p.nome}` : null).filter(Boolean).join(', ');
+    const totalExtras = () => extras.reduce((t, p, i) => t + qtds[i] * Number(p.valor_final || 0), 0);
     const aMarca = marcaCliente ? ` (${marcaCliente})` : '';
     const msg = (nome) => `Oi, Bruna! Vi o seu orçamento${aMarca} e tenho interesse em: ${nome}.`;
     const linkInteresse = (nome) => linkComMensagem(dados.contato_link, dados.contato_email, msg(nome));
     const abreFora = (a, href) => {
       a.href = href;
       if (/^https?:/i.test(href)) { a.target = '_blank'; a.rel = 'noopener'; }
+    };
+    const ligarInteresse = (a, nome) => { linksComExtras.push({ a, nome }); abreFora(a, linkInteresse(nome)); };
+    const atualizarLinks = () => linksComExtras.forEach(({ a, nome }) => {
+      const somar = escolhidos();
+      abreFora(a, linkComMensagem(dados.contato_link, dados.contato_email, msg(nome) + (somar ? ` Quero somar: ${somar} (${moeda(totalExtras())}).` : '')));
+    });
+    const blocoExtras = () => {
+      const bloco = el('div', 'wrap extras');
+      bloco.appendChild(el('h2', 'titulo', 'Para somar a qualquer pacote'));
+      const resumo = el('p', 'extras-resumo');
+      resumo.hidden = true;
+      resumo.setAttribute('aria-live', 'polite');
+      extras.forEach((p, i) => {
+        const linha = el('div', 'extra');
+        const texto = el('div', 'extra-texto');
+        texto.appendChild(el('span', 'extra-nome', p.nome));
+        if (p.descricao) texto.appendChild(el('span', 'extra-desc', p.descricao));
+        const caixa = el('div', 'extra-qtd');
+        const passo = el('div', 'passo');
+        const menos = el('button', null, '−');
+        const numero = el('output', null, '0');
+        const mais = el('button', null, '+');
+        menos.type = mais.type = 'button';
+        menos.setAttribute('aria-label', 'Diminuir ' + p.nome);
+        mais.setAttribute('aria-label', 'Aumentar ' + p.nome);
+        menos.disabled = true;
+        const mudar = (d) => {
+          qtds[i] = Math.min(20, Math.max(0, qtds[i] + d));
+          numero.textContent = qtds[i];
+          menos.disabled = qtds[i] === 0;
+          mais.disabled = qtds[i] === 20;
+          linha.classList.toggle('escolhido', qtds[i] > 0);
+          const lista = escolhidos();
+          resumo.hidden = !lista;
+          resumo.replaceChildren(el('strong', null, 'Adicionais escolhidos: '), `${lista} · ${moeda(totalExtras())} · Eles vão junto na mensagem do pacote que você escolher.`);
+          atualizarLinks();
+        };
+        menos.addEventListener('click', () => mudar(-1));
+        mais.addEventListener('click', () => mudar(1));
+        passo.append(menos, numero, mais);
+        caixa.append(el('span', null, 'Quantidade'), passo);
+        linha.append(texto, el('span', 'extra-valor', moeda(p.valor_final)), caixa);
+        bloco.appendChild(linha);
+      });
+      bloco.appendChild(resumo);
+      return bloco;
     };
     document.title = 'Orçamento | Bruna Medeiros';
 
@@ -837,7 +924,7 @@
           const detalhe = p.tipo === 'avulso' ? (p.itens || []).map(linhaItem).join(' · ') : p.descricao;
           if (detalhe) texto.appendChild(el('span', 'formato-detalhe', detalhe));
           linha.append(texto, el('span', 'formato-valor', moeda(p.valor_final)), icone(['M7 17 17 7', 'M8 7h9v9'], null, { grosso: true }));
-          abreFora(linha, linkInteresse(p.nome));
+          if (p.tipo === 'avulso') ligarInteresse(linha, p.nome); else abreFora(linha, linkInteresse(p.nome));
           li.appendChild(linha);
           lista.appendChild(li);
         });
@@ -899,7 +986,7 @@
         botao.append(`Quero o ${p.nome}`, icone(['M7 17 17 7', 'M8 7h9v9'], null, { grosso: true }));
         botao.lastChild.setAttribute('width', '14');
         botao.lastChild.setAttribute('height', '14');
-        abreFora(botao, linkInteresse(`pacote ${p.nome}`));
+        ligarInteresse(botao, `pacote ${p.nome}`);
         card.appendChild(botao);
         grade.appendChild(card);
       });
@@ -914,6 +1001,7 @@
       raiz.appendChild(wrap);
     }
 
+    if (extras.length && (pacotes.length || avulsos.length)) raiz.appendChild(blocoExtras());
     if (pacotes.length || avulsos.length || adicionais.length || inclusoDoPainel) raiz.appendChild(blocoFormatos());
     if (observacoes.length) {
       const wrap = el('div', 'wrap');

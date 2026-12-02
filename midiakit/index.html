@@ -1279,11 +1279,11 @@ a.info-value:hover{ text-decoration:underline; }
     barras('listaSeguimento', 'cardSeguimento', 'colAlcance', traduzir(ig.porSeguimento, { FOLLOWER: 'Seguidores', NON_FOLLOWER: 'Não seguidores', UNKNOWN: 'Outros' }));
     if (ig.porTipo){
       if (ig.porTipo.metrica === 'reach') document.getElementById('tituloTipos').textContent = 'Alcance por tipo de conteúdo';
-      barras('listaTipos', 'cardTipos', 'colAlcance', maiores(traduzir(ig.porTipo.itens, { REEL: 'Reels', REELS: 'Reels', POST: 'Posts', STORY: 'Stories', CAROUSEL_CONTAINER: 'Carrosséis', AD: 'Anúncios', IGTV: 'Vídeos' }), 5));
+      barras('listaTipos', 'cardTipos', 'colAlcance', maiores(traduzir(ig.porTipo.itens.filter(function(i){ return i.chave !== 'CAROUSEL_ITEM'; }), { REEL: 'Reels', REELS: 'Reels', POST: 'Posts', STORY: 'Stories', CAROUSEL_CONTAINER: 'Carrosséis', AD: 'Anúncios', IGTV: 'Vídeos' }), 5));
     }
     barras('listaGenero', 'cardGenero', 'colPublico', maiores(traduzir(ig.genero, { F: 'Mulheres', M: 'Homens', U: 'Não informado' }), 3));
-    // cidades e idades: a porcentagem é sobre todo o público, não só sobre as que aparecem
-    barras('listaCidades', 'cardCidades', 'colPublico', maiores(traduzir(ig.cidades, {}), 4).map(function(c){ return { nome: c.nome.split(',')[0], valor: c.valor }; }), somar(ig.cidades));
+    // cidades e idades: a porcentagem é sobre todo o público (a Meta só manda as maiores cidades)
+    barras('listaCidades', 'cardCidades', 'colPublico', maiores(traduzir(ig.cidades, {}), 4).map(function(c){ return { nome: c.nome.split(',')[0], valor: c.valor }; }), Math.max(somar(ig.genero), somar(ig.cidades)));
     barras('listaIdades', 'cardIdades', 'colPublico', maiores(traduzir(ig.idades, {}), 4), somar(ig.idades));
     desenharDestaques(ig.destaques);
   }

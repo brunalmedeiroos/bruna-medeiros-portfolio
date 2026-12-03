@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../painel-admin/css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261201a">
+<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261203d">
 <link rel="stylesheet" href="../painel-admin/css/planner.css?v=20261203c">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -2901,6 +2901,12 @@
           <button id="clientes-prompt-fechar" class="cal-btn cal-btn-icon" type="button" data-i18n-aria="fechar" aria-label="Fechar">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           </button>
+        </div>
+
+        <div class="clientes-prompt-planos">
+          <button type="button" class="clientes-nicho" data-prompt-plano="portfolio" data-i18n="clientes_plano_so_portfolio">Só Portfólio</button>
+          <button type="button" class="clientes-nicho" data-prompt-plano="completo" data-i18n="clientes_plano_completo">Completo (portfólio + Painel Creator)</button>
+          <span id="clientes-prompt-resumo" class="clientes-ajuda"></span>
         </div>
 
         <div class="clientes-prompt-corpo">
@@ -6109,7 +6115,16 @@
         clientes_enviando_imagem: 'Enviando...',
         clientes_f_descricao: 'Descrição curta',
         clientes_f_imagem_previa: 'Imagem de prévia',
-        clientes_gerar_portfolio: 'Gerar novo portfólio',
+        clientes_gerar_portfolio: 'Prompt Portfólio',
+        clientes_gerar_completo: 'Prompt Completo',
+        clientes_plano_so_portfolio: 'Só Portfólio',
+        clientes_plano_completo: 'Completo (portfólio + Painel Creator)',
+        clientes_prazo_plano: 'entrega em {n} dias úteis',
+        clientes_prazo_personalizado: 'entrega em {a} a {b} dias úteis',
+        clientes_prompt_portfolio_titulo: 'Prompt do plano Portfólio',
+        clientes_prompt_completo_titulo: 'Prompt do plano Completo',
+        clientes_prompt_estilo_titulo: 'Visual do Painel Creator (os dois planos)',
+        clientes_prompt_plano_ajuda: 'Entra no lugar da seção 5 da parte fixa. Se apagar tudo, volta o texto padrão.',
         instagram_visao_geral: '📊 Visão Geral',
         instagram_automacoes: '🤖 Automações',
         instagram_leads: 'Leads',
@@ -7555,7 +7570,16 @@
         clientes_enviando_imagem: 'Uploading...',
         clientes_f_descricao: 'Short description',
         clientes_f_imagem_previa: 'Preview image',
-        clientes_gerar_portfolio: 'Generate new portfolio',
+        clientes_gerar_portfolio: 'Portfolio prompt',
+        clientes_gerar_completo: 'Complete prompt',
+        clientes_plano_so_portfolio: 'Portfolio only',
+        clientes_plano_completo: 'Complete (portfolio + Painel Creator)',
+        clientes_prazo_plano: 'delivery in {n} business days',
+        clientes_prazo_personalizado: 'delivery in {a} to {b} business days',
+        clientes_prompt_portfolio_titulo: 'Portfolio plan prompt',
+        clientes_prompt_completo_titulo: 'Complete plan prompt',
+        clientes_prompt_estilo_titulo: 'Painel Creator look (both plans)',
+        clientes_prompt_plano_ajuda: 'Replaces section 5 of the fixed part. Clear it to restore the default text.',
         instagram_visao_geral: '📊 Overview',
         instagram_automacoes: '🤖 Automations',
         instagram_leads: 'Leads',
@@ -23952,17 +23976,97 @@ Antes de desistir de [resultado], vê isso.`;
       });
     }
 
-    // Parte fixa + ficha do modelo + dados da cliente, nessa ordem. O site agora sai no
-    // Cloudflare Pages, então qualquer "GitHub Pages" que apareça no texto é trocado.
+    // Os dois planos vendidos. Cada um tem o seu pedaço de prompt; o visual do
+    // Painel Creator vale para os dois. Os três textos são editáveis na aba e
+    // salvos em clientes_textos; campo apagado volta para o padrão abaixo.
+    const CLIENTES_PLANOS_PROMPT = {
+      portfolio: { nome: 'Portfólio', chave: 'prompt_plano_portfolio', valor: 350, dias: 5 },
+      completo: { nome: 'Completo', chave: 'prompt_plano_completo', valor: 597, dias: 7 },
+    };
+    const CLIENTES_ADICIONAL_PERSONALIZADO = 150;
+    const CLIENTES_PROMPT_PADRAO = {
+      prompt_estilo_painel: `#### Estilo do painel: Painel Creator (planner de papel)
+- O painel se chama "Painel Creator" (aba do navegador, menu e app instalado no celular). Embaixo do nome do painel vai o nome da cliente em Pinyon Script (Google Fonts), com uma faixa de marca-texto atrás: [nome da cliente].
+- Fontes: Fraunces nos títulos, Montserrat no texto e Pinyon Script só no nome.
+- Cores em variáveis CSS num bloco único no começo do CSS, fáceis de trocar: --destaque (cor escura principal), --fita (cor clara das fitas e marcações), --assinatura (cor do nome), --tinta e --bg. Escolher a partir da FICHA DE ESTILO e dos dados da cliente, com bom contraste. Cartões brancos sobre fundo quase branco.
+- Área principal com fundo de pontinhos, como página de caderno.
+- Menu lateral branco, recolhível, item ativo com fundo na cor da fita. Argolas de fichário na divisa entre o menu e o conteúdo. Sair e engrenagem no rodapé do menu.
+- Barra branca no topo: sininho (mensagens do formulário com contador e os avisos no celular, com ativar, testar e desativar) e uma bolinha com a inicial da cliente, que abre a troca de senha.
+- Cada aba começa com um título grande, marca-texto atrás e uma frase curta embaixo. Sem emojis nos títulos.
+- Abas internas como divisórias de fichário presas numa folha branca.
+- Cartões em destaque ganham um pedaço de fita no topo.
+- Celular (testar com 390px de largura): nada pode sair da tela para os lados. O menu continua lateral e abre pelo botão de três risquinhos. Uma barra só no topo: botão do menu, "Painel Creator", sininho e inicial. Sem barra de navegação embaixo. Abas internas viram uma grade de botões, números em duas colunas e tabelas largas rolam dentro da própria área.
+
+#### Avisos no celular (notificações)
+- Painel instalável: manifest, service worker sem cache e ícones com o monograma da cliente.
+- Web Push com um par de chaves VAPID novo, só desta cliente. Nunca reaproveitar chaves de outro projeto.
+- Tabelas painel_push_assinaturas e painel_avisos com RLS (is_owner()). Mensagem nova no formulário gera um aviso sozinha.
+- Edge Function push-avisos com "Verify JWT" desligado, conferindo dentro dela quem está chamando. O banco chama a função a cada minuto (pg_cron e pg_net).
+- Chaves secretas guardadas no Vault do Supabase. O SQL que tem as chaves fica fora do repositório.
+- Explicar o passo do iPhone: abrir no Safari, Compartilhar, Adicionar à Tela de Início e ativar pelo sininho.`,
+      prompt_plano_portfolio: `### 5. Painel administrativo (plano Portfólio)
+- Login com e-mail e senha (Supabase Auth). Só a dona acessa.
+- Aba **Portfólio**:
+  - **Números**: visitas (14 dias), visitantes únicos, cliques em botões, cliques pra entrar em contato, vídeos mais vistos e botões mais clicados.
+  - **Vídeos mais vistos**: miniatura vertical com a capa, visualizações, média assistida, quantos chegaram ao fim, trecho em que mais gente sai e uma barrinha de 10 quadradinhos.
+  - **Mensagens** recebidas pelo formulário.
+  - **Editar portfólio**: mostra o próprio site dentro do painel. Ela clica no que quer mudar (texto, foto, marca, vídeo, feedback, serviço, contato, data comemorativa) e edita na hora. Dá pra criar, reordenar, ocultar e voltar ao original.
+- **Ajuste de imagem antes de enviar**: janela com moldura (redonda pra marcas e feedbacks, retangular pra capa, vertical pro Sobre), com arrastar, zoom, cor de fundo ou transparente e a opção "Usar sem recortar".
+- Painel em português e inglês.
+- NÃO incluir neste plano: dashboard de rotina, calendário, campanhas, roteiros, tabela de valores e prospecção.
+- Na seção 6, ignorar a parte de a mensagem do formulário virar card em Prospecção.`,
+      prompt_plano_completo: `### 5. Painel administrativo (plano Completo)
+- Login com e-mail e senha (Supabase Auth). Só a dona acessa.
+- Aba **Portfólio**:
+  - **Números**: visitas (14 dias), visitantes únicos, cliques em botões, cliques pra entrar em contato, vídeos mais vistos e botões mais clicados.
+  - **Vídeos mais vistos**: miniatura vertical com a capa, visualizações, média assistida, quantos chegaram ao fim, trecho em que mais gente sai e uma barrinha de 10 quadradinhos.
+  - **Mensagens** recebidas pelo formulário.
+  - **Editar portfólio**: mostra o próprio site dentro do painel. Ela clica no que quer mudar (texto, foto, marca, vídeo, feedback, serviço, contato, data comemorativa) e edita na hora. Dá pra criar, reordenar, ocultar e voltar ao original.
+- **Ajuste de imagem antes de enviar**: janela com moldura (redonda pra marcas e feedbacks, retangular pra capa, vertical pro Sobre), com arrastar, zoom, cor de fundo ou transparente e a opção "Usar sem recortar".
+- Painel em português e inglês.
+- Além do portfólio, o painel organiza a rotina de creator:
+  - **Dashboard**: o dia de relance, com campanhas ativas, próximas entregas, tarefas e números do portfólio.
+  - **Calendário**: mês e semana, tarefas com repetição e checklist. As entregas das campanhas aparecem sozinhas.
+  - **Campanhas**: marca, etapa, entregáveis com prazo, valor, pagamento e links.
+  - **Roteiros**: ligados à campanha, com gancho, cenas e chamada final, e um link público só de leitura pra marca.
+  - **Tabela de valores com calculadora**: pacotes e adicionais (direitos de uso, exclusividade, urgência), com o total e um texto pronto pra copiar.
+  - **Prospecção**: marcas, contato, status e data de follow-up, que também gera aviso no celular. Cada mensagem do formulário vira um card.
+- Menu lateral: Dashboard, Calendário, UGC/Publicidade (Campanhas, Roteiros, Tabela de valores e Prospecção em divisórias) e Portfólio.
+- Criar as tabelas e o SQL dessas áreas, todas com RLS (is_owner()).
+- O painel é entregue vazio, sem dados de exemplo e sem nada de outra cliente.`,
+    };
+    const textoDoPrompt = (chave) => clientesTextos[chave] || CLIENTES_PROMPT_PADRAO[chave] || '';
+    let promptPlano = 'portfolio';
+    const planoDoCliente = (c) => (c && c.plano === 'Completo' ? 'completo' : c && c.plano === 'Portfólio' ? 'portfolio' : null);
+
+    // A parte fixa tem a seção "5. Painel administrativo" antiga: ela dá lugar ao
+    // painel do plano escolhido, sem mexer no resto do texto que foi editado.
+    function parteFixaComPlano(fixa, painel) {
+      const secao = /### 5\. Painel administrativo[\s\S]*?(?=\n### 6\.|$)/;
+      const texto = String(fixa || '');
+      return secao.test(texto) ? texto.replace(secao, () => painel + '\n') : `${texto}\n\n${painel}`;
+    }
+
+    // Parte fixa (com o painel do plano) + ficha do modelo + dados da cliente. O site
+    // sai no Cloudflare Pages, então qualquer "GitHub Pages" no texto é trocado.
     function montarPromptCompleto(id) {
       const texto = (s) => preencherColchetes(String(s || '').replace(/GitHub Pages/g, 'Cloudflare Pages'), promptForm);
-      return [texto(clientesTextos.prompt_parte_fixa), texto(fichaDoModelo(id)), montarDadosCliente(promptForm, id === 'personalizado')]
+      const plano = CLIENTES_PLANOS_PROMPT[promptPlano];
+      const painel = `${textoDoPrompt(plano.chave)}\n\n${textoDoPrompt('prompt_estilo_painel')}`;
+      const aviso = `PLANO CONTRATADO: ${plano.nome}${id === 'personalizado' ? ' com layout personalizado' : ''}. Entregue o que este plano pede, nem mais nem menos.`;
+      return [aviso, texto(parteFixaComPlano(clientesTextos.prompt_parte_fixa, painel)), texto(fichaDoModelo(id)), montarDadosCliente(promptForm, id === 'personalizado')]
         .map((s) => String(s || '').trim())
         .filter(Boolean)
         .join('\n\n');
     }
 
     function atualizarPromptTexto() {
+      const plano = CLIENTES_PLANOS_PROMPT[promptPlano];
+      const personalizado = promptModeloAberto === 'personalizado';
+      document.querySelectorAll('[data-prompt-plano]').forEach((b) => b.classList.toggle('ativo', b.dataset.promptPlano === promptPlano));
+      document.getElementById('clientes-prompt-resumo').textContent =
+        `${formatarMoeda(plano.valor + (personalizado ? CLIENTES_ADICIONAL_PERSONALIZADO : 0))} · ` +
+        tr(personalizado ? 'clientes_prazo_personalizado' : 'clientes_prazo_plano').replace('{n}', String(plano.dias)).replace('{a}', String(plano.dias + 5)).replace('{b}', String(plano.dias + 10));
       document.getElementById('clientes-prompt-texto').textContent = montarPromptCompleto(promptModeloAberto);
     }
 
@@ -23984,7 +24088,8 @@ Antes de desistir de [resultado], vê isso.`;
           <p class="clientes-vitrine-desc">${escapeHtml(descricao || '')}</p>
           <div class="clientes-vitrine-acoes">
             ${botaoVer}
-            <button type="button" class="cal-btn cal-btn-primario clientes-vitrine-gerar" data-gerar-modelo="${escaparAtributo(id)}">${escapeHtml(tr('clientes_gerar_portfolio'))}</button>
+            <button type="button" class="cal-btn cal-btn-primario clientes-vitrine-gerar" data-gerar-modelo="${escaparAtributo(id)}" data-plano="portfolio">${escapeHtml(tr('clientes_gerar_portfolio'))}</button>
+            <button type="button" class="cal-btn cal-btn-primario clientes-vitrine-gerar" data-gerar-modelo="${escaparAtributo(id)}" data-plano="completo">${escapeHtml(tr('clientes_gerar_completo'))}</button>
             <button type="button" class="cal-btn" data-editar-modelo="${escaparAtributo(id)}">${escapeHtml(tr('clientes_editar'))}</button>
           </div>
         </div>
@@ -24008,6 +24113,13 @@ Antes de desistir de [resultado], vê isso.`;
           <textarea class="clientes-textarea clientes-textarea-alta" data-texto="prompt_parte_fixa">${escapeHtml(clientesTextos.prompt_parte_fixa || '')}</textarea>
           <div class="clientes-card-acoes"><span class="clientes-salvo"></span></div>
         </div>
+        ${[['prompt_plano_portfolio', 'clientes_prompt_portfolio_titulo'], ['prompt_plano_completo', 'clientes_prompt_completo_titulo'], ['prompt_estilo_painel', 'clientes_prompt_estilo_titulo']].map(([chave, titulo]) => `
+        <div class="card clientes-bloco clientes-bloco-plano" data-salvavel>
+          <h3 class="card-titulo">${escapeHtml(tr(titulo))}</h3>
+          <p class="clientes-ajuda">${escapeHtml(tr('clientes_prompt_plano_ajuda'))} ${escapeHtml(tr('clientes_salvar_sozinho'))}</p>
+          <textarea class="clientes-textarea clientes-textarea-alta" data-texto="${chave}">${escapeHtml(textoDoPrompt(chave))}</textarea>
+          <div class="clientes-card-acoes"><span class="clientes-salvo"></span></div>
+        </div>`).join('')}
       `;
     }
 
@@ -24022,11 +24134,12 @@ Antes de desistir de [resultado], vê isso.`;
         .join('');
     }
 
-    function abrirModalPrompt(id) {
+    function abrirModalPrompt(id, plano) {
       const personalizado = id === 'personalizado';
       const modelo = clientesModelosCache.find((m) => m.id === id);
       if (!personalizado && !modelo) return;
       promptModeloAberto = id;
+      promptPlano = plano || planoDoCliente(clientesCache.find((c) => c.id === promptClienteId)) || promptPlano;
       document.getElementById('clientes-prompt-titulo').textContent =
         `${tr('clientes_prompt_do_modelo')} ${personalizado ? tr('clientes_personalizado_titulo') : modelo.nome}`;
       document.getElementById('clientes-prompt-personalizado').hidden = !personalizado;
@@ -24079,6 +24192,7 @@ Antes de desistir de [resultado], vê isso.`;
       // De uma cliente pra outra o formulário recomeça do zero (não carrega dados da anterior);
       // se estava só digitando sem cliente, o que foi digitado vai junto pro cadastro.
       promptForm = formDoCliente(cliente, anterior ? clientesFormVazio() : promptForm);
+      promptPlano = planoDoCliente(cliente) || promptPlano;
       preencherFormPrompt();
       atualizarPromptTexto();
       if (!anterior) agendarSalvarPrompt(0);
@@ -24327,7 +24441,7 @@ Antes de desistir de [resultado], vê isso.`;
         }
         const gerarModelo = alvo.closest('[data-gerar-modelo]');
         if (gerarModelo) {
-          abrirModalPrompt(gerarModelo.dataset.gerarModelo);
+          abrirModalPrompt(gerarModelo.dataset.gerarModelo, gerarModelo.dataset.plano);
           return;
         }
         const editarModelo = alvo.closest('[data-editar-modelo]');
@@ -24367,7 +24481,7 @@ Antes de desistir de [resultado], vê isso.`;
         }
         if (alvo.matches('[data-texto]')) {
           salvarTextoCliente(alvo.dataset.texto, alvo.value, alvo);
-          if (alvo.dataset.texto === 'prompt_parte_fixa' && promptModeloAberto) atualizarPromptTexto();
+          if (alvo.dataset.texto.startsWith('prompt_') && promptModeloAberto) atualizarPromptTexto();
         }
       });
 
@@ -24395,6 +24509,10 @@ Antes de desistir de [resultado], vê isso.`;
       document.getElementById('clientes-prompt-cliente').addEventListener('change', (e) => escolherClientePrompt(e.target.value));
       document.getElementById('clientes-prompt-copiar').addEventListener('click', (e) => clientesCopiar(document.getElementById('clientes-prompt-texto').textContent, e.currentTarget));
       document.getElementById('clientes-prompt-fechar').addEventListener('click', fecharModalPrompt);
+      document.querySelectorAll('[data-prompt-plano]').forEach((b) => b.addEventListener('click', () => {
+        promptPlano = b.dataset.promptPlano;
+        atualizarPromptTexto();
+      }));
       document.getElementById('clientes-prompt-overlay').addEventListener('click', (e) => {
         if (e.target.id === 'clientes-prompt-overlay') fecharModalPrompt();
       });

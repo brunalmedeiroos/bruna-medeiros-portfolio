@@ -6098,7 +6098,6 @@
         clientes_personalizado_ref_ph: 'Cole aqui o link, a descrição ou o texto da referência dela...',
         clientes_links_titulo: 'Links',
         clientes_link_apresentacao: 'Apresentação',
-        clientes_link_formulario: 'Formulário',
         clientes_link_termos: 'Termos',
         clientes_msgs_titulo: 'Mensagens da conversa',
         clientes_msg_primeira: '1. Primeira resposta',
@@ -6166,6 +6165,7 @@
         clientes_passo_previa: 'Prévia enviada',
         clientes_passo_ajuste1: '1ª rodada de ajustes feita',
         clientes_passo_ajuste2: '2ª rodada de ajustes feita',
+        clientes_form_copie_de_novo: 'O link não foi salvo. Toque na mensagem para copiar de novo.',
         clientes_form_titulo: 'Formulário completo',
         clientes_form_criar: 'Criar link do formulário',
         clientes_form_copiar: 'Copiar link',
@@ -7586,7 +7586,6 @@
         clientes_personalizado_ref_ph: 'Paste her link, description or reference text here...',
         clientes_links_titulo: 'Links',
         clientes_link_apresentacao: 'Presentation',
-        clientes_link_formulario: 'Form',
         clientes_link_termos: 'Terms',
         clientes_msgs_titulo: 'Conversation messages',
         clientes_msg_primeira: '1. First reply',
@@ -7654,6 +7653,7 @@
         clientes_passo_previa: 'Preview sent',
         clientes_passo_ajuste1: '1st revision round done',
         clientes_passo_ajuste2: '2nd revision round done',
+        clientes_form_copie_de_novo: 'The link was not saved. Tap the message to copy it again.',
         clientes_form_titulo: 'Full form',
         clientes_form_criar: 'Create form link',
         clientes_form_copiar: 'Copy link',
@@ -23681,7 +23681,6 @@ Antes de desistir de [resultado], vê isso.`;
     // ==========================================================================
     const CLIENTES_LINKS_TEXTOS = [
       { chave: 'link_apresentacao', rotulo: 'clientes_link_apresentacao' },
-      { chave: 'link_formulario', rotulo: 'clientes_link_formulario' },
       { chave: 'link_termos', rotulo: 'clientes_link_termos' },
       { chave: 'pix_chave', rotulo: 'clientes_pix_chave', semLink: true },
     ];
@@ -24760,7 +24759,7 @@ Antes de desistir de [resultado], vê isso.`;
         'valor da segunda parcela': valor ? formatarMoeda(valor / 2) : '',
         'data do prazo': prazo ? dataLocalDeISO(prazo).toLocaleDateString('pt-BR') : '',
         'link da apresentação': clientesTextos.link_apresentacao,
-        'link do formulário': clientesTextos.link_formulario,
+        'link do formulário': linkFormularioDaFicha(),
         'link dos termos': clientesTextos.link_termos,
         'link da prévia': campo('clientes-modal-site'),
         'chave pix': clientesTextos.pix_chave,
@@ -24789,8 +24788,11 @@ Antes de desistir de [resultado], vê isso.`;
       ao('clientes-modal-mensagens', 'click', (e) => {
         const botao = e.target.closest('[data-mensagem]');
         if (!botao) return;
+        // o link pessoal nasce na hora, antes de copiar (o celular só deixa copiar direto no toque)
+        const criouLink = /\[link do formulário\]/i.test(clientesTextos[botao.dataset.mensagem] || '') && prepararLinkFormulario();
         const { texto, faltando } = mensagemPreenchida(botao.dataset.mensagem);
         clientesCopiar(texto, botao);
+        if (criouLink) salvarLinkFormulario(criouLink);
         document.getElementById('clientes-modal-msg-aviso').textContent = faltando.length
           ? tr('clientes_msg_faltando').replace('{lista}', [...new Set(faltando)].join(', '))
           : tr('clientes_msg_pronta');
@@ -24824,9 +24826,35 @@ Antes de desistir de [resultado], vê isso.`;
       return data.dados_prompt || {};
     }
 
+    const novoCodigoFormulario = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+
+    function linkFormularioDaFicha() {
+      const cliente = clientesCache.find((c) => c.id === clienteAbertoId);
+      const codigo = cliente && cliente.dados_prompt && cliente.dados_prompt.form_token;
+      return codigo ? CLIENTES_FORM_URL + codigo : '';
+    }
+
+    // Se a ficha salva ainda não tem link, cria o código já na memória e devolve ele.
+    function prepararLinkFormulario() {
+      const cliente = clientesCache.find((c) => c.id === clienteAbertoId);
+      if (!cliente || linkFormularioDaFicha()) return null;
+      const codigo = novoCodigoFormulario();
+      cliente.dados_prompt = { ...(cliente.dados_prompt || {}), form_token: codigo };
+      return codigo;
+    }
+
+    async function salvarLinkFormulario(codigo) {
+      const cliente = clientesCache.find((c) => c.id === clienteAbertoId);
+      const ok = await mudarFormularioCliente((dados) => { if (!dados.form_token) dados.form_token = codigo; });
+      if (ok && cliente.dados_prompt.form_token === codigo) return;
+      if (!ok) delete cliente.dados_prompt.form_token;
+      renderizarFormularioCliente();
+      document.getElementById('clientes-modal-msg-aviso').textContent = tr('clientes_form_copie_de_novo');
+    }
+
     async function mudarFormularioCliente(mudar) {
       const cliente = clientesCache.find((c) => c.id === clienteAbertoId);
-      if (!cliente) return;
+      if (!cliente) return false;
       try {
         const dados = await dadosPromptAtuais(cliente.id);
         mudar(dados);
@@ -24834,15 +24862,17 @@ Antes de desistir de [resultado], vê isso.`;
         if (error) throw error;
         cliente.dados_prompt = dados;
         renderizarFormularioCliente();
+        return true;
       } catch (err) {
         console.error('Erro no link do formulário:', err);
         alertaErroClientes(err, 'erro_salvar_generico');
+        return false;
       }
     }
 
     function ligarFormularioCliente() {
       document.getElementById('clientes-form-criar').addEventListener('click', () => mudarFormularioCliente((dados) => {
-        if (!dados.form_token) dados.form_token = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+        if (!dados.form_token) dados.form_token = novoCodigoFormulario();
       }));
       document.getElementById('clientes-form-copiar').addEventListener('click', (e) => clientesCopiar(document.getElementById('clientes-form-link').value, e.currentTarget));
       document.getElementById('clientes-form-liberar').addEventListener('click', async () => {

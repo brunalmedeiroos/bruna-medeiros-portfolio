@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../painel-admin/css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261203g">
+<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261203h">
 <link rel="stylesheet" href="../painel-admin/css/planner.css?v=20261203c">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -237,7 +237,7 @@
             </div>
 
             <div class="card dsh-card">
-              <div class="dsh-topo"><svg class="dsh-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg><h3 class="dsh-titulo" data-i18n="dsh_trabalhos">Trabalhos &amp; entregas</h3><button type="button" class="dsh-ver" id="dsh-ver-trabalhos" data-i18n="dsh_ver_todos">Ver todos →</button></div>
+              <div class="dsh-topo"><svg class="dsh-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg><h3 class="dsh-titulo" data-i18n="dsh_trabalhos">Trabalhos &amp; Entregas</h3><button type="button" class="dsh-ver" id="dsh-ver-trabalhos" data-i18n="dsh_ver_todos">Ver todos →</button></div>
               <div id="dsh-trabalhos-lista" class="dsh-trabalhos"></div>
             </div>
           </div>
@@ -5101,7 +5101,7 @@
         dsh_tarefas: "Tarefas do dia",
         dsh_metas: "Metas do mês",
         dsh_pipeline: "Pipeline de conteúdos",
-        dsh_trabalhos: "Trabalhos & entregas",
+        dsh_trabalhos: "Trabalhos & Entregas",
         dsh_ver_todos: "Ver todos →",
         dsh_sem_tarefas: "Nenhuma tarefa para hoje ainda.",
         dsh_concluidas: "{feitas} de {total} concluídas",
@@ -5117,7 +5117,10 @@
         dsh_col_publicado: "Publicado",
         dsh_adicionar: "Adicionar",
         dsh_novo_titulo: "Título e Enter",
-        dsh_sem_trabalhos: "Nenhum trabalho cadastrado.",
+        dsh_sem_trabalhos: "Nenhum trabalho em andamento.",
+        dsh_pagamento: "Aguardando pagamento",
+        dsh_uso_imagem: "Período de uso de imagem",
+        dsh_ate: "até",
         dsh_concluido: "Concluído",
         dsh_aguardando: "Aguardando marca",
         dsh_andamento: "Em andamento",
@@ -6626,7 +6629,7 @@
         dsh_tarefas: "Today's tasks",
         dsh_metas: "Goals of the month",
         dsh_pipeline: "Content pipeline",
-        dsh_trabalhos: "Jobs & deliveries",
+        dsh_trabalhos: "Jobs & Deliveries",
         dsh_ver_todos: "See all →",
         dsh_sem_tarefas: "No tasks for today yet.",
         dsh_concluidas: "{feitas} of {total} done",
@@ -6642,7 +6645,10 @@
         dsh_col_publicado: "Published",
         dsh_adicionar: "Add",
         dsh_novo_titulo: "Title, then Enter",
-        dsh_sem_trabalhos: "No jobs yet.",
+        dsh_sem_trabalhos: "No jobs in progress.",
+        dsh_pagamento: "Waiting for payment",
+        dsh_uso_imagem: "Image usage period",
+        dsh_ate: "until",
         dsh_concluido: "Done",
         dsh_aguardando: "Waiting for brand",
         dsh_andamento: "In progress",
@@ -10552,23 +10558,41 @@
       });
     }
 
-    // Trabalhos & entregas: primeiro os em aberto, por prazo; sobrando lugar, os últimos entregues.
+    // Trabalhos & Entregas: só o que ainda está em andamento. Entregue e pago sai da lista,
+    // a não ser que a marca ainda esteja no período de uso de imagem.
+    function dshSituacaoTrabalho(t, hojeISO) {
+      if (t.status === 'Cancelado') return null;
+      if (t.status !== 'Entregue' && !t.conteudo_entregue) {
+        const aguarda = t.status === 'Aprovação Roteiro' || t.conteudo_enviado_aprovacao;
+        return aguarda ? { ordem: 0, classe: 'marca', chave: 'dsh_aguardando' } : { ordem: 0, classe: 'andamento', chave: 'dsh_andamento' };
+      }
+      if (t.status_pagamento === 'Pendente') return { ordem: 1, classe: 'marca', chave: 'dsh_pagamento' };
+      if (t.direitos_uso_ate && t.direitos_uso_ate >= hojeISO) return { ordem: 2, classe: 'uso', chave: 'dsh_uso_imagem' };
+      return null;
+    }
+
     function dshRenderTrabalhos() {
       const caixa = document.getElementById('dsh-trabalhos-lista');
       if (!caixa) return;
-      const prazo = (t) => t.data_entrega || '9999';
-      const abertos = ugcTrabalhosCache.filter((t) => !['Entregue', 'Cancelado'].includes(t.status)).sort((a, b) => prazo(a).localeCompare(prazo(b)));
-      const entregues = ugcTrabalhosCache.filter((t) => t.status === 'Entregue').sort((a, b) => (b.data_entrega || '').localeCompare(a.data_entrega || ''));
-      const lista = abertos.slice(0, 3).concat(entregues).slice(0, 4);
+      const hojeISO = dataParaISO(new Date());
+      const dataDe = (x) => (x.s.ordem === 2 ? x.t.direitos_uso_ate : x.t.data_entrega) || '9999';
+      const itens = ugcTrabalhosCache
+        .map((t) => ({ t, s: dshSituacaoTrabalho(t, hojeISO) }))
+        .filter((x) => x.s)
+        .sort((a, b) => a.s.ordem - b.s.ordem || dataDe(a).localeCompare(dataDe(b)))
+        .slice(0, 6);
+      const lista = itens.map((x) => x.t);
       if (!lista.length) {
         caixa.innerHTML = `<p class="texto-vazio">${escapeHtml(tr('dsh_sem_trabalhos'))}</p>`;
         return;
       }
       caixa.innerHTML = lista.map((t, i) => {
-        const aguarda = t.status === 'Aprovação Roteiro' || (t.conteudo_enviado_aprovacao && !t.conteudo_entregue);
-        const [classe, chave] = t.status === 'Entregue' ? ['feito', 'dsh_concluido'] : aguarda ? ['marca', 'dsh_aguardando'] : ['andamento', 'dsh_andamento'];
+        const { classe, chave, ordem } = itens[i].s;
         const n = qtdEntregaveisCampanha(t.id);
-        const detalhe = n ? `${n} ${tr(n === 1 ? 'dsh_entrega_um' : 'dsh_entrega_varias')}` : (t.data_entrega ? formatarDataCurta(new Date(t.data_entrega + 'T00:00:00')) : '');
+        const dia = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString(localeAtual());
+        const quantas = n ? `${n} ${tr(n === 1 ? 'dsh_entrega_um' : 'dsh_entrega_varias')}` : '';
+        const prazo = ordem === 2 ? `${tr('dsh_ate')} ${dia(t.direitos_uso_ate)}` : (!n && t.data_entrega ? dia(t.data_entrega) : '');
+        const detalhe = [quantas, prazo].filter(Boolean).join(' · ');
         return `<button type="button" class="dsh-trabalho" data-i="${i}">
           <span class="dsh-selo dsh-selo-${i % 3}">${escapeHtml((t.marca || '?').trim().charAt(0).toUpperCase())}</span>
           <span class="dsh-marca">${escapeHtml(t.marca || tr('ugc_sem_marca'))}<small>${escapeHtml(detalhe)}</small></span>

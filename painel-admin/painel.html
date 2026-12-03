@@ -2850,6 +2850,17 @@
         <h4 class="ugc-modal-secao-titulo"><span data-i18n="clientes_passos_titulo">Passo a passo</span> <span id="clientes-modal-passos-contagem" class="clientes-ajuda"></span></h4>
         <div id="clientes-modal-checklist" class="clientes-checklist"></div>
 
+        <h4 class="ugc-modal-secao-titulo" data-i18n="clientes_form_titulo">Formulário completo</h4>
+        <p id="clientes-form-status" class="clientes-ajuda" aria-live="polite"></p>
+        <div class="pl-modal-linha">
+          <div class="cal-form-campo"><input type="text" id="clientes-form-link" readonly hidden aria-label="Link do formulário"></div>
+        </div>
+        <div class="clientes-mensagens-prontas">
+          <button type="button" class="cal-btn" id="clientes-form-criar" data-i18n="clientes_form_criar">Criar link do formulário</button>
+          <button type="button" class="cal-btn cal-btn-primario" id="clientes-form-copiar" data-i18n="clientes_form_copiar">Copiar link</button>
+          <button type="button" class="cal-btn" id="clientes-form-liberar" data-i18n="clientes_form_liberar">Liberar novo envio</button>
+        </div>
+
         <h4 class="ugc-modal-secao-titulo" data-i18n="clientes_mensagens_prontas">Mensagens prontas</h4>
         <p class="clientes-ajuda" data-i18n="clientes_mensagens_dica">Toque para copiar já preenchida. A destacada é a da etapa atual.</p>
         <div id="clientes-modal-mensagens" class="clientes-mensagens-prontas"></div>
@@ -6155,6 +6166,16 @@
         clientes_passo_previa: 'Prévia enviada',
         clientes_passo_ajuste1: '1ª rodada de ajustes feita',
         clientes_passo_ajuste2: '2ª rodada de ajustes feita',
+        clientes_form_titulo: 'Formulário completo',
+        clientes_form_criar: 'Criar link do formulário',
+        clientes_form_copiar: 'Copiar link',
+        clientes_form_liberar: 'Liberar novo envio',
+        clientes_form_salvar_antes: 'Salve a ficha primeiro para criar o link.',
+        clientes_form_sem_link: 'Crie o link depois do pagamento de 50% e mande para a cliente.',
+        clientes_form_aguardando: 'Aguardando a cliente preencher.',
+        clientes_form_respondido: 'Respondido em {data}.',
+        clientes_form_confirmar: 'Liberar o formulário para a cliente preencher de novo? As respostas atuais continuam na ficha.',
+        clientes_form_mudou: 'A cliente enviou o formulário enquanto esta ficha estava aberta. Feche e abra a ficha de novo para ver as respostas.',
         clientes_passo_login: 'Login entregue e garantia de 30 dias iniciada',
         clientes_plano_so_portfolio: 'Só Portfólio',
         clientes_plano_completo: 'Completo (portfólio + Painel Creator)',
@@ -7633,6 +7654,16 @@
         clientes_passo_previa: 'Preview sent',
         clientes_passo_ajuste1: '1st revision round done',
         clientes_passo_ajuste2: '2nd revision round done',
+        clientes_form_titulo: 'Full form',
+        clientes_form_criar: 'Create form link',
+        clientes_form_copiar: 'Copy link',
+        clientes_form_liberar: 'Allow a new submission',
+        clientes_form_salvar_antes: 'Save the record first to create the link.',
+        clientes_form_sem_link: 'Create the link after the 50% payment and send it to the client.',
+        clientes_form_aguardando: 'Waiting for the client to fill it in.',
+        clientes_form_respondido: 'Answered on {data}.',
+        clientes_form_confirmar: 'Let the client fill in the form again? Current answers stay on the record.',
+        clientes_form_mudou: 'The client sent the form while this record was open. Close and reopen it to see the answers.',
         clientes_passo_login: 'Login delivered and 30-day warranty started',
         clientes_plano_so_portfolio: 'Portfolio only',
         clientes_plano_completo: 'Complete (portfolio + Painel Creator)',
@@ -8347,6 +8378,7 @@
       });
       document.getElementById('clientes-modal-add-link').addEventListener('click', adicionarLinkModal);
       ligarVendaModal();
+      ligarFormularioCliente();
 
       document.getElementById('fin-mes-anterior').addEventListener('click', () => financeiroNavegarMes(-1));
       document.getElementById('fin-mes-proximo').addEventListener('click', () => financeiroNavegarMes(1));
@@ -24281,7 +24313,14 @@ Antes de desistir de [resultado], vê isso.`;
       const cliente = clientesCache.find((c) => c.id === promptClienteId);
       if (!cliente) return;
       const f = promptForm;
-      const dados = { ...(cliente.dados_prompt || {}), nichos: f.nichos, destaques: f.destaques };
+      let noBanco;
+      try {
+        noBanco = await dadosPromptAtuais(cliente.id);
+      } catch (err) {
+        console.error('Erro ao conferir o cadastro antes de salvar o prompt:', err);
+        noBanco = cliente.dados_prompt || {};
+      }
+      const dados = { ...noBanco, nichos: f.nichos, destaques: f.destaques };
       CLIENTES_CAMPOS_DADOS.forEach((k) => { dados[k] = f[k]; });
       const linha = {
         instagram: f.instagram.trim() || null,
@@ -24758,6 +24797,60 @@ Antes de desistir de [resultado], vê isso.`;
       });
     }
 
+    // ---- Formulário completo: link pessoal da cliente ----
+    // O código do link e a data do envio ficam em clientes.dados_prompt; a função
+    // formulario-portfolio grava as respostas direto na ficha.
+    const CLIENTES_FORM_URL = 'https://brunamedeiros.com/portfolios/formulario/?c=';
+
+    function renderizarFormularioCliente() {
+      const cliente = clientesCache.find((c) => c.id === clienteAbertoId);
+      const dados = (cliente && cliente.dados_prompt) || {};
+      const campo = document.getElementById('clientes-form-link');
+      campo.value = dados.form_token ? CLIENTES_FORM_URL + dados.form_token : '';
+      campo.hidden = !dados.form_token;
+      document.getElementById('clientes-form-criar').hidden = !cliente || !!dados.form_token;
+      document.getElementById('clientes-form-copiar').hidden = !dados.form_token || !!dados.form_enviado_em;
+      document.getElementById('clientes-form-liberar').hidden = !dados.form_enviado_em;
+      document.getElementById('clientes-form-status').textContent = !cliente ? tr('clientes_form_salvar_antes')
+        : dados.form_enviado_em ? tr('clientes_form_respondido').replace('{data}', new Date(dados.form_enviado_em).toLocaleDateString('pt-BR'))
+        : tr(dados.form_token ? 'clientes_form_aguardando' : 'clientes_form_sem_link');
+    }
+
+    // Lê dados_prompt direto do banco: a cliente pode ter enviado o formulário
+    // depois que o painel carregou a lista.
+    async function dadosPromptAtuais(id) {
+      const { data, error } = await Auth.sb.from('clientes').select('dados_prompt').eq('id', id).single();
+      if (error) throw error;
+      return data.dados_prompt || {};
+    }
+
+    async function mudarFormularioCliente(mudar) {
+      const cliente = clientesCache.find((c) => c.id === clienteAbertoId);
+      if (!cliente) return;
+      try {
+        const dados = await dadosPromptAtuais(cliente.id);
+        mudar(dados);
+        const { error } = await Auth.sb.from('clientes').update({ dados_prompt: dados }).eq('id', cliente.id);
+        if (error) throw error;
+        cliente.dados_prompt = dados;
+        renderizarFormularioCliente();
+      } catch (err) {
+        console.error('Erro no link do formulário:', err);
+        alertaErroClientes(err, 'erro_salvar_generico');
+      }
+    }
+
+    function ligarFormularioCliente() {
+      document.getElementById('clientes-form-criar').addEventListener('click', () => mudarFormularioCliente((dados) => {
+        if (!dados.form_token) dados.form_token = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
+      }));
+      document.getElementById('clientes-form-copiar').addEventListener('click', (e) => clientesCopiar(document.getElementById('clientes-form-link').value, e.currentTarget));
+      document.getElementById('clientes-form-liberar').addEventListener('click', async () => {
+        if (!(await confirmarAcao(tr('clientes_form_confirmar'), { textoConfirmar: tr('clientes_form_liberar') }))) return;
+        mudarFormularioCliente((dados) => { delete dados.form_enviado_em; });
+      });
+    }
+
     // ---- Modal de cliente ----
     function adicionarLinkModal() {
       clientesModalLinks.push({ rotulo: '', url: '', tipo: 'privado' });
@@ -24861,6 +24954,7 @@ Antes de desistir de [resultado], vê isso.`;
       clientesPrazoAuto = prazoCalculado();
       document.getElementById('clientes-modal-msg-aviso').textContent = '';
       renderizarVendaModal();
+      renderizarFormularioCliente();
 
       document.getElementById('clientes-modal-excluir').hidden = !cliente;
       document.getElementById('clientes-modal-overlay').hidden = false;
@@ -24948,8 +25042,22 @@ Antes de desistir de [resultado], vê isso.`;
       };
 
       const anterior = clientesCache.find((c) => c.id === clienteAbertoId);
+      let dadosNoBanco = (anterior && anterior.dados_prompt) || {};
+      if (anterior) {
+        try {
+          dadosNoBanco = await dadosPromptAtuais(anterior.id);
+        } catch (err) {
+          console.error('Erro ao conferir o cadastro antes de salvar:', err);
+          alertaErroClientes(err, 'erro_salvar_generico');
+          return;
+        }
+        if (dadosNoBanco.form_enviado_em && dadosNoBanco.form_enviado_em !== (anterior.dados_prompt || {}).form_enviado_em) {
+          alert(tr('clientes_form_mudou'));
+          return;
+        }
+      }
       linha.dados_prompt = {
-        ...((anterior && anterior.dados_prompt) || {}),
+        ...dadosNoBanco,
         personalizado: document.getElementById('clientes-modal-personalizado').checked,
         checklist: clientesChecklist,
       };

@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Formulário do seu portfólio | Painel Creator</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" type="image/png" href="../../favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,700;0,900;1,700&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{--brown:#4b3935;--butter:#f5e1b4;--blue-dark:#5c6e91;--blue-light:#9cbbd8;--ink:#3b4a6b;--offwhite:#F1F1F1;--white:#FFFFFF;--linha:rgba(75,57,53,.16);--suave:rgba(75,57,53,.74)}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--offwhite) radial-gradient(rgba(75,57,53,.13) 1.3px,transparent 1.4px);background-size:22px 22px;color:var(--brown);font:400 15.5px/1.6 'Montserrat',system-ui,sans-serif;min-height:100vh}
+  [hidden]{display:none!important}
+  header{background:var(--white);border-bottom:1px solid var(--linha);padding:18px 20px;text-align:center;font:900 18px 'Fraunces',Georgia,serif}
+  main{max-width:640px;margin:0 auto;padding:28px 16px 60px}
+  h1{font:900 clamp(28px,7vw,38px)/1.15 'Fraunces',Georgia,serif;text-wrap:balance}
+  h2{font:700 24px/1.2 'Fraunces',Georgia,serif;margin-bottom:4px}
+  .marca{background:linear-gradient(transparent 62%,var(--butter) 62%,var(--butter) 92%,transparent 92%)}
+  .sub{color:var(--suave);margin-top:8px}
+  .progresso{display:flex;gap:6px;margin:22px 0 8px}
+  .progresso i{flex:1;height:7px;border-radius:99px;background:var(--white);border:1px solid var(--linha)}
+  .progresso i.feito{background:var(--brown);border-color:var(--brown)}
+  .contagem{font-size:12px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:var(--blue-dark);margin-bottom:12px}
+  .cartao{background:var(--white);border:1px solid var(--linha);border-radius:22px;padding:24px 20px;display:grid;gap:18px}
+  .campo{display:grid;gap:5px}
+  .rotulo{font-size:13.5px;font-weight:700}
+  .rotulo em{font-style:normal;font-weight:500;color:var(--suave)}
+  .dica{font-size:12.5px;color:var(--suave)}
+  input[type=text],input[type=email],input[type=tel],input[type=url],textarea{width:100%;padding:12px 14px;border:1.5px solid var(--linha);border-radius:12px;background:var(--white);color:var(--brown);font:500 16px 'Montserrat',sans-serif}
+  textarea{min-height:96px;resize:vertical}
+  input:focus,textarea:focus,button:focus-visible,.opcao:focus-within,.chip:focus-within{outline:3px solid var(--blue-dark);outline-offset:2px}
+  .opcoes{display:grid;gap:8px}
+  .opcao{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border:1.5px solid var(--linha);border-radius:14px;cursor:pointer;font-size:14.5px}
+  .opcao input{margin-top:4px;accent-color:var(--brown);flex:none}
+  .opcao:has(input:checked){border-color:var(--brown);background:var(--butter)}
+  .opcao small{display:block;color:var(--suave);font-size:12.5px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{cursor:pointer;position:relative}
+  .chip input{position:absolute;opacity:0}
+  .chip span{display:block;padding:8px 14px;border:1.5px solid var(--linha);border-radius:99px;font-size:13.5px;font-weight:600}
+  .chip input:checked+span{background:var(--brown);border-color:var(--brown);color:var(--white)}
+  .item{border:1.5px dashed var(--linha);border-radius:16px;padding:14px;display:grid;gap:9px}
+  .item-topo{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(--blue-dark)}
+  .tirar{border:0;background:none;color:var(--suave);font:600 13px 'Montserrat',sans-serif;cursor:pointer;text-decoration:underline;padding:4px}
+  .lista{display:grid;gap:10px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;padding:13px 24px;border-radius:99px;border:2px solid var(--brown);background:var(--brown);color:var(--white);font:700 15px 'Montserrat',sans-serif;cursor:pointer}
+  .btn.vazio{background:var(--white);color:var(--brown)}
+  .btn.mais{padding:9px 16px;font-size:13.5px;justify-self:start}
+  .btn:disabled{opacity:.55;cursor:default}
+  .acoes{display:flex;gap:10px;margin-top:18px}
+  .acoes .btn:last-child{margin-left:auto}
+  .termos{background:var(--offwhite);border-radius:14px;padding:16px;font-size:13.5px;display:grid;gap:9px}
+  .erro{margin-top:12px;background:var(--butter);border-radius:12px;padding:12px 14px;font-weight:600;font-size:14px}
+  .salvo{margin-top:14px;text-align:center;font-size:12.5px;color:var(--suave)}
+  .recado{text-align:center;justify-items:center;padding:40px 22px}
+</style>
+</head>
+<body>
+<header>Painel Creator</header>
+<main>
+
+  <section id="recado" class="cartao recado">
+    <h2 id="recadoTitulo">Abrindo o seu formulário...</h2>
+    <p id="recadoTexto" class="sub"></p>
+    <button type="button" class="btn" id="recadoBotao" hidden>Tentar de novo</button>
+  </section>
+
+  <div id="tudo" hidden>
+    <h1>Vamos montar o <span class="marca">seu portfólio</span></h1>
+    <p class="sub">São 4 passos, uns 10 minutos. O que você escrever fica guardado neste aparelho até enviar.</p>
+    <div class="progresso" id="progresso"><i></i><i></i><i></i><i></i></div>
+    <p class="contagem" id="contagem"></p>
+
+    <form id="form" novalidate>
+
+      <section class="cartao passo">
+        <h2>Sobre você</h2>
+        <label class="campo"><span class="rotulo">Nome completo</span><input type="text" name="nome" autocomplete="name" required></label>
+        <label class="campo"><span class="rotulo">Seu @ do Instagram</span><input type="text" name="instagram" autocapitalize="off" required></label>
+        <label class="campo"><span class="rotulo">Seu e-mail</span><input type="email" name="email" autocomplete="email" required></label>
+        <label class="campo"><span class="rotulo">Seu WhatsApp</span><input type="tel" name="whatsapp" autocomplete="tel" required></label>
+        <label class="campo"><span class="rotulo">Sua cidade <em>(opcional)</em></span><input type="text" name="cidade"></label>
+      </section>
+
+      <section class="cartao passo">
+        <h2>Plano e modelo</h2>
+        <div class="campo" data-grupo="plano"><span class="rotulo">Qual plano você escolheu?</span>
+          <div class="opcoes">
+            <label class="opcao"><input type="radio" name="plano" value="Portfólio" required><span>Portfólio, R$ 350<small>Seu site num dos modelos, com uma área para você atualizar vídeos, fotos e marcas.</small></span></label>
+            <label class="opcao"><input type="radio" name="plano" value="Completo"><span>Completo, R$ 597<small>Tudo isso e um painel para organizar a sua rotina de creator.</small></span></label>
+          </div>
+        </div>
+        <div class="campo" data-grupo="modelo"><span class="rotulo">Qual modelo você escolheu?</span>
+          <div class="opcoes">
+            <label class="opcao"><input type="radio" name="modelo" value="Penumbra Dourada" required><span>Penumbra Dourada</span></label>
+            <label class="opcao"><input type="radio" name="modelo" value="Água-Viva"><span>Água-Viva</span></label>
+            <label class="opcao"><input type="radio" name="modelo" value="Recorte &amp; Colagem"><span>Recorte &amp; Colagem</span></label>
+            <label class="opcao"><input type="radio" name="modelo" value="Clube Zine Varsity"><span>Clube Zine Varsity</span></label>
+            <label class="opcao"><input type="radio" name="modelo" value="Estúdio Folhagem"><span>Estúdio Folhagem</span></label>
+            <label class="opcao"><input type="radio" name="modelo" value="Personalizado"><span>Nenhum, quero um layout personalizado (+ R$ 150)</span></label>
+          </div>
+        </div>
+        <label class="campo"><span class="rotulo">Link de uma referência <em>(se quiser personalizado)</em></span><input type="url" name="referencia" placeholder="https://"></label>
+      </section>
+
+      <section class="cartao passo">
+        <h2>Conteúdo do site</h2>
+        <label class="campo"><span class="rotulo">Uma bio curta sobre você</span><textarea name="bio" required></textarea></label>
+        <div class="campo" data-grupo="nichos"><span class="rotulo">Seus nichos</span>
+          <div class="chips" id="nichos"></div>
+          <input type="text" name="outrosNichos" placeholder="Outros, separados por vírgula" aria-label="Outros nichos">
+        </div>
+        <label class="campo"><span class="rotulo">Serviços que você oferece</span><textarea name="servicos" required placeholder="Ex: vídeos UGC, fotos, roteiro"></textarea></label>
+        <label class="campo"><span class="rotulo">Link da pasta do Drive com as suas fotos</span>
+          <span class="dica">Fotos em boa qualidade e com nome. Ex: Foto capa, Foto sobre mim. Deixe a pasta como "qualquer pessoa com o link".</span>
+          <input type="url" name="fotos" placeholder="https://drive.google.com/..." required></label>
+        <div class="campo" data-grupo="videos"><span class="rotulo">Seus vídeos</span>
+          <span class="dica">Use links do YouTube como "não listado".</span>
+          <div class="lista" id="videos"></div>
+          <button type="button" class="btn vazio mais" data-mais="videos">+ Adicionar vídeo</button>
+        </div>
+        <label class="campo"><span class="rotulo">Marcas com que já trabalhou</span><textarea name="marcas" required placeholder="Um nome por linha"></textarea></label>
+        <label class="campo"><span class="rotulo">Link da pasta do Drive com os logos <em>(opcional)</em></span><input type="url" name="logos" placeholder="https://drive.google.com/..."></label>
+        <div class="campo"><span class="rotulo">Feedbacks que recebeu <em>(opcional)</em></span>
+          <div class="lista" id="feedbacks"></div>
+          <button type="button" class="btn vazio mais" data-mais="feedbacks">+ Adicionar feedback</button>
+        </div>
+        <label class="campo"><span class="rotulo">Contato que aparece no site</span><span class="dica">WhatsApp e e-mail que as marcas vão usar.</span><textarea name="contatoSite" required></textarea></label>
+        <label class="campo"><span class="rotulo">Cores preferidas e referências</span><span class="dica">Se já tiver identidade visual, conte aqui.</span><textarea name="cores" required></textarea></label>
+      </section>
+
+      <section class="cartao passo">
+        <h2>Detalhes e termos</h2>
+        <div class="campo" data-grupo="celular"><span class="rotulo">No celular, como você prefere o site?</span>
+          <div class="opcoes">
+            <label class="opcao"><input type="radio" name="celular" value="Site adaptado" required><span>Adaptado para o celular</span></label>
+            <label class="opcao"><input type="radio" name="celular" value="Igual ao do computador"><span>Igual ao do computador, reduzido</span></label>
+          </div>
+        </div>
+        <div class="campo" data-grupo="endereco"><span class="rotulo">Endereço do site</span>
+          <div class="opcoes">
+            <label class="opcao"><input type="radio" name="endereco" value="Endereço gratuito" required><span>Endereço gratuito<small>Ex: seunome.pages.dev</small></span></label>
+            <label class="opcao"><input type="radio" name="endereco" value="Quero comprar um domínio"><span>Quero comprar um domínio<small>Ex: seunome.com, comprado no seu nome</small></span></label>
+            <label class="opcao"><input type="radio" name="endereco" value="Já tenho um domínio"><span>Já tenho um domínio</span></label>
+          </div>
+          <input type="text" name="dominio" placeholder="Qual domínio? (se for o caso)" aria-label="Domínio ou nome desejado">
+        </div>
+        <div class="termos">
+          <p><b>Escopo:</b> o que está incluído no plano escolhido e o número de rodadas de ajuste.</p>
+          <p><b>Prazo:</b> conta a partir do formulário completo e da confirmação dos 50% iniciais.</p>
+          <p><b>Pagamento:</b> 50% para começar e 50% antes da entrega do login do painel, sem mensalidade.</p>
+          <p><b>Endereço:</b> o site fica num endereço gratuito (seunome.pages.dev). Se quiser domínio próprio, ele é comprado e pago por você, no seu nome.</p>
+          <p><b>Painel:</b> entregue como base pronta, sem atualizações futuras. Funciona no seu Supabase grátis, que pausa depois de 7 dias sem uso (para reativar, é só entrar e clicar em Restore).</p>
+          <p><b>Garantia:</b> 30 dias para corrigir erros. Depois disso, mudanças e novidades são orçadas à parte.</p>
+          <p>O conteúdo, os dados e o Supabase são seus. Se quiser levar o site para outro lugar, eu transfiro o repositório para você. Depois da garantia, você pode remover meu acesso ao Supabase quando quiser.</p>
+        </div>
+        <div class="campo" data-grupo="aceite">
+          <label class="opcao"><input type="checkbox" name="aceite" required><span>Li e concordo com os termos.</span></label>
+        </div>
+        <div class="campo" data-grupo="divulgacao"><span class="rotulo">Divulgação</span>
+          <div class="opcoes">
+            <label class="opcao"><input type="radio" name="divulgacao" value="Autoriza" required><span>Autorizo mostrar meu portfólio como exemplo do trabalho.</span></label>
+            <label class="opcao"><input type="radio" name="divulgacao" value="Não autoriza"><span>Não autorizo.</span></label>
+          </div>
+        </div>
+        <p class="dica">Seus dados são usados só para montar e entregar o seu portfólio.</p>
+      </section>
+
+      <p class="erro" id="erro" role="alert" hidden></p>
+      <div class="acoes">
+        <button type="button" class="btn vazio" id="voltar">Voltar</button>
+        <button type="submit" class="btn" id="avancar">Continuar</button>
+      </div>
+      <p class="salvo">Rascunho guardado neste aparelho.</p>
+    </form>
+  </div>
+</main>
+
+<script>
+(function () {
+  var FUNCAO = 'https://trfoymytrvdbslwizfqs.supabase.co/functions/v1/formulario-portfolio';
+  var parametros = new URLSearchParams(location.search);
+  var token = parametros.get('c') || '';
+  var previa = parametros.has('previa');
+  var CHAVE = 'formulario_portfolio_' + (token || 'previa');
+  var NICHOS = ['beleza', 'skincare', 'moda', 'comida', 'casa e decoração', 'fitness', 'maternidade', 'pet', 'viagem', 'tech'];
+  var LISTAS = {
+    videos: { nome: 'Vídeo', campos: [['link', 'url', 'Link do YouTube'], ['marca', 'text', 'Marca'], ['tipo', 'text', 'Nicho (ex: beleza)']], inicial: 1, max: 40 },
+    feedbacks: { nome: 'Feedback', campos: [['texto', 'text', 'O que disseram'], ['arroba', 'text', '@ de quem deu']], inicial: 0, max: 20 }
+  };
+  var el = function (id) { return document.getElementById(id); };
+  var form = el('form');
+  var passos = Array.prototype.slice.call(document.querySelectorAll('.passo'));
+  var atual = 0;
+
+  el('nichos').innerHTML = NICHOS.map(function (n) { return '<label class="chip"><input type="checkbox" name="nicho" value="' + n + '"><span>' + n + '</span></label>'; }).join('');
+
+  function novoItem(lista, valores) {
+    var def = LISTAS[lista], caixa = el(lista);
+    if (caixa.children.length >= def.max) return;
+    var item = document.createElement('div');
+    item.className = 'item';
+    item.innerHTML = '<div class="item-topo"><span></span><button type="button" class="tirar">Remover</button></div>';
+    def.campos.forEach(function (c) {
+      var i = document.createElement('input');
+      i.type = c[1]; i.placeholder = c[2]; i.setAttribute('aria-label', c[2]); i.dataset.k = c[0];
+      i.value = (valores && valores[c[0]]) || '';
+      item.appendChild(i);
+    });
+    item.querySelector('.tirar').onclick = function () { item.remove(); numerar(lista); guardar(); };
+    caixa.appendChild(item);
+    numerar(lista);
+  }
+  function numerar(lista) {
+    Array.prototype.forEach.call(el(lista).children, function (item, i) { item.querySelector('span').textContent = LISTAS[lista].nome + ' ' + (i + 1); });
+  }
+  function lerLista(lista) {
+    return Array.prototype.map.call(el(lista).children, function (item) {
+      var o = {};
+      item.querySelectorAll('[data-k]').forEach(function (i) { o[i.dataset.k] = i.value.trim(); });
+      return o;
+    }).filter(function (o) { return Object.keys(o).some(function (k) { return o[k]; }); });
+  }
+
+  function respostas() {
+    var r = {};
+    new FormData(form).forEach(function (v, k) { if (k !== 'nicho') r[k] = String(v).trim(); });
+    r.nichos = Array.prototype.map.call(form.querySelectorAll('[name=nicho]:checked'), function (i) { return i.value; });
+    r.aceite = form.elements.aceite.checked;
+    r.videos = lerLista('videos');
+    r.feedbacks = lerLista('feedbacks');
+    return r;
+  }
+  function preencher(r) {
+    Array.prototype.forEach.call(form.elements, function (c) {
+      if (!c.name || r[c.name] === undefined) {
+        if (c.name === 'nicho' && r.nichos) c.checked = r.nichos.indexOf(c.value) >= 0;
+        return;
+      }
+      if (c.type === 'radio') c.checked = r[c.name] === c.value;
+      else if (c.type === 'checkbox') c.checked = !!r[c.name];
+      else c.value = r[c.name];
+    });
+  }
+  function guardar() { try { localStorage.setItem(CHAVE, JSON.stringify(respostas())); } catch (e) {} }
+
+  // devolve o primeiro problema do passo, ou null
+  function problema(i) {
+    var campos = passos[i].querySelectorAll('input,textarea');
+    for (var n = 0; n < campos.length; n++) {
+      var c = campos[n];
+      if (!c.name) continue;
+      if (c.type !== 'radio' && c.type !== 'checkbox' && c.required) c.value = c.value.trim();
+      if (!c.checkValidity()) {
+        var rot = c.closest('.campo').querySelector('.rotulo');
+        var nome = rot ? rot.childNodes[0].textContent.trim() : 'Li e concordo com os termos';
+        var motivo = c.validity.typeMismatch ? (c.type === 'url' ? 'cole o link inteiro, começando com https://' : 'confira o e-mail') : 'falta preencher';
+        return { campo: c, texto: nome + ': ' + motivo + '.' };
+      }
+    }
+    if (i === 2) {
+      var r = respostas();
+      if (!r.nichos.length && !r.outrosNichos) return { campo: form.querySelector('[name=nicho]'), texto: 'Escolha pelo menos um nicho.' };
+      if (!r.videos.some(function (v) { return v.link; })) return { campo: el('videos').querySelector('input') || form.querySelector('[data-mais=videos]'), texto: 'Coloque o link de pelo menos um vídeo.' };
+    }
+    return null;
+  }
+  function avisar(texto) { el('erro').textContent = texto || ''; el('erro').hidden = !texto; }
+  function mostrar(i) {
+    atual = i;
+    passos.forEach(function (p, n) { p.hidden = n !== i; });
+    Array.prototype.forEach.call(el('progresso').children, function (b, n) { b.className = n <= i ? 'feito' : ''; });
+    el('contagem').textContent = 'Passo ' + (i + 1) + ' de ' + passos.length;
+    el('voltar').hidden = i === 0;
+    el('avancar').textContent = i === passos.length - 1 ? 'Enviar formulário' : 'Continuar';
+    avisar('');
+    window.scrollTo(0, 0);
+  }
+  function apontar(i, p) {
+    if (i !== atual) mostrar(i);
+    avisar(p.texto);
+    p.campo.focus();
+    p.campo.scrollIntoView({ block: 'center' });
+  }
+
+  function recado(titulo, texto, botao) {
+    el('tudo').hidden = true;
+    el('recado').hidden = false;
+    el('recadoTitulo').textContent = titulo;
+    el('recadoTexto').textContent = texto;
+    el('recadoBotao').hidden = !botao;
+    el('recadoBotao').onclick = botao || null;
+    window.scrollTo(0, 0);
+  }
+  function enviadoComSucesso() { recado('Recebi tudo! 💛', 'Agora é comigo. Qualquer dúvida, me chama no WhatsApp.'); }
+  function jaEnviado() { recado('Este formulário já foi enviado', 'Se precisar mudar alguma resposta, me chama no WhatsApp que eu libero de novo.'); }
+  function linkInvalido() { recado('Link não encontrado', 'Confira se você abriu o link inteiro ou peça um novo para mim no WhatsApp.'); }
+
+  function chamar(corpo) {
+    return fetch(FUNCAO, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(corpo) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j.status = r.status; return j; }); });
+  }
+
+  function comecar(cliente) {
+    var rascunho = null;
+    try { rascunho = JSON.parse(localStorage.getItem(CHAVE)); } catch (e) {}
+    var dados = rascunho || cliente || {};
+    preencher(dados);
+    Object.keys(LISTAS).forEach(function (l) {
+      el(l).textContent = '';
+      var itens = dados[l] || [];
+      for (var i = 0; i < Math.max(itens.length, LISTAS[l].inicial); i++) novoItem(l, itens[i]);
+    });
+    el('recado').hidden = true;
+    el('tudo').hidden = false;
+    mostrar(0);
+  }
+
+  function abrir() {
+    if (previa) return comecar({ nome: 'Marina Exemplo', instagram: '@marina.exemplo', whatsapp: '(00) 90000-0000', plano: 'Portfólio', modelo: 'Água-Viva' });
+    if (!/^[a-f0-9]{32}$/.test(token)) return linkInvalido();
+    recado('Abrindo o seu formulário...', '');
+    chamar({ acao: 'abrir', token: token }).then(function (j) {
+      if (j.status === 404) return linkInvalido();
+      if (!j.ok) throw new Error('falha');
+      if (j.enviado) return jaEnviado();
+      comecar(j.cliente);
+    }).catch(function () { recado('Não consegui abrir', 'Confira a internet e tente de novo.', abrir); });
+  }
+
+  form.addEventListener('input', guardar);
+  form.addEventListener('change', guardar);
+  document.querySelectorAll('[data-mais]').forEach(function (b) { b.onclick = function () { novoItem(b.dataset.mais); }; });
+  el('voltar').onclick = function () { mostrar(atual - 1); };
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var p = problema(atual);
+    if (p) return apontar(atual, p);
+    if (atual < passos.length - 1) { guardar(); return mostrar(atual + 1); }
+    for (var i = 0; i < passos.length; i++) { var q = problema(i); if (q) return apontar(i, q); }
+    if (previa) return enviadoComSucesso();
+    var botao = el('avancar');
+    botao.disabled = true; botao.textContent = 'Enviando...';
+    chamar({ acao: 'enviar', token: token, respostas: respostas() }).then(function (j) {
+      if (j.status === 409) return jaEnviado();
+      if (j.status === 404) return linkInvalido();
+      if (!j.ok) throw new Error(j.error || 'falha');
+      try { localStorage.removeItem(CHAVE); } catch (err) {}
+      enviadoComSucesso();
+    }).catch(function () {
+      avisar('Não consegui enviar agora. As suas respostas continuam guardadas, tente de novo em um minuto.');
+    }).then(function () { botao.disabled = false; botao.textContent = 'Enviar formulário'; });
+  });
+
+  abrir();
+})();
+</script>
+</body>
+</html>

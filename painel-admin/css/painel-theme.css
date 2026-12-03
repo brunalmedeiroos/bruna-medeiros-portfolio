@@ -16673,3 +16673,95 @@ body:has(#est-mini) #rt-aviso-ajuste {
     margin: 12mm;
   }
 }
+
+/* ---------- Dashboard: semana, tarefas, metas, pipeline e trabalhos ---------- */
+.painel-body .dsh-lema { margin: 4px 0 0; font-size: 15px; color: var(--texto-suave); }
+.painel-body #panel-overview .dash-cabecalho .saudacao { color: var(--coral-hover); }
+.painel-body .dsh-linha1,
+.painel-body .dsh-linha2 { display: grid; gap: 20px; align-items: stretch; }
+.painel-body .dsh-linha1 { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); }
+.painel-body .dsh-linha2 { grid-template-columns: minmax(0, 2fr) minmax(0, 1.3fr); }
+.painel-body .dsh-card { display: flex; flex-direction: column; gap: 14px; padding: 22px; margin: 0; min-width: 0; }
+.painel-body .dsh-topo { display: flex; align-items: center; gap: 10px; }
+.painel-body .dsh-icone { width: 26px; height: 26px; flex: none; color: var(--coral-hover); }
+.painel-body .dsh-titulo { flex: 1; margin: 0; font-family: var(--fonte-titulo); font-size: 19px; color: var(--grafite); }
+.painel-body .dsh-nota { font-size: 12px; font-weight: 600; color: var(--texto-suave); text-align: right; }
+.painel-body .dsh-card button { font-family: inherit; color: var(--grafite); cursor: pointer; }
+
+.painel-body .dsh-dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.painel-body .dsh-dia { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 11px; border: 1px solid rgba(var(--grafite-rgb), 0.12); border-radius: 12px; background: var(--branco); font-size: 12px; font-weight: 600; }
+.painel-body .dsh-dia strong { font-size: 15px; }
+.painel-body .dsh-dia.hoje { border-color: var(--coral); }
+.painel-body .dsh-dia.ativo { background: rgba(var(--coral-rgb), 0.45); border-color: transparent; }
+.painel-body .dsh-dia.tem::after { content: ""; position: absolute; bottom: 4px; width: 5px; height: 5px; border-radius: 50%; background: var(--coral-hover); }
+
+.painel-body .dsh-evento { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid rgba(var(--grafite-rgb), 0.08); }
+.painel-body .dsh-ponto { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; background: none; flex: none; }
+.painel-body .dsh-ponto span { width: 11px; height: 11px; border-radius: 50%; background: var(--coral); }
+.painel-body .dsh-evento-nome { flex: 1; min-width: 0; padding: 0; border: 0; background: none; text-align: left; font-size: 14px; overflow-wrap: anywhere; }
+.painel-body .dsh-evento.feito .dsh-evento-nome { text-decoration: line-through; color: var(--texto-suave); }
+.painel-body .dsh-evento.feito .dsh-ponto span { opacity: 0.35; }
+.painel-body .dsh-hora { font-size: 12px; font-weight: 700; white-space: nowrap; }
+
+.painel-body .dsh-barra { display: block; height: 10px; border-radius: 10px; background: rgba(var(--coral-rgb), 0.2); overflow: hidden; }
+.painel-body .dsh-barra > span { display: block; height: 100%; width: 0; border-radius: 10px; background: var(--coral); transition: width 0.25s; }
+.painel-body .dsh-checks:empty { display: none; }
+.painel-body .dsh-checks { display: flex; flex-direction: column; gap: 0; margin: 0; }
+.painel-body .dsh-checks .dash-check-item { display: flex; align-items: center; gap: 12px; margin: 0; padding: 7px 0; min-height: 0; border: 0; border-bottom: 1px solid rgba(var(--grafite-rgb), 0.08); border-radius: 0; background: none; box-shadow: none; }
+.painel-body .dsh-checks .dash-check-item input[type="checkbox"] { width: 20px; height: 20px; flex: none; margin: 0; accent-color: var(--coral); }
+.painel-body .dsh-checks .dash-check-texto { flex: 1; min-width: 0; font-size: 14px; }
+.painel-body .dsh-card .dash-sino:not(.ativo) { opacity: 0; }
+.painel-body .dsh-card .dash-sino.ativo { padding: 2px 6px; font-size: 0; background: none; }
+.painel-body .dsh-card .dash-sino.ativo::before { content: "🔔"; font-size: 12px; }
+.painel-body .dsh-card .dash-check-excluir { opacity: 0; }
+.painel-body .dsh-card :is(.dash-check-item, .dsh-evento):hover :is(.dash-sino, .dash-check-excluir),
+.painel-body .dsh-card :is(.dash-sino, .dash-check-excluir):focus-visible { opacity: 1; }
+@media (hover: none) {
+  .painel-body .dsh-card .dash-sino:not(.ativo),
+  .painel-body .dsh-card .dash-check-excluir { opacity: 0.55; }
+}
+
+.painel-body .dsh-metas { display: flex; flex-direction: column; gap: 18px; }
+.painel-body .dsh-meta { display: flex; flex-direction: column; gap: 8px; padding: 0; border: 0; background: none; text-align: left; }
+.painel-body .dsh-meta-linha { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+
+.painel-body .dsh-pipeline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; flex: 1; }
+.painel-body .dsh-coluna { display: flex; flex-direction: column; gap: 8px; padding: 12px 10px; border-radius: 14px; border: 1px solid rgba(var(--grafite-rgb), 0.07); }
+.painel-body .dsh-coluna h4 { margin: 0 0 2px; font-size: 13px; font-weight: 700; color: var(--grafite); }
+.painel-body .dsh-col-ideias { background: rgba(255, 247, 197, 0.6); --dsh-cor: var(--grafite); }
+.painel-body .dsh-col-gravando { background: rgba(var(--coral-rgb), 0.24); --dsh-cor: var(--coral-hover); }
+.painel-body .dsh-col-editando { background: rgba(var(--grafite-rgb), 0.07); --dsh-cor: rgba(var(--grafite-rgb), 0.55); }
+.painel-body .dsh-col-publicado { background: rgba(45, 122, 79, 0.11); --dsh-cor: var(--sucesso); }
+.painel-body .dsh-cartao { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px; border: 0; border-radius: 10px; background: var(--branco); text-align: left; font-size: 12px; font-weight: 600; box-shadow: 0 2px 6px rgba(var(--grafite-rgb), 0.07); }
+.painel-body .dsh-cartao i { width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--dsh-cor); }
+.painel-body .dsh-cartao span { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.painel-body .dsh-mais { align-self: flex-start; margin-top: auto; padding: 6px 4px; border: 0; background: none; font-size: 12px; font-weight: 700; }
+.painel-body .dsh-novo { width: 100%; min-width: 0; margin-top: auto; padding: 8px; border: 1px solid var(--borda); border-radius: 10px; font: inherit; font-size: 12px; }
+
+.painel-body .dsh-ver { padding: 0; border: 0; background: none; font-size: 12px; font-weight: 700; white-space: nowrap; }
+.painel-body .dsh-trabalhos { display: flex; flex-direction: column; }
+.painel-body .dsh-trabalho { display: flex; align-items: center; gap: 12px; padding: 11px 0; border: 0; border-bottom: 1px solid rgba(var(--grafite-rgb), 0.08); background: none; text-align: left; }
+.painel-body .dsh-trabalho:last-child { border-bottom: 0; }
+.painel-body .dsh-selo { display: grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 12px; font-family: var(--fonte-titulo); font-size: 18px; font-weight: 700; }
+.painel-body .dsh-selo-0 { background: var(--butter); }
+.painel-body .dsh-selo-1 { background: rgba(var(--coral-rgb), 0.35); }
+.painel-body .dsh-selo-2 { background: rgba(var(--grafite-rgb), 0.09); }
+.painel-body .dsh-marca { display: flex; flex-direction: column; flex: 1; min-width: 0; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.painel-body .dsh-marca small { font-size: 12px; font-weight: 500; color: var(--texto-suave); }
+.painel-body .dsh-status { padding: 6px 11px; border-radius: 20px; font-size: 11px; font-weight: 700; text-align: center; }
+.painel-body .dsh-status-andamento { background: rgba(var(--coral-rgb), 0.28); }
+.painel-body .dsh-status-marca { background: var(--butter); }
+.painel-body .dsh-status-feito { background: rgba(45, 122, 79, 0.14); color: var(--sucesso); }
+
+@media (max-width: 1250px) {
+  .painel-body .dsh-linha1 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .painel-body .dsh-linha1 > :first-child { grid-column: 1 / -1; }
+  .painel-body .dsh-linha2 { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 768px) {
+  .painel-body .dsh-linha1,
+  .painel-body .dsh-linha2 { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .painel-body .dsh-card { padding: 16px; }
+  .painel-body .dsh-pipeline { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+}

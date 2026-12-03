@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="css/painel-theme.css?v=20261203f">
+<link rel="stylesheet" href="css/painel-theme.css?v=20261203g">
 <link rel="stylesheet" href="css/planner.css?v=20261203c">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -195,6 +195,7 @@
             <div class="dash-capa-rodape">
               <div class="dash-capa-texto">
                 <h2 class="saudacao" id="dash-saudacao">Bom dia, Bru!</h2>
+                <p class="dsh-lema" data-i18n="dsh_lema">Seu hub de criação, jobs e rotina como creator.</p>
               </div>
               <div class="dash-capa-acoes">
                 <button type="button" id="btn-nota-abrir" class="dash-nota-icone" title="Nota rápida" aria-label="Nota rápida">
@@ -205,28 +206,40 @@
             </div>
           </div>
 
-          <!-- Hoje: compromissos do Calendário (só leitura) e checklist do dia (separado
-               do Calendário, não sincroniza com o Google) no mesmo card. -->
-          <div class="dash-duplo">
-          <div class="card dash-card-hoje">
-            <h3 class="dash-hoje-titulo">☀️ Hoje</h3>
-            <div id="dash-hoje-lista" class="dash-hoje-linhas"></div>
-            <div id="dash-check-lista" class="dash-hoje-linhas"></div>
-            <p class="texto-vazio" id="dash-hoje-vazio" hidden>Nada marcado para hoje ainda.</p>
-            <form id="dash-check-form" class="dash-check-form" autocomplete="off">
-              <input type="text" id="dash-check-input" placeholder="+ Adicionar tarefa de hoje" maxlength="200">
-            </form>
-            <p class="dash-aviso" id="dash-aviso-tabelas" hidden>Falta rodar o arquivo dashboard.sql no Supabase pra usar o checklist e as notas.</p>
+          <div class="dsh-linha1">
+            <div class="card dsh-card">
+              <div class="dsh-topo"><svg class="dsh-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><h3 class="dsh-titulo" data-i18n="dsh_semana">Minha semana</h3><span class="dsh-nota" id="dsh-semana-intervalo"></span></div>
+              <div class="dsh-dias" id="dsh-dias"></div>
+              <div class="dsh-eventos" id="dash-hoje-lista"></div>
+            </div>
+
+            <div class="card dsh-card">
+              <div class="dsh-topo"><svg class="dsh-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8 12 3 3 5-6"/></svg><h3 class="dsh-titulo" data-i18n="dsh_tarefas">Tarefas do dia</h3><span class="dsh-nota" id="dsh-tarefas-conta"></span></div>
+              <div class="dsh-barra"><span id="dsh-tarefas-barra"></span></div>
+              <div id="dash-check-lista" class="dash-hoje-linhas dsh-checks"></div>
+              <p class="texto-vazio" id="dash-hoje-vazio" hidden data-i18n="dsh_sem_tarefas">Nenhuma tarefa para hoje ainda.</p>
+              <form id="dash-check-form" class="dash-check-form" autocomplete="off">
+                <input type="text" id="dash-check-input" placeholder="+ Adicionar tarefa de hoje" maxlength="200">
+              </form>
+              <p class="dash-aviso" id="dash-aviso-tabelas" hidden>Falta rodar o arquivo dashboard.sql no Supabase pra usar o checklist e as notas.</p>
+            </div>
+
+            <div class="card dsh-card">
+              <div class="dsh-topo"><svg class="dsh-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg><h3 class="dsh-titulo" data-i18n="dsh_metas">Metas do mês</h3></div>
+              <div id="dsh-metas-lista" class="dsh-metas"></div>
+            </div>
           </div>
 
-          <!-- Precisa da sua atenção: junta, sozinho, o que está pendente em UGC/Publi
-               (entregas, pagamentos, contratos, aprovações) e no Calendário (tarefas atrasadas). -->
-          <div class="card dash-card-hoje dash-card-atencao">
-            <h3 class="dash-hoje-titulo" data-i18n="dash_atencao_titulo">🚨 Precisa da sua atenção</h3>
-            <div id="dash-atencao-lista" class="dash-hoje-linhas"></div>
-            <p class="texto-vazio" id="dash-atencao-vazio" hidden data-i18n="dash_atencao_tudo_em_dia">✨ Tudo em dia por aqui!</p>
-            <button type="button" id="dash-atencao-ver-tudo" class="dash-atencao-ver-tudo" hidden></button>
-          </div>
+          <div class="dsh-linha2">
+            <div class="card dsh-card">
+              <div class="dsh-topo"><svg class="dsh-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="4"/><path d="m10 9 5 3-5 3z"/></svg><h3 class="dsh-titulo" data-i18n="dsh_pipeline">Pipeline de conteúdos</h3></div>
+              <div id="dsh-pipeline" class="dsh-pipeline"></div>
+            </div>
+
+            <div class="card dsh-card">
+              <div class="dsh-topo"><svg class="dsh-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="12" rx="3"/><path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 13h18"/></svg><h3 class="dsh-titulo" data-i18n="dsh_trabalhos">Trabalhos &amp; entregas</h3><button type="button" class="dsh-ver" id="dsh-ver-trabalhos" data-i18n="dsh_ver_todos">Ver todos →</button></div>
+              <div id="dsh-trabalhos-lista" class="dsh-trabalhos"></div>
+            </div>
           </div>
           <!-- O card "Avisos no celular" só aparece aqui enquanto as notificações não estiverem ativadas neste aparelho; depois fica em Perfil > Notificação. -->
           <div id="aviso-host-dash">
@@ -5083,6 +5096,33 @@
         saudacao_bom_dia: 'Bom dia',
         saudacao_boa_tarde: 'Boa tarde',
         saudacao_boa_noite: 'Boa noite',
+        dsh_lema: "Seu hub de criação, jobs e rotina como creator.",
+        dsh_semana: "Minha semana",
+        dsh_tarefas: "Tarefas do dia",
+        dsh_metas: "Metas do mês",
+        dsh_pipeline: "Pipeline de conteúdos",
+        dsh_trabalhos: "Trabalhos & entregas",
+        dsh_ver_todos: "Ver todos →",
+        dsh_sem_tarefas: "Nenhuma tarefa para hoje ainda.",
+        dsh_concluidas: "{feitas} de {total} concluídas",
+        dsh_marcar_feito: "Marcar como feito",
+        dsh_dia_todo: "Dia todo",
+        dsh_dia_livre: "Nada marcado nesse dia.",
+        dsh_entrega: "Entrega",
+        dsh_sem_metas: "Nenhuma meta ainda.",
+        dsh_criar_meta: "+ Criar meta",
+        dsh_col_ideias: "Ideias",
+        dsh_col_gravando: "Gravando",
+        dsh_col_editando: "Editando",
+        dsh_col_publicado: "Publicado",
+        dsh_adicionar: "Adicionar",
+        dsh_novo_titulo: "Título e Enter",
+        dsh_sem_trabalhos: "Nenhum trabalho cadastrado.",
+        dsh_concluido: "Concluído",
+        dsh_aguardando: "Aguardando marca",
+        dsh_andamento: "Em andamento",
+        dsh_entrega_um: "entrega",
+        dsh_entrega_varias: "entregas",
         atencao_entregas_atrasadas: 'Entregas atrasadas',
         atencao_pagamentos_pendentes: 'Pagamentos pendentes',
         atencao_direitos_uso: 'Direitos de uso vencendo',
@@ -6581,6 +6621,33 @@
         saudacao_bom_dia: 'Good morning',
         saudacao_boa_tarde: 'Good afternoon',
         saudacao_boa_noite: 'Good evening',
+        dsh_lema: "Your hub for creating, jobs and routine as a creator.",
+        dsh_semana: "My week",
+        dsh_tarefas: "Today's tasks",
+        dsh_metas: "Goals of the month",
+        dsh_pipeline: "Content pipeline",
+        dsh_trabalhos: "Jobs & deliveries",
+        dsh_ver_todos: "See all →",
+        dsh_sem_tarefas: "No tasks for today yet.",
+        dsh_concluidas: "{feitas} of {total} done",
+        dsh_marcar_feito: "Mark as done",
+        dsh_dia_todo: "All day",
+        dsh_dia_livre: "Nothing scheduled on this day.",
+        dsh_entrega: "Delivery",
+        dsh_sem_metas: "No goals yet.",
+        dsh_criar_meta: "+ New goal",
+        dsh_col_ideias: "Ideas",
+        dsh_col_gravando: "Filming",
+        dsh_col_editando: "Editing",
+        dsh_col_publicado: "Published",
+        dsh_adicionar: "Add",
+        dsh_novo_titulo: "Title, then Enter",
+        dsh_sem_trabalhos: "No jobs yet.",
+        dsh_concluido: "Done",
+        dsh_aguardando: "Waiting for brand",
+        dsh_andamento: "In progress",
+        dsh_entrega_um: "delivery",
+        dsh_entrega_varias: "deliveries",
         atencao_entregas_atrasadas: 'Overdue deliveries',
         atencao_pagamentos_pendentes: 'Pending payments',
         atencao_direitos_uso: 'Usage rights expiring',
@@ -7857,6 +7924,7 @@
       ugcAbaCarregada = true;
       carregarUGC();
       dashCarregar();
+      dshCarregar();
     })();
 
     // ==========================================================================
@@ -10232,6 +10300,9 @@
         renderizarCabecalhoDashboard();
         renderizarHojeDashboard();
         dashCarregarChecklist();
+        dshRenderMetas();
+        dshRenderPipeline();
+        dshRenderTrabalhos();
       }
 
       // O cofre tranca sempre que sai da aba Ferramentas.
@@ -10342,50 +10413,183 @@
 
     function renderizarCabecalhoDashboard() {
       const nome = (configCache && configCache.nome) || 'Bru';
-      document.getElementById('dash-saudacao').textContent = `${saudacaoPorHorario()}, ${nome}!`;
+      document.getElementById('dash-saudacao').textContent = `${saudacaoPorHorario()}, ${nome}! ✨`;
       document.getElementById('dash-data').textContent = dataDashboardPorExtenso(new Date());
     }
 
-    // Compromissos de hoje: só lê a mesma tarefasCache do Calendário (que já
-    // traz o que veio do Google Agenda). São eventos, não tarefas: sem check,
-    // sem editar. Clicar leva pro Calendário.
+    // Minha semana: lê a mesma tarefasCache do Calendário e as entregas de UGC.
+    // Clicar num dia mostra os compromissos dele; clicar na bolinha marca como feito.
+    let dshDiaSel = null;
+
     function renderizarHojeDashboard() {
       renderizarPrecisaAtencao();
-      const hojeISO = dataParaISO(new Date());
-      const doDia = tarefasCache
-        .filter((t) => t.data === hojeISO)
-        .sort((a, b) => (a.hora_inicio || '').localeCompare(b.hora_inicio || ''));
+      const hoje = new Date();
+      const hojeISO = dataParaISO(hoje);
+      const segunda = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - ((hoje.getDay() + 6) % 7));
+      const dias = Array.from({ length: 7 }, (_, i) => new Date(segunda.getFullYear(), segunda.getMonth(), segunda.getDate() + i));
+      const isos = dias.map((d) => dataParaISO(d));
+      if (!isos.includes(dshDiaSel)) dshDiaSel = hojeISO;
+      const curto = (d) => d.toLocaleDateString(localeAtual(), { day: '2-digit', month: 'short' }).replace(/\./g, '').replace(' de ', ' ');
+      document.getElementById('dsh-semana-intervalo').textContent = `${curto(dias[0])} – ${curto(dias[6])}`;
+
+      const caixaDias = document.getElementById('dsh-dias');
+      caixaDias.innerHTML = dias.map((d, i) => {
+        const iso = isos[i];
+        const nome = d.toLocaleDateString(localeAtual(), { weekday: 'short' }).replace('.', '').slice(0, 3);
+        const tem = tarefasCache.some((t) => t.data === iso) || entregasUgcPendentesDoDia(iso).length > 0;
+        return `<button type="button" class="dsh-dia${iso === dshDiaSel ? ' ativo' : ''}${iso === hojeISO ? ' hoje' : ''}${tem ? ' tem' : ''}" data-dia="${iso}" aria-pressed="${iso === dshDiaSel}">
+          <span>${nome.charAt(0).toUpperCase() + nome.slice(1)}</span><strong>${String(d.getDate()).padStart(2, '0')}</strong></button>`;
+      }).join('');
+      caixaDias.querySelectorAll('[data-dia]').forEach((b) => b.addEventListener('click', () => {
+        dshDiaSel = b.dataset.dia;
+        renderizarHojeDashboard();
+      }));
 
       const lista = document.getElementById('dash-hoje-lista');
       lista.innerHTML = '';
-
-      if (doDia.length === 0) {
-        dashAtualizarVazio();
-        return;
-      }
-
-      doDia.forEach((t) => {
-        const horario = [t.hora_inicio, t.hora_fim].filter(Boolean).map((h) => h.slice(0, 5)).join(' – ');
+      const compromissos = tarefasCache
+        .filter((t) => t.data === dshDiaSel)
+        .sort((a, b) => (a.hora_inicio || '').localeCompare(b.hora_inicio || ''));
+      compromissos.forEach((t) => {
         const cor = corCategoriaTarefa(t);
-        const item = document.createElement('button');
-        item.type = 'button';
-        item.className = 'dash-compromisso' + (t.feito ? ' dash-compromisso-feito' : '');
-        item.innerHTML = `
-          <span class="dash-compromisso-marca" style="${cor ? 'background:' + cor : ''}"></span>
-          <span class="dash-compromisso-hora">${escapeHtml(horario || 'Dia todo')}</span>
-          <span class="dash-compromisso-titulo">${escapeHtml(t.titulo)}</span>`;
-        item.addEventListener('click', () => trocarAba('calendario'));
-        const linha = avisoLinha(item, 'tarefa:' + t.id, t.titulo, t.feito ? '' : dashQuandoAutomatico(t));
-        const caixa = document.createElement('input');
-        caixa.type = 'checkbox';
-        caixa.className = 'dash-caixa';
-        caixa.checked = !!t.feito;
-        caixa.setAttribute('aria-label', 'Marcar como feito');
-        caixa.addEventListener('change', (e) => dashAlternarCompromisso(t, e.target.checked));
-        linha.insertBefore(caixa, linha.firstChild);
+        const linha = document.createElement('div');
+        linha.className = 'dsh-evento' + (t.feito ? ' feito' : '');
+        linha.innerHTML = `
+          <button type="button" class="dsh-ponto" aria-pressed="${!!t.feito}" aria-label="${escapeHtml(tr('dsh_marcar_feito'))}" title="${escapeHtml(tr('dsh_marcar_feito'))}"><span style="${cor ? 'background:' + cor : ''}"></span></button>
+          <button type="button" class="dsh-evento-nome">${escapeHtml(t.titulo)}</button>
+          <span class="dsh-hora">${escapeHtml(t.hora_inicio ? t.hora_inicio.slice(0, 5) : tr('dsh_dia_todo'))}</span>`;
+        linha.querySelector('.dsh-ponto').addEventListener('click', () => dashAlternarCompromisso(t, !t.feito));
+        linha.querySelector('.dsh-evento-nome').addEventListener('click', () => trocarAba('calendario'));
+        linha.appendChild(avisoCriarSino('tarefa:' + t.id, t.titulo, t.feito ? '' : dashQuandoAutomatico(t)));
         lista.appendChild(linha);
       });
-      dashAtualizarVazio();
+      entregasUgcPendentesDoDia(dshDiaSel).forEach((t) => {
+        const linha = document.createElement('div');
+        linha.className = 'dsh-evento';
+        linha.innerHTML = `
+          <span class="dsh-ponto"><span></span></span>
+          <button type="button" class="dsh-evento-nome">${escapeHtml(tr('dsh_entrega'))}: ${escapeHtml(t.marca || '')}</button>
+          <span class="dsh-hora">UGC</span>`;
+        linha.querySelector('button').addEventListener('click', () => { trocarAba('ugc'); trocarSubAbaUGC('trabalhos'); abrirModalTrabalho(t); });
+        lista.appendChild(linha);
+      });
+      if (!lista.children.length) lista.innerHTML = `<p class="texto-vazio">${escapeHtml(tr('dsh_dia_livre'))}</p>`;
+    }
+
+    // Metas do mês: as principais e as com prazo neste mês; sem nenhuma, as que faltam concluir.
+    function dshRenderMetas() {
+      const caixa = document.getElementById('dsh-metas-lista');
+      if (!caixa) return;
+      const mes = dataParaISO(new Date()).slice(0, 7);
+      let lista = metasCache.filter((m) => m.principal || String(m.prazo || '').startsWith(mes));
+      if (!lista.length) lista = metasCache.filter((m) => progressoMeta(m) < 1);
+      lista = ordenarPorPrazo(lista).slice(0, 4);
+      if (!lista.length) {
+        caixa.innerHTML = `<p class="texto-vazio">${escapeHtml(tr('dsh_sem_metas'))}</p><button type="button" class="dsh-mais">${escapeHtml(tr('dsh_criar_meta'))}</button>`;
+      } else {
+        caixa.innerHTML = lista.map((m) => {
+          const pct = Math.round(progressoMeta(m) * 100);
+          return `<button type="button" class="dsh-meta">
+            <span class="dsh-meta-linha"><span>${escapeHtml(m.nome)}</span><strong>${pct}%</strong></span>
+            <span class="dsh-barra"><span style="width:${pct}%"></span></span></button>`;
+        }).join('');
+      }
+      caixa.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => trocarAba('metas')));
+    }
+
+    // Pipeline: os conteúdos do Banco de ideias & Roteiros, agrupados em quatro momentos.
+    const DSH_COLUNAS = [
+      { id: 'ideias', chave: 'dsh_col_ideias', novo: 'Não iniciado', status: ['Não iniciado', 'Roteiro em construção'] },
+      { id: 'gravando', chave: 'dsh_col_gravando', novo: 'Roteiro pronto', status: ['Roteiro pronto'] },
+      { id: 'editando', chave: 'dsh_col_editando', novo: 'Editando', status: ['Editando', 'Editado', 'Pronto para postar'] },
+      { id: 'publicado', chave: 'dsh_col_publicado', novo: 'Publicado', status: ['Publicado'] },
+    ];
+
+    function dshRenderPipeline() {
+      const caixa = document.getElementById('dsh-pipeline');
+      if (!caixa) return;
+      const quando = (c) => c.atualizado_em || c.updated_at || c.created_at || '';
+      caixa.innerHTML = DSH_COLUNAS.map((col) => {
+        const itens = btConteudos.filter((c) => col.status.includes(plEstagio(c))).sort((a, b) => quando(b).localeCompare(quando(a)));
+        return `<div class="dsh-coluna dsh-col-${col.id}">
+          <h4>${escapeHtml(tr(col.chave))} <span>(${itens.length})</span></h4>
+          ${itens.slice(0, 2).map((c) => `<button type="button" class="dsh-cartao" data-conteudo="${c.id}"><i></i><span>${escapeHtml(c.titulo || '')}</span></button>`).join('')}
+          <button type="button" class="dsh-mais" data-novo="${col.id}">+ ${escapeHtml(tr('dsh_adicionar'))}</button>
+        </div>`;
+      }).join('');
+      caixa.querySelectorAll('[data-conteudo]').forEach((b) => b.addEventListener('click', () => {
+        const c = btConteudos.find((x) => String(x.id) === b.dataset.conteudo);
+        if (!c) return;
+        trocarAba('planejador');
+        btAbrirConteudo(c);
+      }));
+      caixa.querySelectorAll('[data-novo]').forEach((b) => b.addEventListener('click', () => dshNovoConteudo(b, DSH_COLUNAS.find((c) => c.id === b.dataset.novo))));
+    }
+
+    // Escreve o título na própria coluna e escolhe a pasta do Banco de ideias.
+    function dshNovoConteudo(botao, coluna) {
+      const campo = document.createElement('input');
+      campo.type = 'text';
+      campo.className = 'dsh-novo';
+      campo.maxLength = 140;
+      campo.placeholder = tr('dsh_novo_titulo');
+      botao.replaceWith(campo);
+      campo.focus();
+      campo.addEventListener('blur', () => { if (!campo.value.trim()) dshRenderPipeline(); });
+      campo.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { campo.value = ''; campo.blur(); return; }
+        const titulo = campo.value.trim();
+        if (e.key !== 'Enter' || !titulo) return;
+        abrirModalEscolherPilarGenerico({
+          aoConfirmar: async (pastaId) => {
+            const ordem = btConteudosDaPasta(pastaId).reduce((max, c) => Math.max(max, c.ordem || 0), -1) + 1;
+            const { data, error } = await Auth.sb.from('ideias_conteudos').insert({ pasta_id: pastaId, titulo, status: coluna.novo, ordem }).select();
+            if (error) throw error;
+            if (data && data[0]) btConteudos.push(data[0]);
+            btAtualizarCronograma();
+          },
+        });
+      });
+    }
+
+    // Trabalhos & entregas: primeiro os em aberto, por prazo; sobrando lugar, os últimos entregues.
+    function dshRenderTrabalhos() {
+      const caixa = document.getElementById('dsh-trabalhos-lista');
+      if (!caixa) return;
+      const prazo = (t) => t.data_entrega || '9999';
+      const abertos = ugcTrabalhosCache.filter((t) => !['Entregue', 'Cancelado'].includes(t.status)).sort((a, b) => prazo(a).localeCompare(prazo(b)));
+      const entregues = ugcTrabalhosCache.filter((t) => t.status === 'Entregue').sort((a, b) => (b.data_entrega || '').localeCompare(a.data_entrega || ''));
+      const lista = abertos.slice(0, 3).concat(entregues).slice(0, 4);
+      if (!lista.length) {
+        caixa.innerHTML = `<p class="texto-vazio">${escapeHtml(tr('dsh_sem_trabalhos'))}</p>`;
+        return;
+      }
+      caixa.innerHTML = lista.map((t, i) => {
+        const aguarda = t.status === 'Aprovação Roteiro' || (t.conteudo_enviado_aprovacao && !t.conteudo_entregue);
+        const [classe, chave] = t.status === 'Entregue' ? ['feito', 'dsh_concluido'] : aguarda ? ['marca', 'dsh_aguardando'] : ['andamento', 'dsh_andamento'];
+        const n = qtdEntregaveisCampanha(t.id);
+        const detalhe = n ? `${n} ${tr(n === 1 ? 'dsh_entrega_um' : 'dsh_entrega_varias')}` : (t.data_entrega ? formatarDataCurta(new Date(t.data_entrega + 'T00:00:00')) : '');
+        return `<button type="button" class="dsh-trabalho" data-i="${i}">
+          <span class="dsh-selo dsh-selo-${i % 3}">${escapeHtml((t.marca || '?').trim().charAt(0).toUpperCase())}</span>
+          <span class="dsh-marca">${escapeHtml(t.marca || tr('ugc_sem_marca'))}<small>${escapeHtml(detalhe)}</small></span>
+          <span class="dsh-status dsh-status-${classe}">${escapeHtml(tr(chave))}</span>
+        </button>`;
+      }).join('');
+      caixa.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => {
+        trocarAba('ugc');
+        trocarSubAbaUGC('trabalhos');
+        abrirModalTrabalho(lista[Number(b.dataset.i)]);
+      }));
+    }
+
+    async function dshCarregar() {
+      dshRenderTrabalhos();
+      if (!metasAbaCarregada) {
+        metasAbaCarregada = true;
+        carregarMetas();
+      }
+      if (!btCarregado) await btCarregar();
+      dshRenderPipeline();
     }
 
     // O Dashboard não mostra mais a lista "Precisa da sua atenção"; esta função
@@ -10401,6 +10605,8 @@
       renderizarSinoNotificacoes(atrasadas, proximas);
       dashAtencaoPronto = true;
       renderizarPrecisaAtencao();
+      dshRenderTrabalhos();
+      renderizarHojeDashboard();
       ugcMostrarAvisoAjuste();
       // veio da notificação do celular: abre direto o roteiro
       if (ugcRoteiroDoAviso && ugcAbrirRoteiroPorId(ugcRoteiroDoAviso)) {
@@ -10485,6 +10691,7 @@
 
     function renderizarPrecisaAtencao() {
       const lista = document.getElementById('dash-atencao-lista');
+      if (!lista) return; // o cartão saiu do Dashboard; o sino continua avisando
       if (!lista) return;
       const vazio = document.getElementById('dash-atencao-vazio');
       const verTudo = document.getElementById('dash-atencao-ver-tudo');
@@ -15701,6 +15908,7 @@
 
     // Calendário e contador de "Roteiros prontos" da Visão geral passam a contar o teste também.
     function btAtualizarCronograma() {
+      dshRenderPipeline();
       atualizarContadorVisaoGeral();
       renderizarCronogramaCalendario();
       // Os conteúdos do Banco de ideias também aparecem (camada "Meus
@@ -18245,6 +18453,7 @@ Antes de desistir de [resultado], vê isso.`;
       renderizarMetasLista();
       renderizarHabitos();
       renderizarMetasVisaoGeral();
+      dshRenderMetas();
     }
 
     function progressoMeta(meta) {
@@ -29704,10 +29913,13 @@ Antes de desistir de [resultado], vê isso.`;
       await Promise.all([dashCarregarChecklist(), notasCarregar(), avisosCarregar()]);
     }
 
-    // Só mostra "Nada marcado" quando não há compromisso nem tarefa hoje.
+    // Contador e barra das tarefas do dia; o aviso de vazio só aparece sem nenhuma.
     function dashAtualizarVazio() {
-      const semCompromisso = document.getElementById('dash-hoje-lista').children.length === 0;
-      document.getElementById('dash-hoje-vazio').hidden = !(dashTabelasOk && semCompromisso && dashCheckCache.length === 0);
+      const total = dashCheckCache.length;
+      const feitas = dashCheckCache.filter((t) => t.feito).length;
+      document.getElementById('dsh-tarefas-conta').textContent = total ? tr('dsh_concluidas').replace('{feitas}', feitas).replace('{total}', total) : '';
+      document.getElementById('dsh-tarefas-barra').style.width = total ? `${Math.round((feitas / total) * 100)}%` : '0';
+      document.getElementById('dash-hoje-vazio').hidden = !(dashTabelasOk && total === 0);
     }
 
     function dashAtualizarAviso() {
@@ -30535,10 +30747,7 @@ Antes de desistir de [resultado], vê isso.`;
 
     function dashLigarEventos() {
       avisosLigarEventos();
-      document.getElementById('dash-atencao-ver-tudo').addEventListener('click', () => {
-        dashAtencaoExpandido = !dashAtencaoExpandido;
-        renderizarPrecisaAtencao();
-      });
+      document.getElementById('dsh-ver-trabalhos').addEventListener('click', () => { trocarAba('ugc'); trocarSubAbaUGC('trabalhos'); });
       document.getElementById('dash-check-form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const campo = document.getElementById('dash-check-input');

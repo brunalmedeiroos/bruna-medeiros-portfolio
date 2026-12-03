@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="css/painel-theme.css?v=20261203e">
+<link rel="stylesheet" href="css/painel-theme.css?v=20261203f">
 <link rel="stylesheet" href="css/planner.css?v=20261203c">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -6099,7 +6099,21 @@
         clientes_links_titulo: 'Links',
         clientes_link_apresentacao: 'Apresentação',
         clientes_link_termos: 'Termos',
-        clientes_msgs_titulo: 'Mensagens da conversa',
+        clientes_msgs_titulo: 'Editar os textos das mensagens',
+        clientes_msgs_ajuda: 'Para copiar já preenchida, use a ficha da cliente. Aqui você só muda o texto base.',
+        clientes_arq_titulo: 'Arquivos em PDF',
+        clientes_arq_ajuda: 'Guarde o manual das clientes e outros PDFs. Só você acessa.',
+        clientes_arq_nome: 'Nome do que é',
+        clientes_arq_nome_ph: 'Nome do que é (ex.: Manual do portfólio)',
+        clientes_arq_enviar: 'Subir PDF',
+        clientes_arq_vazio: 'Nenhum arquivo ainda.',
+        clientes_arq_baixar: 'Baixar',
+        clientes_arq_excluir: 'Excluir arquivo',
+        clientes_arq_excluir_conf: 'Excluir este arquivo?',
+        clientes_arq_grande: 'O arquivo passa de 50 MB.',
+        clientes_arq_falta_pdf: 'Escolha o PDF primeiro.',
+        clientes_arq_so_pdf: 'Só dá para subir arquivo PDF.',
+        clientes_arq_falta_nome: 'Escreva o nome do que é.',
         clientes_msg_primeira: '1. Primeira resposta',
         clientes_msg_pix: '2. Pix dos 50%',
         clientes_msg_formulario: '3. Envio do formulário',
@@ -7587,7 +7601,21 @@
         clientes_links_titulo: 'Links',
         clientes_link_apresentacao: 'Presentation',
         clientes_link_termos: 'Terms',
-        clientes_msgs_titulo: 'Conversation messages',
+        clientes_msgs_titulo: 'Edit message texts',
+        clientes_msgs_ajuda: 'To copy a filled message, use the client card. Here you only change the base text.',
+        clientes_arq_titulo: 'PDF files',
+        clientes_arq_ajuda: 'Keep the client manual and other PDFs here. Only you can access them.',
+        clientes_arq_nome: 'What it is',
+        clientes_arq_nome_ph: 'What it is (e.g. Portfolio manual)',
+        clientes_arq_enviar: 'Upload PDF',
+        clientes_arq_vazio: 'No files yet.',
+        clientes_arq_baixar: 'Download',
+        clientes_arq_excluir: 'Delete file',
+        clientes_arq_excluir_conf: 'Delete this file?',
+        clientes_arq_grande: 'The file is larger than 50 MB.',
+        clientes_arq_falta_pdf: 'Choose the PDF first.',
+        clientes_arq_so_pdf: 'Only PDF files can be uploaded.',
+        clientes_arq_falta_nome: 'Write what it is.',
         clientes_msg_primeira: '1. First reply',
         clientes_msg_pix: '2. 50% Pix payment',
         clientes_msg_formulario: '3. Sending the form',
@@ -24431,6 +24459,132 @@ Antes de desistir de [resultado], vê isso.`;
       }
     }
 
+    // ---- Arquivos em PDF (manual e outros), abaixo dos links ----
+    // Ficam no armazenamento privado; a lista (nome e caminho) mora em clientes_textos.
+    const CLIENTES_ARQ_BUCKET = 'ugc-arquivos';
+    const CLIENTES_ARQ_CHAVE = 'arquivos_produtos';
+    let clientesArqEnviando = false;
+
+    function lerListaArquivosCliente(valor) {
+      try {
+        const lista = JSON.parse(valor || '[]');
+        return Array.isArray(lista) ? lista.filter((a) => a && a.id && a.caminho) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    // Relê do banco antes de gravar, para não apagar um arquivo enviado em outro aparelho.
+    async function alterarListaArquivosCliente(alterar) {
+      const { data, error } = await Auth.sb.from('clientes_textos').select('*').eq('chave', CLIENTES_ARQ_CHAVE);
+      if (error) throw error;
+      const nova = alterar(lerListaArquivosCliente(data && data[0] && data[0].valor));
+      await gravarTextoCliente(CLIENTES_ARQ_CHAVE, JSON.stringify(nova));
+    }
+
+    // Os links já saem prontos no desenho da lista: no iPhone, abrir depois de esperar seria bloqueado.
+    async function renderizarClientesArquivos() {
+      const caixa = document.getElementById('clientes-arq-lista');
+      if (!caixa) return;
+      const lista = lerListaArquivosCliente(clientesTextos[CLIENTES_ARQ_CHAVE]);
+      if (!lista.length) {
+        caixa.innerHTML = `<p class="clientes-ajuda">${escapeHtml(tr('clientes_arq_vazio'))}</p>`;
+        return;
+      }
+      const urls = {};
+      try {
+        await Promise.all(lista.map(async (a) => {
+          const loja = Auth.sb.storage.from(CLIENTES_ARQ_BUCKET);
+          const [ver, baixar] = await Promise.all([
+            loja.createSignedUrl(a.caminho, 3600),
+            loja.createSignedUrl(a.caminho, 3600, { download: `${mcNomeSeguro(a.nome)}.pdf` }),
+          ]);
+          urls[a.id] = { ver: ver.data && ver.data.signedUrl, baixar: baixar.data && baixar.data.signedUrl };
+        }));
+      } catch (err) {
+        console.error('Erro ao gerar links dos arquivos:', err);
+      }
+      if (!caixa.isConnected) return;
+      const link = (url, chave, classe) => (url ? `<a class="${classe}" href="${escaparAtributo(url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(tr(chave))}</a>` : '');
+      caixa.innerHTML = lista.map((a) => `
+        <div class="clientes-arq-item">
+          <div class="clientes-arq-info">
+            <span class="clientes-arq-nome">📄 ${escapeHtml(a.nome)}</span>
+            <span class="clientes-ajuda">PDF · ${mcFormatarTamanho(a.tamanho)}</span>
+          </div>
+          ${link(urls[a.id] && urls[a.id].ver, 'clientes_abrir', 'cal-btn cal-btn-primario')}
+          ${link(urls[a.id] && urls[a.id].baixar, 'clientes_arq_baixar', 'cal-btn')}
+          <button type="button" class="cal-btn cal-btn-icon" data-excluir-arq="${escaparAtributo(a.id)}" aria-label="${escapeHtml(tr('clientes_arq_excluir'))}" title="${escapeHtml(tr('clientes_arq_excluir'))}">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function avisoArquivoCliente(chave, erro) {
+      const aviso = document.getElementById('clientes-arq-aviso');
+      if (!aviso) return;
+      aviso.textContent = chave ? tr(chave) : '';
+      aviso.classList.toggle('clientes-salvo-erro', !!erro);
+    }
+
+    async function enviarArquivoCliente() {
+      if (clientesArqEnviando) return;
+      const campoNome = document.getElementById('clientes-arq-nome');
+      const campoArquivo = document.getElementById('clientes-arq-input');
+      const botao = document.getElementById('clientes-arq-enviar');
+      const nome = campoNome.value.trim();
+      const arquivo = campoArquivo.files[0];
+      if (!arquivo) return avisoArquivoCliente('clientes_arq_falta_pdf', true);
+      if (arquivo.type !== 'application/pdf' && !/\.pdf$/i.test(arquivo.name)) return avisoArquivoCliente('clientes_arq_so_pdf', true);
+      if (arquivo.size > MC_LIMITE_ARQUIVO) return avisoArquivoCliente('clientes_arq_grande', true);
+      if (!nome) {
+        campoNome.focus();
+        return avisoArquivoCliente('clientes_arq_falta_nome', true);
+      }
+      clientesArqEnviando = true;
+      botao.disabled = true;
+      avisoArquivoCliente('mc_enviando');
+      try {
+        const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+        const caminho = `produtos-arquivos/${id}-${mcNomeSeguro(arquivo.name)}`;
+        const loja = Auth.sb.storage.from(CLIENTES_ARQ_BUCKET);
+        const { error } = await loja.upload(caminho, arquivo, { contentType: 'application/pdf' });
+        if (error) throw error;
+        try {
+          await alterarListaArquivosCliente((lista) => lista.concat({ id, nome, caminho, tamanho: arquivo.size }));
+        } catch (err) {
+          await loja.remove([caminho]);
+          throw err;
+        }
+        const nomeAtual = document.getElementById('clientes-arq-nome');
+        if (nomeAtual) nomeAtual.value = '';
+        const arquivoAtual = document.getElementById('clientes-arq-input');
+        if (arquivoAtual) arquivoAtual.value = '';
+        renderizarClientesArquivos();
+        avisoArquivoCliente('clientes_salvo');
+      } catch (err) {
+        console.error('Erro ao enviar arquivo:', err);
+        avisoArquivoCliente('mc_erro_anexo', true);
+      } finally {
+        clientesArqEnviando = false;
+        const atual = document.getElementById('clientes-arq-enviar');
+        if (atual) atual.disabled = false;
+      }
+    }
+
+    async function excluirArquivoCliente(id) {
+      const item = lerListaArquivosCliente(clientesTextos[CLIENTES_ARQ_CHAVE]).find((a) => a.id === id);
+      if (!item) return;
+      if (!(await confirmarAcao(`${tr('clientes_arq_excluir_conf')} (${item.nome})`))) return;
+      try {
+        await alterarListaArquivosCliente((lista) => lista.filter((a) => a.id !== id));
+        await Auth.sb.storage.from(CLIENTES_ARQ_BUCKET).remove([item.caminho]);
+        renderizarClientesArquivos();
+      } catch (err) {
+        console.error('Erro ao excluir arquivo:', err);
+        alert(tr('erro_excluir_generico'));
+      }
+    }
+
     // ---- Sub-aba 4: Links e mensagens ----
     function renderizarClientesLinksMensagens() {
       const cont = document.getElementById('clientes-links-conteudo');
@@ -24456,6 +24610,9 @@ Antes de desistir de [resultado], vê isso.`;
           <textarea class="clientes-textarea" data-texto="${m.chave}">${escapeHtml(clientesTextos[m.chave] || '')}</textarea>
         </div>
       `).join('');
+      const nomeDigitado = (document.getElementById('clientes-arq-nome') || {}).value || '';
+      const mensagensAbertas = !!(document.getElementById('clientes-msgs-editar') || {}).open;
+      const arquivoEscolhido = document.getElementById('clientes-arq-input');
       cont.innerHTML = `
         <div class="card clientes-bloco" data-salvavel>
           <h3 class="card-titulo">${escapeHtml(tr('clientes_links_titulo'))}</h3>
@@ -24464,11 +24621,26 @@ Antes de desistir de [resultado], vê isso.`;
           <span class="clientes-salvo"></span>
         </div>
         <div class="card clientes-bloco">
-          <h3 class="card-titulo">${escapeHtml(tr('clientes_msgs_titulo'))}</h3>
-          <p class="clientes-ajuda">${escapeHtml(tr('clientes_salvar_sozinho'))}</p>
-          ${blocosMensagens}
+          <h3 class="card-titulo">${escapeHtml(tr('clientes_arq_titulo'))}</h3>
+          <p class="clientes-ajuda">${escapeHtml(tr('clientes_arq_ajuda'))}</p>
+          <div class="clientes-arq-novo">
+            <input type="text" id="clientes-arq-nome" maxlength="80" aria-label="${escapeHtml(tr('clientes_arq_nome'))}" placeholder="${escapeHtml(tr('clientes_arq_nome_ph'))}">
+            <input type="file" id="clientes-arq-input" accept="application/pdf,.pdf">
+            <button type="button" class="cal-btn cal-btn-primario" id="clientes-arq-enviar">${escapeHtml(tr('clientes_arq_enviar'))}</button>
+          </div>
+          <span id="clientes-arq-aviso" class="clientes-salvo" aria-live="polite"></span>
+          <div id="clientes-arq-lista" class="clientes-arq-lista"></div>
         </div>
+        <details id="clientes-msgs-editar" class="card clientes-bloco clientes-msgs-editar"${mensagensAbertas ? ' open' : ''}>
+          <summary><span class="card-titulo">${escapeHtml(tr('clientes_msgs_titulo'))}</span></summary>
+          <p class="clientes-ajuda">${escapeHtml(tr('clientes_msgs_ajuda'))} ${escapeHtml(tr('clientes_salvar_sozinho'))}</p>
+          ${blocosMensagens}
+        </details>
       `;
+      document.getElementById('clientes-arq-nome').value = nomeDigitado;
+      if (arquivoEscolhido && arquivoEscolhido.files.length) document.getElementById('clientes-arq-input').replaceWith(arquivoEscolhido);
+      document.getElementById('clientes-arq-enviar').disabled = clientesArqEnviando;
+      renderizarClientesArquivos();
     }
 
     // ---- Salvar textos (salva ao sair do campo) ----
@@ -24557,6 +24729,15 @@ Antes de desistir de [resultado], vê isso.`;
           abrirModalPrompt(cartao.dataset.vitrine);
           return;
         }
+        if (alvo.closest('#clientes-arq-enviar')) {
+          enviarArquivoCliente();
+          return;
+        }
+        const excluirArq = alvo.closest('[data-excluir-arq]');
+        if (excluirArq) {
+          excluirArquivoCliente(excluirArq.dataset.excluirArq);
+          return;
+        }
         const copiarTexto = alvo.closest('[data-copiar-texto]');
         if (copiarTexto) {
           clientesCopiar(clientesTextos[copiarTexto.dataset.copiarTexto] || '', copiarTexto);
@@ -24577,6 +24758,13 @@ Antes de desistir de [resultado], vê isso.`;
 
       principal.addEventListener('change', (e) => {
         const alvo = e.target;
+        if (alvo.id === 'clientes-arq-input') {
+          // Sugere o nome a partir do arquivo, sem trocar o que ela já escreveu.
+          const campo = document.getElementById('clientes-arq-nome');
+          if (alvo.files[0] && !campo.value.trim()) campo.value = alvo.files[0].name.replace(/\.pdf$/i, '').slice(0, 80);
+          avisoArquivoCliente('');
+          return;
+        }
         if (alvo.matches('input[data-pag]')) {
           const c = clienteDaLinha(alvo);
           if (c) alternarPagamentoCliente(c, alvo.dataset.pag, alvo.checked, alvo);

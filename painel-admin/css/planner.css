@@ -1,0 +1,263 @@
+/* ==========================================================================
+   Painel Creator: camada "planner" (papel pontilhado, argolas, fita adesiva,
+   título em cada aba e divisórias de fichário). Carrega depois do
+   painel-theme.css. Para voltar ao visual anterior, é só remover o <link>.
+   ========================================================================== */
+
+/* ===== Personalização: cores do planner (o nome fica no HTML, em .pc-nome) */
+.painel-body {
+  --pc-destaque: var(--coral);   /* azul claro: pílulas, argolas, divisórias */
+  --pc-fita: var(--butter);      /* fita adesiva, marca-texto e item ativo */
+  --pc-assinatura: #3b4a6b;      /* azul escuro do site: nome em Pinyon Script */
+}
+
+/* ---------- papel pontilhado ---------- */
+.painel-body .main {
+  background: radial-gradient(rgba(var(--grafite-rgb), 0.11) 1px, transparent 1.4px) 0 0 / 22px 22px;
+}
+
+/* ---------- marca ---------- */
+.painel-body .sidebar-logo {
+  flex-shrink: 0;
+  margin-bottom: 6px;
+  padding: 0 0 14px 4px;
+  letter-spacing: 0.4px;
+  border-bottom: 1px dashed rgba(var(--grafite-rgb), 0.2);
+}
+
+.painel-body .pc-marca {
+  display: block;
+  font-size: 20px;
+  line-height: 1.25;
+}
+
+.painel-body .pc-nome {
+  display: block;
+  width: fit-content;
+  font-family: 'Pinyon Script', cursive;
+  font-style: normal;
+  font-weight: 400;
+  font-size: 29px;
+  line-height: 1.25;
+  letter-spacing: 0;
+  color: var(--pc-assinatura);
+  max-width: 100%;
+  margin-top: 4px;
+  padding: 0 6px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: linear-gradient(var(--pc-fita), var(--pc-fita)) 0 82% / 100% 7px no-repeat;
+}
+
+.painel-body .nav-item.active {
+  background: var(--pc-fita);
+  border-color: transparent;
+  box-shadow: none;
+  font-weight: 700;
+}
+
+/* ---------- argolas entre o menu e a página ---------- */
+.painel-body .pc-argolas {
+  width: 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  align-self: flex-start;
+  z-index: 5;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+  padding: 90px 0 60px;
+}
+
+.painel-body .pc-argolas span {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.painel-body .pc-argolas i {
+  position: relative;
+  width: 27px;
+  height: 8px;
+  margin-left: -14px;
+  border-radius: 8px;
+  background: var(--branco);
+  border: 1.5px solid var(--pc-destaque);
+}
+
+.painel-body .pc-argolas i::before,
+.painel-body .pc-argolas i::after {
+  content: "";
+  position: absolute;
+  top: -0.5px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: rgba(var(--grafite-rgb), 0.22);
+}
+
+.painel-body .pc-argolas i::before { left: -3px; }
+.painel-body .pc-argolas i::after { right: -3px; }
+
+/* ---------- título em cima de cada aba ---------- */
+.painel-body .pg-capa:not([hidden]) {
+  position: relative;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+}
+
+.painel-body .pg-capa-linha {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding-right: 60px;
+}
+
+.painel-body .pg-capa-icone {
+  display: none;
+}
+
+.painel-body .pg-capa-titulo {
+  display: inline-block;
+  font-size: 36px;
+  line-height: 1.12;
+  padding: 0 6px;
+  background: linear-gradient(var(--pc-fita), var(--pc-fita)) 0 82% / 100% 12px no-repeat;
+}
+
+.painel-body .pc-sub {
+  margin: 0 0 0 6px;
+  font-size: 13px;
+  color: var(--texto-suave);
+}
+
+.painel-body .pc-sub:empty {
+  display: none;
+}
+
+.painel-body #pg-capa > .dash-nota-icone {
+  position: absolute;
+  top: 0;
+  right: 0;
+}
+
+/* ---------- folhas de papel ---------- */
+.painel-body .card {
+  border-radius: 18px;
+}
+
+.painel-body .dash-duplo {
+  padding-top: 10px;
+}
+
+.painel-body .dash-duplo > .card {
+  position: relative;
+  overflow: visible;
+}
+
+.painel-body .dash-duplo > .card::before {
+  content: "";
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  width: 104px;
+  height: 23px;
+  margin-left: -52px;
+  transform: rotate(-2deg);
+  background: var(--pc-fita);
+  filter: drop-shadow(0 1px 2px rgba(var(--grafite-rgb), 0.14));
+  clip-path: polygon(0 12%, 4% 0, 8% 10%, 100% 0, 96% 30%, 100% 52%, 96% 76%, 100% 100%, 6% 94%, 0 100%, 4% 70%, 0 48%);
+  pointer-events: none;
+}
+
+.painel-body .dash-duplo > .card + .card::before {
+  background: rgba(var(--coral-rgb), 0.6);
+}
+
+/* ---------- UGC/Publicidade: divisórias de fichário + folha ---------- */
+.painel-body .pg-capa-nav .ugc-subnav {
+  gap: 5px;
+  align-items: flex-end;
+  padding: 0 18px;
+  margin-bottom: -20px; /* encosta as divisórias na folha logo abaixo */
+}
+
+.painel-body .pg-capa-nav .ugc-subnav-btn {
+  border: 0;
+  border-radius: 12px 12px 0 0;
+  background: var(--branco);
+  padding: 10px 17px 11px;
+  box-shadow: inset 0 -6px 8px -8px rgba(var(--grafite-rgb), 0.35);
+}
+
+.painel-body .pg-capa-nav .ugc-subnav-btn.ativo {
+  background: var(--pc-destaque);
+  color: var(--branco);
+  padding-top: 14px;
+  box-shadow: none;
+}
+
+.painel-body .pg-capa-nav .ugc-olho {
+  align-self: center;
+  margin-right: 6px;
+  background: var(--branco);
+}
+
+.painel-body #panel-ugc .ugc-pagina:not([hidden]) {
+  background-color: var(--branco);
+  border-top: 3px solid var(--pc-destaque);
+  border-radius: 18px;
+  padding: 26px;
+  box-shadow: var(--sombra);
+}
+
+.painel-body #panel-ugc .ugc-pagina .card,
+.painel-body #panel-ugc .ugc-pagina .card-numero {
+  border-color: rgba(var(--grafite-rgb), 0.12);
+  box-shadow: 0 4px 14px rgba(var(--grafite-rgb), 0.06);
+}
+
+/* ---------- abordagem: texto pronto em linhas de caderno ---------- */
+.painel-body .abd-doc-texto {
+  line-height: 28px;
+  background-image: repeating-linear-gradient(transparent 0 27px, rgba(var(--grafite-rgb), 0.09) 27px 28px);
+  background-origin: content-box;
+  background-clip: content-box;
+}
+
+/* ---------- celular ---------- */
+@media (max-width: 768px) {
+  .painel-body .pc-argolas {
+    display: none;
+  }
+
+  .painel-body .pg-capa-titulo {
+    font-size: 26px;
+  }
+
+  .painel-body .pg-capa-nav .ugc-subnav {
+    padding: 0 8px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+  }
+
+  .painel-body #panel-ugc .ugc-pagina:not([hidden]) {
+    padding: 18px 12px;
+  }
+}
+
+/* menu um pouco mais largo: cabem o nome inteiro e as argolas sem encostar */
+@media (min-width: 769px) {
+  .painel-body .sidebar:not(.colapsada) {
+    width: 252px;
+    flex-shrink: 0;
+  }
+
+  .painel-body .sidebar:not(.colapsada) .sidebar-nav {
+    margin-right: 0;
+  }
+}

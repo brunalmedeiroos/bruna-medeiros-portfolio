@@ -4,21 +4,22 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex">
-<title>Bru | Painel</title>
+<title>Painel Creator</title>
 <link rel="icon" type="image/svg+xml" href="../painel-admin/favicon.svg">
 <link rel="manifest" href="../painel/manifest.json">
 <link rel="apple-touch-icon" href="../painel/icons/icone-180.png">
 <meta name="theme-color" content="#9cbbd8">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Painel">
+<meta name="apple-mobile-web-app-title" content="Painel Creator">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../painel-admin/css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
 <link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261201a">
+<link rel="stylesheet" href="../painel-admin/css/planner.css?v=20261203a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
@@ -32,7 +33,7 @@
     <button id="btn-menu" class="btn-icon" aria-label="Abrir menu" type="button">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M3 6h18M3 12h18M3 18h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </button>
-    <span class="logo-mini">Bru | <span class="logo-dot">Painel</span></span>
+    <span class="logo-mini">Painel <span class="logo-dot">Creator</span></span>
   </div>
 
   <div id="overlay" class="overlay" hidden></div>
@@ -43,7 +44,10 @@
       <button id="btn-colapsar-sidebar" class="btn-colapsar-sidebar" aria-label="Minimizar menu" type="button">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M15 6l-6 6 6 6" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       </button>
-      <div class="sidebar-logo">Bru | <span class="logo-dot">Painel</span></div>
+      <div class="sidebar-logo">
+        <span class="pc-marca">Painel <span class="logo-dot">Creator</span></span>
+        <em class="pc-nome">Bruna Medeiros</em>
+      </div>
 
       <nav class="sidebar-nav">
         <div class="nav-grupo" data-grupo="principal">
@@ -133,6 +137,8 @@
       </nav>
     </aside>
 
+    <div class="pc-argolas" aria-hidden="true"><span><i></i><i></i><i></i></span><span><i></i><i></i><i></i></span><span><i></i><i></i><i></i></span></div>
+
     <!-- ================= Conteúdo ================= -->
     <main class="main">
       <header class="topbar">
@@ -170,6 +176,7 @@
           <div class="pg-capa-linha">
             <span class="pg-capa-icone"><span id="pg-capa-icone-emoji" class="pg-capa-emoji" aria-hidden="true"></span><img id="pg-capa-icone-img" src="" alt="" hidden></span>
             <h2 class="pg-capa-titulo" id="pg-capa-titulo"></h2>
+            <p class="pc-sub" id="pg-capa-sub"></p>
           </div>
           <div class="pg-capa-nav" id="pg-capa-nav" hidden></div>
           <button type="button" id="btn-nota-capa" class="dash-nota-icone" title="Nota rápida" aria-label="Nota rápida" hidden>
@@ -183,11 +190,11 @@
             <div class="pg-capa-linha">
               <span class="pg-capa-icone"><span class="pg-capa-emoji" aria-hidden="true">🏠</span></span>
               <h2 class="pg-capa-titulo" data-i18n="titulo_dashboard">Dashboard</h2>
+              <p class="dash-data pc-sub" id="dash-data">Hoje</p>
             </div>
             <div class="dash-capa-rodape">
               <div class="dash-capa-texto">
                 <h2 class="saudacao" id="dash-saudacao">Bom dia, Bru!</h2>
-                <p class="dash-data" id="dash-data">Hoje</p>
               </div>
               <div class="dash-capa-acoes">
                 <button type="button" id="btn-nota-abrir" class="dash-nota-icone" title="Nota rápida" aria-label="Nota rápida">
@@ -1235,13 +1242,13 @@
               <svg class="olho-aberto" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
               <svg class="olho-fechado" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.6 10.6 0 0 1 12 19c-6.4 0-10-7-10-7a17.7 17.7 0 0 1 4.1-5M9.9 5.2A9.9 9.9 0 0 1 12 5c6.4 0 10 7 10 7a17.8 17.8 0 0 1-2.1 3.1M14.1 14.1a3 3 0 1 1-4.2-4.2M2 2l20 20"/></svg>
             </button>
-            <button class="ugc-subnav-btn ativo" data-ugc-pagina="visao-geral" type="button" data-i18n="ugc_visao_geral">Visão Geral</button>
-            <button class="ugc-subnav-btn" data-ugc-pagina="trabalhos" type="button" data-i18n="ugc_trabalhos">Campanhas</button>
-            <button class="ugc-subnav-btn" data-ugc-pagina="roteiros" type="button" data-i18n="ugc_roteiros">Roteiros</button>
-            <button class="ugc-subnav-btn" data-ugc-pagina="ganchos" type="button" data-i18n="ugc_ganchos">Ganchos</button>
-            <button class="ugc-subnav-btn" data-ugc-pagina="prospeccao" type="button" data-i18n="ugc_prospeccao">Prospecção</button>
-            <button class="ugc-subnav-btn" data-ugc-pagina="abordagem" type="button" data-i18n="ugc_abordagem">Abordagem</button>
-            <button class="ugc-subnav-btn" data-ugc-pagina="contratos" type="button" data-i18n="ugc_contratos">Contratos</button>
+            <button class="ugc-subnav-btn ativo" data-ugc-pagina="visao-geral" type="button">Visão Geral</button>
+            <button class="ugc-subnav-btn" data-ugc-pagina="trabalhos" type="button">Campanhas</button>
+            <button class="ugc-subnav-btn" data-ugc-pagina="roteiros" type="button">Roteiros</button>
+            <button class="ugc-subnav-btn" data-ugc-pagina="ganchos" type="button">Ganchos</button>
+            <button class="ugc-subnav-btn" data-ugc-pagina="prospeccao" type="button">Prospecção</button>
+            <button class="ugc-subnav-btn" data-ugc-pagina="abordagem" type="button">Abordagem</button>
+            <button class="ugc-subnav-btn" data-ugc-pagina="contratos" type="button">Contratos</button>
           </div>
 
           <!-- Visão Geral: só leitura, tudo derivado de ugc_trabalhos -->
@@ -4759,6 +4766,20 @@
         titulo_tiktok: 'TikTok',
         titulo_planejador: 'Meus conteúdos',
         titulo_radar: 'Radar de Notícias',
+        'sub_ugc': 'Campanhas, roteiros e conversas com marcas',
+        'sub_planejador': 'Ideias, referências e o que vai ao ar',
+        'sub_clientes': 'Seus produtos, clientes e links',
+        'sub_estudos': 'Seu caderno de aprendizado',
+        'sub_desafios': 'Participantes, pontos e premiações',
+        'sub_portfolio': 'Os números da sua vitrine',
+        'sub_email': 'Apresentação para marcas',
+        'sub_financeiro': 'O que entra e o que sai',
+        'sub_calendario': 'Seu mês em um só lugar',
+        'sub_calculadora-trabalhos': 'Quanto cobrar por cada trabalho',
+        'sub_ferramentas': 'Seu estojo de apoio',
+        'sub_instagram': 'Sua conta e automações',
+        'sub_tiktok': 'Sua conta no TikTok',
+        'sub_metas': 'Metas e hábitos',
         titulo_ugc: 'UGC/Publicidade',
         titulo_clientes: 'Meus produtos',
         titulo_estudos: 'Estudos',
@@ -6186,6 +6207,20 @@
         titulo_tiktok: 'TikTok',
         titulo_planejador: 'My content',
         titulo_radar: 'News Radar',
+        'sub_ugc': 'Campaigns, scripts and brand conversations',
+        'sub_planejador': 'Ideas, references and what goes live',
+        'sub_clientes': 'Your products, clients and links',
+        'sub_estudos': 'Your learning notebook',
+        'sub_desafios': 'Participants, points and prizes',
+        'sub_portfolio': 'Your showcase numbers',
+        'sub_email': 'Introductions to brands',
+        'sub_financeiro': 'Money in and money out',
+        'sub_calendario': 'Your month in one place',
+        'sub_calculadora-trabalhos': 'How much to charge per job',
+        'sub_ferramentas': 'Your toolkit',
+        'sub_instagram': 'Your account and automations',
+        'sub_tiktok': 'Your TikTok account',
+        'sub_metas': 'Goals and habits',
         titulo_ugc: 'UGC/Advertising',
         titulo_clientes: 'My products',
         titulo_estudos: 'Studies',
@@ -9970,11 +10005,11 @@
       renderizarCronogramaCalendario();
     }
 
-    // Capa azul no topo de cada página (menos Dashboard, que tem a saudação, e
-    // E-mail, que tem a capa própria). O menu interno da página (UGC, Instagram,
+    // Título no topo de cada página (o Dashboard tem o dele, junto da
+    // saudação). O menu interno da página (UGC, Instagram,
     // Ferramentas) é levado pra dentro da capa e devolvido ao lugar quando sai.
     const CAPA_MENUS = { ugc: '.ugc-subnav', instagram: '.instagram-subnav', ferramentas: '.ferr-modos', planejador: '#pl-hub', financeiro: '.financeiro-subnav', metas: '.metas-subnav', desafios: '.dg-subnav', clientes: '.clientes-subnav' };
-    const CAPA_SEM = ['overview', 'email', 'tiktok'];
+    const CAPA_SEM = ['overview'];
     // Abas que mostram o ícone da Nota rápida na capa (o Dashboard tem o dele).
     const NOTA_ABAS = ['ferramentas', 'clientes', 'planejador', 'instagram', 'tiktok', 'financeiro', 'metas', 'desafios'];
     let capaMenuMovido = null;
@@ -9998,10 +10033,11 @@
       capaDevolverMenu();
       const semCapa = CAPA_SEM.includes(aba);
       capa.hidden = semCapa;
-      // O nome da página só aparece marcado no menu lateral agora.
       document.getElementById('titulo-topo').hidden = true;
       if (semCapa) return;
       document.getElementById('pg-capa-titulo').textContent = tr(TITULOS_ABA[aba]);
+      const chaveSub = 'sub_' + aba;
+      document.getElementById('pg-capa-sub').textContent = tr(chaveSub) === chaveSub ? '' : tr(chaveSub);
       const itemMenu = document.querySelector('.nav-item[data-tab="' + aba + '"]');
       const iconeMenu = itemMenu && itemMenu.querySelector('.nav-icon');
       document.getElementById('pg-capa-icone-emoji').innerHTML = iconeMenu ? iconeMenu.innerHTML : '';

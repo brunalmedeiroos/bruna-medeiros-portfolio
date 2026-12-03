@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="css/painel-theme.css?v=20261203h">
+<link rel="stylesheet" href="css/painel-theme.css?v=20261203i">
 <link rel="stylesheet" href="css/planner.css?v=20261203c">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1065,19 +1065,20 @@
         <!-- ---------- Aba: Planejador de Conteúdo ---------- -->
         <section id="panel-planejador" class="tab-panel" hidden>
           <div id="pl-hub" class="pl-hub">
-            <button class="pl-hub-card ativo" data-pagina="visao-geral" type="button" data-i18n="pl_visao_geral">Visão geral</button>
-            <button class="pl-hub-card" data-pagina="banco-teste" type="button" data-i18n="pl_banco_ideias_teste">Banco de ideias &amp; Roteiros</button>
-            <button class="pl-hub-card" data-pagina="achados" type="button" data-i18n="pl_achados">Achados</button>
-            <button class="pl-hub-card" data-pagina="ganchos" type="button" data-i18n="pl_ganchos">Ganchos</button>
-            <button class="pl-hub-card" data-pagina="roteiros" type="button">📜 Transcrição de Vídeos</button>
-            <button class="pl-hub-card" data-pagina="radar" type="button" data-i18n="pl_radar">Radar de Notícias</button>
-            <button class="pl-hub-card" id="pl-hub-btn-instagram" type="button" data-i18n="nav_instagram">Instagram</button>
-            <button class="pl-hub-card" id="pl-hub-btn-tiktok" type="button" data-i18n="nav_tiktok">TikTok</button>
+            <button class="pl-hub-card" data-area="ideias" type="button" data-i18n="pla_ideias">Ideias</button>
+            <button class="pl-hub-card ativo" data-area="producao" type="button" data-i18n="pla_producao">Produção</button>
+            <button class="pl-hub-card" data-area="resultados" type="button" data-i18n="pla_resultados">Resultados</button>
+          </div>
+          <div id="pl-sub" class="pl-sub"></div>
+
+          <div id="pl-pagina-quadro" class="pl-pagina">
+            <div id="pq-proximo" class="pq-proximo" hidden></div>
+            <div id="pq-filtros" class="pq-chips"></div>
+            <div id="pq-quadro" class="pq-quadro"></div>
           </div>
 
-          <div id="pl-pagina-visao-geral" class="pl-pagina">
-            <div class="pl-vg">
-              <div class="pl-vg-cronograma">
+          <div id="pl-pagina-calendario" class="pl-pagina" hidden>
+            <div class="pl-vg-cronograma">
                 <div class="pl-cron-cabecalho">
                   <h3 class="card-titulo pl-pagina-titulo" data-i18n="pl_cronograma">Cronograma de postagem</h3>
                   <div class="pl-cron-visoes" role="group">
@@ -1101,25 +1102,14 @@
               <div class="pl-cron-grade" id="pl-cron-grade"></div>
             </div>
               </div>
+          </div>
 
-              <div class="card pl-planejamento-card" id="pl-planejamento-card">
-                <div class="pl-planejamento-cabecalho">
-                  <h3 class="card-titulo">🗓️ Planejamento da semana</h3>
-                  <button type="button" id="pl-planejamento-gerar" class="cal-btn">🔄 Gerar agora</button>
-                </div>
-                <p class="cal-todas-resumo" id="pl-planejamento-aviso-tabela" hidden>Falta rodar o arquivo planejamento-semanal-tabela.sql no SQL Editor do Supabase.</p>
-                <p class="cal-todas-resumo" id="pl-planejamento-resumo"></p>
-                <div id="pl-planejamento-lista" class="pl-planejamento-lista"></div>
-              </div>
-
-              <div class="card pl-vg-pipeline-card">
-                <h3 class="card-titulo">Onde está travando</h3>
-                <p class="cal-todas-resumo" id="pl-vg-travando-frase">Quantos conteúdos em cada etapa, do banco de ideias até postado.</p>
-                <div class="pl-vg-travando-banco" id="pl-vg-travando-banco"></div>
-                <div id="pl-vg-pipeline"></div>
-              </div>
-
-              <div class="card pl-eq-card" id="pl-vg-equilibrio" hidden>
+          <div id="pl-pagina-resultados" class="pl-pagina" hidden>
+            <div class="pq-redes">
+              <button class="card pq-rede" id="pl-hub-btn-instagram" type="button"><strong>📸 Instagram</strong><span data-i18n="pla_ig">Números, análises, automações e link na bio</span></button>
+              <button class="card pq-rede" id="pl-hub-btn-tiktok" type="button"><strong>🎵 TikTok</strong><span data-i18n="pla_tt">Seus números do TikTok</span></button>
+            </div>
+            <div class="card pl-eq-card" id="pl-vg-equilibrio" hidden>
                 <h3 class="card-titulo" data-i18n="pl_eq_pilares_titulo">Equilíbrio de Função</h3>
                 <p class="cal-todas-resumo" data-i18n="pl_eq_pilares_desc">Quantos conteúdos em cada função.</p>
                 <div class="pl-eq-funcao-bloco">
@@ -1132,10 +1122,16 @@
                 </div>
                 <p class="pl-eq-nota" id="pl-eq-funcao-sem-funcao" hidden></p>
               </div>
-            </div>
           </div>
 
           <div id="pl-pagina-banco-teste" class="pl-pagina" hidden>
+            <form id="pi-captura" class="pi-captura" autocomplete="off">
+              <input type="text" id="pi-texto" maxlength="160" data-ph="pi_captura_ph" placeholder="Teve uma ideia? Escreva aqui e aperte Enter">
+              <select id="pi-pasta" aria-label="Pasta"></select>
+              <button type="submit" class="cal-btn cal-btn-primario" data-i18n="pi_guardar">Guardar</button>
+            </form>
+            <div class="pi-duas" id="pi-duas">
+              <div class="pi-principal">
             <nav id="bt-migalhas" class="bt-migalhas" aria-label="Caminho"></nav>
             <div id="bt-copiado" class="bt-copiado" hidden></div>
             <div class="card email-vazio" id="bt-aviso-tabelas" hidden>
@@ -1143,6 +1139,22 @@
               <p class="cal-todas-resumo">Falta rodar o arquivo banco-ideias-teste.sql no SQL Editor do Supabase.</p>
             </div>
             <div id="bt-conteudo"></div>
+                <div class="card pi-soltas" id="pi-soltas"></div>
+            <div class="card pl-planejamento-card" id="pl-planejamento-card">
+                <div class="pl-planejamento-cabecalho">
+                  <h3 class="card-titulo">🗓️ Planejamento da semana</h3>
+                  <button type="button" id="pl-planejamento-gerar" class="cal-btn">🔄 Gerar agora</button>
+                </div>
+                <p class="cal-todas-resumo" id="pl-planejamento-aviso-tabela" hidden>Falta rodar o arquivo planejamento-semanal-tabela.sql no SQL Editor do Supabase.</p>
+                <p class="cal-todas-resumo" id="pl-planejamento-resumo"></p>
+                <div id="pl-planejamento-lista" class="pl-planejamento-lista"></div>
+              </div>
+              </div>
+              <div class="pi-lado" id="pi-lado">
+                <div class="card" id="pi-refs"></div>
+                <div class="card" id="pi-ganchos"></div>
+              </div>
+            </div>
           </div>
 
           <div id="pl-pagina-roteiros" class="pl-pagina" hidden>
@@ -5096,6 +5108,47 @@
         saudacao_bom_dia: 'Bom dia',
         saudacao_boa_tarde: 'Boa tarde',
         saudacao_boa_noite: 'Boa noite',
+        pla_ideias: "Ideias",
+        pla_producao: "Produção",
+        pla_resultados: "Resultados",
+        pla_ig: "Números, análises, automações e link na bio",
+        pla_tt: "Seus números do TikTok",
+        pls_banco: "Banco de ideias",
+        pls_achados: "Achados",
+        pls_ganchos: "Ganchos",
+        pls_transcricao: "Transcrição",
+        pls_radar: "Radar",
+        pls_quadro: "Quadro",
+        pls_calendario: "Calendário de postagem",
+        pq_carregando: "Carregando...",
+        pq_sem_banco: "O Banco de ideias ainda não está disponível.",
+        pq_todos: "Todos",
+        pq_proximo: "Seu próximo passo",
+        pq_gravar: "Gravar",
+        pq_finalizar: "Finalizar",
+        pq_postar: "Postar",
+        pq_postagem: "Postagem em",
+        pq_sem_data: "Ainda sem data de postagem",
+        pq_abrir: "Abrir roteiro",
+        pq_ja_gravei: "Já gravei",
+        pq_publiquei: "Publiquei",
+        pq_vou_gravar: "Vou gravar",
+        pq_escolher: "Escolha uma ideia para gravar",
+        pq_ver_ideias: "Ver ideias",
+        pq_ver_todos: "Ver todos",
+        pq_ver_menos: "Ver menos",
+        pi_captura_ph: "Teve uma ideia? Escreva aqui e aperte Enter",
+        pi_guardar: "Guardar",
+        pi_no_papel: "Ideias no papel",
+        pi_vazio: "Nenhuma ideia esperando. Escreva a próxima no campo amarelo.",
+        pi_mostrar_mais: "Mostrar mais",
+        pi_refs: "📌 Referências",
+        pi_ganchos: "🪝 Ganchos",
+        pi_virar: "Virar ideia",
+        pi_usar: "Usar",
+        pi_sem_refs: "Nenhum achado salvo ainda.",
+        pi_sem_ganchos: "Nenhum gancho salvo ainda.",
+        pi_sem_pasta: "Crie uma pasta no Banco de ideias primeiro.",
         dsh_lema: "Seu hub de criação, jobs e rotina como creator.",
         dsh_semana: "Minha semana",
         dsh_tarefas: "Tarefas do dia",
@@ -6624,6 +6677,47 @@
         saudacao_bom_dia: 'Good morning',
         saudacao_boa_tarde: 'Good afternoon',
         saudacao_boa_noite: 'Good evening',
+        pla_ideias: "Ideas",
+        pla_producao: "Production",
+        pla_resultados: "Results",
+        pla_ig: "Numbers, analysis, automations and link in bio",
+        pla_tt: "Your TikTok numbers",
+        pls_banco: "Idea bank",
+        pls_achados: "Finds",
+        pls_ganchos: "Hooks",
+        pls_transcricao: "Transcription",
+        pls_radar: "Radar",
+        pls_quadro: "Board",
+        pls_calendario: "Posting calendar",
+        pq_carregando: "Loading...",
+        pq_sem_banco: "The idea bank is not available yet.",
+        pq_todos: "All",
+        pq_proximo: "Your next step",
+        pq_gravar: "Film",
+        pq_finalizar: "Finish",
+        pq_postar: "Post",
+        pq_postagem: "Posting on",
+        pq_sem_data: "No posting date yet",
+        pq_abrir: "Open script",
+        pq_ja_gravei: "Filmed",
+        pq_publiquei: "Published",
+        pq_vou_gravar: "Going to film",
+        pq_escolher: "Pick an idea to film",
+        pq_ver_ideias: "See ideas",
+        pq_ver_todos: "See all",
+        pq_ver_menos: "See less",
+        pi_captura_ph: "Got an idea? Write it and press Enter",
+        pi_guardar: "Save",
+        pi_no_papel: "Ideas on paper",
+        pi_vazio: "No ideas waiting. Write the next one in the yellow field.",
+        pi_mostrar_mais: "Show more",
+        pi_refs: "📌 References",
+        pi_ganchos: "🪝 Hooks",
+        pi_virar: "Make it an idea",
+        pi_usar: "Use",
+        pi_sem_refs: "No finds saved yet.",
+        pi_sem_ganchos: "No hooks saved yet.",
+        pi_sem_pasta: "Create a folder in the idea bank first.",
         dsh_lema: "Your hub for creating, jobs and routine as a creator.",
         dsh_semana: "My week",
         dsh_tarefas: "Today's tasks",
@@ -8243,11 +8337,11 @@
       document.getElementById('btn-tiktok-desconectar').addEventListener('click', desconectarTiktok);
 
       // Planejador de Conteúdo
-      document.querySelectorAll('.pl-hub-card[data-pagina]').forEach((btn) => {
-        btn.addEventListener('click', () => abrirPaginaPlanejador(btn.dataset.pagina));
+      document.querySelectorAll('.pl-hub-card[data-area]').forEach((btn) => {
+        btn.addEventListener('click', () => abrirPaginaPlanejador(plUltimaPagina[btn.dataset.area]));
       });
-      // Instagram e TikTok vivem na própria aba (não são página do hub):
-      // o botão aqui dentro só leva pra lá, sem entrar no abrirPaginaPlanejador.
+      plLigarAreas();
+      // Instagram e TikTok vivem na própria aba: os botões de Resultados só levam pra lá.
       document.getElementById('pl-hub-btn-instagram').addEventListener('click', () => trocarAba('instagram'));
       document.getElementById('pl-hub-btn-tiktok').addEventListener('click', () => trocarAba('tiktok'));
       document.getElementById('pl-modal-fechar').addEventListener('click', fecharModalIdeia);
@@ -8982,8 +9076,274 @@
       });
     }
 
+    // ==========================================================================
+    // Meus conteúdos em três áreas: Ideias, Produção e Resultados. As páginas de
+    // antes continuam iguais; aqui só muda como se chega nelas.
+    // ==========================================================================
+
+    const PL_AREAS = {
+      ideias: [['banco-teste', 'pls_banco'], ['achados', 'pls_achados'], ['ganchos', 'pls_ganchos'], ['roteiros', 'pls_transcricao'], ['radar', 'pls_radar']],
+      producao: [['quadro', 'pls_quadro'], ['calendario', 'pls_calendario']],
+      resultados: [['resultados', 'pla_resultados']],
+    };
+    const plUltimaPagina = { ideias: 'banco-teste', producao: 'quadro', resultados: 'resultados' };
+    let plPaginaAtual = 'quadro';
+
+    function plAreaDe(pagina) {
+      return Object.keys(PL_AREAS).find((a) => PL_AREAS[a].some((p) => p[0] === pagina)) || 'ideias';
+    }
+
+    function plMarcarMenu(pagina) {
+      plPaginaAtual = pagina;
+      const area = plAreaDe(pagina);
+      plUltimaPagina[area] = pagina;
+      document.querySelectorAll('.pl-hub-card').forEach((b) => b.classList.toggle('ativo', b.dataset.area === area));
+      const sub = document.getElementById('pl-sub');
+      sub.hidden = PL_AREAS[area].length < 2;
+      sub.innerHTML = PL_AREAS[area].map(([id, chave]) => `<button type="button" class="pq-chip${id === pagina ? ' ativo' : ''}" data-pl-sub="${id}">${escapeHtml(tr(chave))}</button>`).join('');
+    }
+
+    // ---- Produção: quadro com os conteúdos do Banco de ideias & Roteiros ----
+
+    const PQ_LIMITE = 6;
+    const pqAbertas = new Set();
+    let pqGrupo = '';
+    let pqArrastado = '';
+
+    const pqColunaDe = (c) => DSH_COLUNAS.findIndex((col) => col.status.includes(plEstagio(c)));
+    const pqPastaNome = (c) => {
+      const pasta = btPastas.find((p) => p.id === c.pasta_id);
+      return pasta ? btNomePasta(pasta) : '';
+    };
+    const pqRecentes = (a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''));
+
+    async function pqMover(c, indice) {
+      const coluna = DSH_COLUNAS[indice];
+      if (!c || !coluna || pqColunaDe(c) === indice) return;
+      const antes = { status: c.status, gravado: c.gravado };
+      const depois = { status: coluna.novo, gravado: indice >= 2 };
+      Object.assign(c, depois);
+      btAtualizarCronograma();
+      const { error } = await Auth.sb.from('ideias_conteudos').update(depois).eq('id', c.id);
+      if (error) {
+        console.error('Erro ao mudar a etapa:', error);
+        Object.assign(c, antes);
+        btAtualizarCronograma();
+        alert(tr('erro_salvar_generico'));
+      }
+    }
+
+    function pqRenderizar() {
+      const quadro = document.getElementById('pq-quadro');
+      if (!quadro) return;
+      const proximo = document.getElementById('pq-proximo');
+      const filtros = document.getElementById('pq-filtros');
+      if (!btCarregado || !btTabelasOk) {
+        proximo.hidden = true;
+        filtros.innerHTML = '';
+        quadro.innerHTML = `<p class="texto-vazio">${escapeHtml(tr(btCarregado ? 'pq_sem_banco' : 'pq_carregando'))}</p>`;
+        return;
+      }
+      if (pqGrupo && !btGrupos.some((g) => g.chave === pqGrupo)) pqGrupo = '';
+      const grupoDe = (c) => (btPastas.find((p) => p.id === c.pasta_id) || {}).grupo;
+      const todos = btConteudos.filter((c) => !pqGrupo || grupoDe(c) === pqGrupo);
+      filtros.innerHTML = btGrupos.length > 1
+        ? [{ chave: '', nome: tr('pq_todos') }].concat(btOrdenar(btGrupos)).map((g) => `<button type="button" class="pq-chip${pqGrupo === g.chave ? ' ativo' : ''}" data-pq-grupo="${escapeHtml(g.chave)}">${escapeHtml(g.nome)}</button>`).join('')
+        : '';
+
+      // próximo passo: o que está em produção com a data mais perto; sem data, o mais adiantado
+      const emProducao = todos.filter((c) => [1, 2].includes(pqColunaDe(c)));
+      const prox = emProducao.sort((a, b) => String(a.data_agendada || '9999').localeCompare(String(b.data_agendada || '9999')) || pqColunaDe(b) - pqColunaDe(a))[0];
+      proximo.hidden = false;
+      if (prox) {
+        const indice = pqColunaDe(prox);
+        const verbo = indice === 1 ? 'pq_gravar' : plEstagio(prox) === 'Pronto para postar' ? 'pq_postar' : 'pq_finalizar';
+        proximo.innerHTML = `<div><small>${escapeHtml(tr('pq_proximo'))}</small><strong>${escapeHtml(tr(verbo))}: ${escapeHtml(prox.titulo)}</strong>
+          <span>${prox.data_agendada ? `${escapeHtml(tr('pq_postagem'))} ${btDataCurta(prox.data_agendada)}` : escapeHtml(tr('pq_sem_data'))}</span></div>
+          <button type="button" class="cal-btn" data-pq-abrir="${prox.id}">${escapeHtml(tr('pq_abrir'))}</button>
+          <button type="button" class="cal-btn cal-btn-primario" data-pq-avancar="${prox.id}">${escapeHtml(tr(indice === 1 ? 'pq_ja_gravei' : 'pq_publiquei'))}</button>`;
+      } else {
+        proximo.innerHTML = `<div><small>${escapeHtml(tr('pq_proximo'))}</small><strong>${escapeHtml(tr('pq_escolher'))}</strong></div><button type="button" class="cal-btn cal-btn-primario" data-pl-sub="banco-teste">${escapeHtml(tr('pq_ver_ideias'))}</button>`;
+      }
+
+      const botoes = ['pq_vou_gravar', 'pq_ja_gravei', 'pq_publiquei'];
+      quadro.innerHTML = DSH_COLUNAS.map((col, i) => {
+        const itens = todos.filter((c) => pqColunaDe(c) === i).sort(i === 1 || i === 2
+          ? (a, b) => String(a.data_agendada || '9999').localeCompare(String(b.data_agendada || '9999')) || pqRecentes(a, b)
+          : pqRecentes);
+        const visiveis = pqAbertas.has(col.id) ? itens : itens.slice(0, PQ_LIMITE);
+        return `<div class="dsh-coluna dsh-col-${col.id} pq-coluna" data-pq-col="${i}">
+          <h4>${escapeHtml(tr(col.chave))} <span>(${itens.length})</span></h4>
+          <button type="button" class="dsh-mais pq-novo" data-pq-novo="${col.id}">+ ${escapeHtml(tr('dsh_adicionar'))}</button>
+          ${visiveis.map((c) => `<div class="pq-cartao" draggable="true" data-pq-abrir="${c.id}">
+            <button type="button" class="pq-titulo">${escapeHtml(c.titulo || '')}</button>
+            <div class="pq-tags">
+              ${pqPastaNome(c) ? `<span>${escapeHtml(pqPastaNome(c))}</span>` : ''}
+              ${i === 2 ? `<span>${escapeHtml(traduzirStatusIdeia(plEstagio(c)))}</span>` : ''}
+              ${c.data_agendada ? `<span class="pq-data">📅 ${btDataCurta(c.data_agendada)}</span>` : ''}
+            </div>
+            ${i < 3 ? `<button type="button" class="pq-avancar" data-pq-avancar="${c.id}">${escapeHtml(tr(botoes[i]))} →</button>` : ''}
+          </div>`).join('')}
+          ${itens.length > PQ_LIMITE ? `<button type="button" class="dsh-mais" data-pq-ver="${col.id}">${escapeHtml(pqAbertas.has(col.id) ? tr('pq_ver_menos') : `${tr('pq_ver_todos')} (${itens.length})`)}</button>` : ''}
+        </div>`;
+      }).join('');
+    }
+
+    // ---- Ideias: anotação rápida, ideias no papel e apoio ----
+
+    const PI_PASTA_KEY = 'painel_ideia_pasta';
+    let piLimite = 8;
+
+    const piNaRaiz = () => !btGrupo && !btPastaId && !btFuncaoAtual;
+
+    function piRenderizar() {
+      const soltas = document.getElementById('pi-soltas');
+      if (!soltas) return;
+      const raiz = btTabelasOk && piNaRaiz();
+      ['pi-captura', 'pi-lado', 'pi-soltas', 'pl-planejamento-card'].forEach((id) => (document.getElementById(id).hidden = !raiz));
+      document.getElementById('pi-duas').classList.toggle('pi-so', !raiz);
+      if (!raiz) return;
+
+      const select = document.getElementById('pi-pasta');
+      const escolhida = select.value || localStorage.getItem(PI_PASTA_KEY) || '';
+      select.innerHTML = btOrdenar(btGrupos).map((g) => {
+        const lista = btListaArvore(g.chave);
+        return lista.length ? `<optgroup label="${escapeHtml(g.nome)}">${lista.map((x) => `<option value="${x.id}">${escapeHtml(x.rotulo)}</option>`).join('')}</optgroup>` : '';
+      }).join('');
+      if ([...select.options].some((o) => o.value === escolhida)) select.value = escolhida;
+
+      const noPapel = btConteudos.filter((c) => pqColunaDe(c) === 0).sort(pqRecentes);
+      soltas.innerHTML = `<h3 class="card-titulo">${escapeHtml(tr('pi_no_papel'))} (${noPapel.length})</h3>
+        ${noPapel.slice(0, piLimite).map((c) => `<div class="pi-linha">
+          <button type="button" class="pi-nome" data-pq-abrir="${c.id}"><strong>${escapeHtml(c.titulo || '')}</strong><span>${escapeHtml(pqPastaNome(c))}</span></button>
+          <button type="button" class="pq-pilula" data-pq-avancar="${c.id}">${escapeHtml(tr('pq_vou_gravar'))} →</button></div>`).join('') || `<p class="texto-vazio">${escapeHtml(tr('pi_vazio'))}</p>`}
+        ${noPapel.length > piLimite ? `<button type="button" class="dsh-mais" id="pi-mais">${escapeHtml(tr('pi_mostrar_mais'))}</button>` : ''}`;
+      piRenderizarLado();
+    }
+
+    const piResumo = (texto) => String(texto || '').trim().split('\n')[0].slice(0, 120);
+
+    function piRenderizarLado() {
+      const refs = document.getElementById('pi-refs');
+      if (!refs) return;
+      const bloco = (titulo, pagina, itens, tipo, botao, vazio) => `<h3 class="card-titulo">${escapeHtml(tr(titulo))}</h3>
+        ${itens.map((x) => `<div class="pi-linha"><p>${escapeHtml(x.texto)}</p><button type="button" class="pq-pilula" data-pi-${tipo}="${x.id}">${escapeHtml(tr(botao))}</button></div>`).join('') || `<p class="texto-vazio">${escapeHtml(tr(vazio))}</p>`}
+        <button type="button" class="dsh-mais" data-pl-sub="${pagina}">${escapeHtml(tr('dsh_ver_todos'))}</button>`;
+      const achados = [...achadosCache].sort(pqRecentes)
+        .map((a) => ({ id: a.id, texto: piResumo(a.conteudo || a.observacoes || a.url) }))
+        .filter((a) => a.texto).slice(0, 3);
+      refs.innerHTML = bloco('pi_refs', 'achados', achados, 'ref', 'pi_virar', 'pi_sem_refs');
+      // três ganchos por dia, rodando pelo banco
+      const dia = Math.floor(Date.now() / 86400000);
+      const ganchos = Array.from({ length: Math.min(3, glCache.length) }, (_, i) => glCache[(dia * 3 + i) % glCache.length])
+        .map((g) => ({ id: g.id, texto: piResumo(g.texto) }));
+      document.getElementById('pi-ganchos').innerHTML = bloco('pi_ganchos', 'ganchos', ganchos, 'gancho', 'pi_usar', 'pi_sem_ganchos');
+    }
+
+    async function piCriar(titulo) {
+      const pastaId = document.getElementById('pi-pasta').value;
+      if (!pastaId) {
+        alert(tr('pi_sem_pasta'));
+        return null;
+      }
+      const ordem = btConteudosDaPasta(pastaId).reduce((max, c) => Math.max(max, c.ordem || 0), -1) + 1;
+      const { data, error } = await Auth.sb.from('ideias_conteudos').insert({ pasta_id: pastaId, titulo, status: 'Não iniciado', ordem }).select();
+      if (error || !data || !data[0]) {
+        console.error('Erro ao guardar ideia:', error);
+        alert(tr('pl_erro_criar_ideia'));
+        return null;
+      }
+      localStorage.setItem(PI_PASTA_KEY, pastaId);
+      btConteudos.push(data[0]);
+      btRenderizar();
+      btAtualizarCronograma();
+      return data[0];
+    }
+
+    function plLigarAreas() {
+      plMarcarMenu('quadro');
+      if (!glCarregado) glCarregar();
+      const painel = document.getElementById('panel-planejador');
+      const conteudo = (id) => btConteudos.find((c) => String(c.id) === id);
+      document.getElementById('pi-captura').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const campo = document.getElementById('pi-texto');
+        const titulo = campo.value.trim();
+        if (!titulo) return;
+        campo.value = '';
+        if (!(await piCriar(titulo))) campo.value = titulo;
+        campo.focus();
+      });
+      document.getElementById('pi-texto').placeholder = tr('pi_captura_ph');
+      document.getElementById('pi-pasta').addEventListener('change', (e) => localStorage.setItem(PI_PASTA_KEY, e.target.value));
+      painel.addEventListener('click', async (e) => {
+        const alvo = (s) => e.target.closest(s);
+        let el;
+        if ((el = alvo('[data-pl-sub]'))) return abrirPaginaPlanejador(el.dataset.plSub);
+        if ((el = alvo('[data-pq-grupo]'))) { pqGrupo = el.dataset.pqGrupo; return pqRenderizar(); }
+        if ((el = alvo('[data-pq-avancar]'))) {
+          const c = conteudo(el.dataset.pqAvancar);
+          if (!c) return;
+          await pqMover(c, Math.min(pqColunaDe(c) + 1, 3));
+          return piRenderizar();
+        }
+        if ((el = alvo('[data-pq-ver]'))) {
+          if (!pqAbertas.delete(el.dataset.pqVer)) pqAbertas.add(el.dataset.pqVer);
+          return pqRenderizar();
+        }
+        if ((el = alvo('[data-pq-novo]'))) return dshNovoConteudo(el, DSH_COLUNAS.find((c) => c.id === el.dataset.pqNovo), pqRenderizar);
+        if ((el = alvo('[data-pq-abrir]'))) {
+          const c = conteudo(el.dataset.pqAbrir);
+          if (c) btAbrirConteudo(c);
+          return;
+        }
+        if (alvo('#pi-mais')) { piLimite += 20; return piRenderizar(); }
+        if ((el = alvo('[data-pi-ref]'))) {
+          const a = achadosCache.find((x) => String(x.id) === el.dataset.piRef);
+          const novo = a && (await piCriar(piResumo(a.conteudo || a.observacoes || a.url)));
+          if (novo) btAbrirConteudo(novo);
+          return;
+        }
+        if ((el = alvo('[data-pi-gancho]'))) {
+          const g = glCache.find((x) => String(x.id) === el.dataset.piGancho);
+          const novo = g && (await piCriar(piResumo(g.texto)));
+          if (novo) btAbrirConteudo(novo);
+        }
+      });
+      painel.addEventListener('dragstart', (e) => {
+        const cartao = e.target.closest && e.target.closest('.pq-cartao');
+        if (!cartao) return;
+        pqArrastado = cartao.dataset.pqAbrir;
+        e.dataTransfer.setData('text/plain', pqArrastado);
+      });
+      painel.addEventListener('dragover', (e) => {
+        const coluna = pqArrastado && e.target.closest('[data-pq-col]');
+        if (!coluna) return;
+        e.preventDefault();
+        coluna.classList.add('pq-sobre');
+      });
+      painel.addEventListener('dragleave', (e) => {
+        const coluna = e.target.closest && e.target.closest('[data-pq-col]');
+        if (coluna && !coluna.contains(e.relatedTarget)) coluna.classList.remove('pq-sobre');
+      });
+      painel.addEventListener('drop', (e) => {
+        const coluna = pqArrastado && e.target.closest('[data-pq-col]');
+        if (!coluna) return;
+        e.preventDefault();
+        const c = conteudo(pqArrastado);
+        pqArrastado = '';
+        pqMover(c, Number(coluna.dataset.pqCol));
+      });
+      painel.addEventListener('dragend', () => {
+        pqArrastado = '';
+        painel.querySelectorAll('.pq-sobre').forEach((x) => x.classList.remove('pq-sobre'));
+      });
+      pqRenderizar();
+    }
+
     function abrirPaginaPlanejador(pagina) {
-      document.querySelectorAll('.pl-hub-card').forEach((b) => b.classList.toggle('ativo', b.dataset.pagina === pagina));
+      if (pagina === 'visao-geral') pagina = 'quadro';
+      plMarcarMenu(pagina);
       document.querySelectorAll('.pl-pagina').forEach((p) => (p.hidden = true));
       document.getElementById('pl-pagina-' + pagina).hidden = false;
       if (pagina === 'banco') {
@@ -8995,6 +9355,8 @@
       if (pagina === 'roteiros') rtAbrir();
       if (pagina === 'achados') achAbrir();
       if (pagina === 'ganchos') glAbrir('pl-pagina-ganchos');
+      if (pagina === 'quadro') pqRenderizar();
+      if (pagina === 'calendario') renderizarCronogramaCalendario();
     }
 
     // ==========================================================================
@@ -10533,7 +10895,7 @@
     }
 
     // Escreve o título na própria coluna e escolhe a pasta do Banco de ideias.
-    function dshNovoConteudo(botao, coluna) {
+    function dshNovoConteudo(botao, coluna, redesenhar = dshRenderPipeline) {
       const campo = document.createElement('input');
       campo.type = 'text';
       campo.className = 'dsh-novo';
@@ -10541,7 +10903,7 @@
       campo.placeholder = tr('dsh_novo_titulo');
       botao.replaceWith(campo);
       campo.focus();
-      campo.addEventListener('blur', () => { if (!campo.value.trim()) dshRenderPipeline(); });
+      campo.addEventListener('blur', () => { if (!campo.value.trim()) redesenhar(); });
       campo.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') { campo.value = ''; campo.blur(); return; }
         const titulo = campo.value.trim();
@@ -13915,6 +14277,7 @@
         pilaresCache = pilares.data || [];
         ideiasCache = ideias.data || [];
         achadosCache = achados.data || [];
+        piRenderizarLado();
         btCarregar().then(btAtualizarCronograma); // conteúdos do Banco de ideias & Roteiros também entram no cronograma
         carregarPlanejamentoSemanal();
 
@@ -14682,6 +15045,7 @@
       else if (btPastaId) btRenderizarPasta(area);
       else if (btGrupo) btRenderizarGrupo(area);
       else btRenderizarRaiz(area);
+      piRenderizar();
     }
 
     // ---------- caminho (breadcrumb) ----------
@@ -15933,6 +16297,7 @@
     // Calendário e contador de "Roteiros prontos" da Visão geral passam a contar o teste também.
     function btAtualizarCronograma() {
       dshRenderPipeline();
+      pqRenderizar();
       atualizarContadorVisaoGeral();
       renderizarCronogramaCalendario();
       // Os conteúdos do Banco de ideias também aparecem (camada "Meus
@@ -16423,6 +16788,7 @@ Antes de desistir de [resultado], vê isso.`;
         glOk = false;
       }
       glRenderizar();
+      piRenderizarLado();
     }
 
     function glAbrir(idPagina) {

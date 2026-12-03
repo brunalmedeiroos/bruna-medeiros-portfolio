@@ -249,21 +249,95 @@
   background-clip: content-box;
 }
 
+/* ---------- nada estica a página para o lado ---------- */
+.painel-body .main,
+.painel-body .conteudo,
+.painel-body .tab-panel,
+.painel-body .pg-capa,
+.painel-body .pg-capa-nav {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.painel-body .pg-capa:not([hidden]) {
+  flex-wrap: nowrap; /* com quebra, o navegador mede o menu errado */
+}
+
+.painel-body .pg-capa-nav {
+  width: 100%;
+}
+
 /* ---------- celular ---------- */
 @media (max-width: 768px) {
-  .painel-body .pc-argolas {
-    display: none;
-  }
+  .painel-body .pc-argolas { display: none; }
 
-  .painel-body .pg-capa-titulo {
-    font-size: 26px;
-  }
+  /* ---------- nada sai da tela ---------- */
+  .painel-body .main { width: 100%; }
 
-  .painel-body .pg-capa-nav :is(.ugc-subnav, .instagram-subnav, .financeiro-subnav, .metas-subnav, .clientes-subnav, .dg-subnav, #pl-hub, .ferr-modos .cal-filtro-grupo) {
-    padding: 0 8px;
+  /* ---------- um topo só ---------- */
+  .painel-body .mobile-topbar { height: 60px; padding: 0 14px; gap: 10px; z-index: 20; }
+  .painel-body .logo-mini { font-size: 1.2rem; }
+  .painel-body .topbar:not(:has(#filtros-periodo:not([hidden]))) {
+    position: fixed; top: 0; right: 0; z-index: 21;
+    height: 60px; padding: 0 14px; background: transparent; border: 0;
   }
+  .painel-body .topbar:has(#filtros-periodo:not([hidden])) { position: static; padding: 10px 14px; flex-wrap: nowrap; }
+  .painel-body .topbar:not(:has(#filtros-periodo:not([hidden]))) #titulo-topo { display: none; }
+  .painel-body .topbar .notif-sino,
+  .painel-body .topbar .topbar-avatar { width: 38px; height: 38px; }
 
+  .painel-body .conteudo { padding: 16px 14px 48px; gap: 16px; }
+  .painel-body .pg-capa:not([hidden]) { gap: 14px; padding: 0; }
+  .painel-body .pg-capa-titulo { font-size: 24px; }
+  .painel-body .pc-sub { font-size: 12px; }
+  .painel-body #pg-capa > .dash-nota-icone { transform: scale(.85); transform-origin: top right; }
+
+  /* ---------- menus da aba: tudo visível, em grade ---------- */
+  .painel-body .pg-capa-nav :is(.ugc-subnav, .instagram-subnav, .financeiro-subnav, .metas-subnav, .clientes-subnav, .dg-subnav, #pl-hub, .ferr-modos .cal-filtro-grupo),
+  .painel-body #panel-estudos .est-vistas {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(78px, 1fr));
+    gap: 6px; width: 100%; margin: 0; padding: 0; overflow: visible;
+  }
+  .painel-body .pg-capa-nav .ferr-modos { width: 100%; }
+  .painel-body .pg-capa-nav :is(.ugc-subnav-btn, .instagram-subnav-btn, .financeiro-subnav-btn, .metas-subnav-btn, .clientes-subnav-btn, .dg-subnav-btn, .pl-hub-card, .cal-filtro-btn),
+  .painel-body #panel-estudos .est-vistas .rt-chip,
+  .painel-body .pg-capa-nav :is(.ugc-subnav-btn, .instagram-subnav-btn, .financeiro-subnav-btn, .metas-subnav-btn, .clientes-subnav-btn, .dg-subnav-btn, .pl-hub-card, .cal-filtro-btn).ativo,
+  .painel-body #panel-estudos .est-vistas .rt-chip.ativo {
+    white-space: normal; min-width: 0; min-height: 44px; padding: 6px 4px;
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    font-size: 11.5px; line-height: 1.2; border-radius: 10px;
+    border: 1px solid rgba(var(--grafite-rgb), .1); box-shadow: none;
+  }
+  .painel-body .pg-capa-nav :is(.ugc-subnav-btn, .instagram-subnav-btn, .financeiro-subnav-btn, .metas-subnav-btn, .clientes-subnav-btn, .dg-subnav-btn, .pl-hub-card, .cal-filtro-btn).ativo,
+  .painel-body #panel-estudos .est-vistas .rt-chip.ativo { border-color: var(--pc-destaque); }
+  .painel-body .pg-capa-nav .ugc-olho { position: absolute; top: 0; right: 0; margin: 0; }
+
+  /* ---------- sem folha em volta: os cartões usam a largura toda ---------- */
   .painel-body :is(#panel-ugc .ugc-pagina, #panel-planejador, #panel-clientes, #panel-desafios, #panel-financeiro, #panel-ferramentas, #panel-instagram, #panel-metas, #panel-estudos .pc-folha):not([hidden]) {
-    padding: 18px 12px;
+    background: transparent; border: 0; border-radius: 0; padding: 0; box-shadow: none;
   }
+  .painel-body #panel-estudos #est-area:has(> .pc-folha) { gap: 14px; }
+  .painel-body .card { padding: 18px 16px; }
+  .painel-body .card-titulo { font-size: 18px; }
+
+  /* ---------- cronograma ---------- */
+  .painel-body .pl-cron-cabecalho .pl-pagina-titulo { font-size: 19px; }
+  .painel-body .pl-cronograma-calendario-card { padding: 14px 8px; }
+  .painel-body .pl-cronograma-calendario-card .cal-topo,
+  .painel-body .pl-cronograma-calendario-card .cal-topo > * { flex-direction: row; flex-wrap: nowrap; }
+  .painel-body .pl-cronograma-calendario-card .cal-topo { align-items: center; justify-content: space-between; gap: 6px; }
+  .painel-body .pl-cronograma-calendario-card .cal-mes-label { font-size: 12.5px; text-align: center; flex: 1; }
+
+  .painel-body .sidebar { height: 100dvh; }
+
+  /* ---------- números em duas colunas, sem estourar ---------- */
+  .painel-body .cards-numeros { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .painel-body .card-numero { padding: 14px; min-width: 0; }
+  .painel-body .card-numero * { overflow-wrap: anywhere; }
+  .painel-body .cards-numeros-financeiro .card-numero:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .painel-body .cards-numeros-financeiro .card-numero * { font-size: min(1em, 24px); }
+
+  /* sem isto o celular reserva altura de um menu em coluna e sobra um vazio */
+  .painel-body .pg-capa:not([hidden]) { flex-wrap: nowrap; }
+  .painel-body .pg-capa-nav { width: 100%; align-self: stretch; }
 }

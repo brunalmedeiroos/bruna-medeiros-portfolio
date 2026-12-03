@@ -73,6 +73,14 @@
     <div class="gan-cards" id="gan-cards"></div>
     <div class="card">
       <div class="gan-topo">
+        <h3 class="gan-titulo">A receber</h3>
+        <strong class="gan-total" id="gan-receber-total"></strong>
+      </div>
+      <p class="gan-nota" id="gan-receber-resumo"></p>
+      <div class="gan-lista" id="gan-receber"></div>
+    </div>
+    <div class="card">
+      <div class="gan-topo">
         <h3 class="gan-titulo" id="gan-ano-titulo"></h3>
         <div class="gan-legenda"><span><i></i>UGC</span><span><i class="pub"></i>Publicidade</span></div>
       </div>
@@ -88,7 +96,43 @@
     </div>
     <p class="gan-nota" id="gan-rodape"></p>`);
 
-  const trabalhosComGanho = () => ugcTrabalhosCache.filter((t) => t.status !== 'Cancelado' && !t.permuta && Number(t.valor) > 0);
+  const dataDoGanho = (t) => String(t.data_entrega || t.data_prevista_pagamento || t.created_at || '').slice(0, 10);
+  const valendo = (t) => t.status !== 'Cancelado' && !t.permuta;
+  const trabalhosComGanho = () => ugcTrabalhosCache.filter((t) => valendo(t) && Number(t.valor) > 0);
+  const dataBr = (iso) => iso.split('-').reverse().join('/');
+  const tipoDe = (t) => (t.tipo_trabalho === 'Publicidade' ? 'Publicidade' : 'UGC');
+  const quandoFoi = (t) => (t.data_entrega ? `entrega ${dataBr(t.data_entrega)}`
+    : t.data_prevista_pagamento ? `sem data de entrega · pagamento ${dataBr(t.data_prevista_pagamento)}`
+    : `sem data de entrega · cadastrado em ${dataBr(dataDoGanho(t))}`);
+  function abrirTrabalho(t) { trocarAba('ugc'); trocarSubAbaUGC('trabalhos'); abrirModalTrabalho(t); }
+  function linhaTrabalho(t, detalhe, situacao) {
+    const item = document.createElement('button');
+    item.type = 'button';
+    item.className = 'gan-item';
+    item.innerHTML = `<b>${escapeHtml(t.marca || 'Sem nome')}</b><strong>${Number(t.valor) > 0 ? dinheiro(t.valor) : 'Sem valor'}</strong>
+      <small>${tipoDe(t)} · ${detalhe}</small><small>${situacao}</small>`;
+    item.addEventListener('click', () => abrirTrabalho(t));
+    return item;
+  }
+
+  // tudo o que o UGC/Publi marca como pendente, de qualquer mês
+  function renderizarAReceber() {
+    const hoje = dataParaISO(new Date());
+    const pendentes = ugcTrabalhosCache.filter((t) => valendo(t) && t.status_pagamento !== 'Recebido')
+      .sort((a, b) => (a.data_prevista_pagamento || '9999').localeCompare(b.data_prevista_pagamento || '9999'));
+    const s = somar(pendentes.filter((t) => Number(t.valor) > 0));
+    el('gan-receber-total').innerHTML = dinheiro(s.total);
+    el('gan-receber-resumo').innerHTML = pendentes.length
+      ? `UGC ${dinheiro(s.ugc)} · Publicidade ${dinheiro(s.pub)} · ${pendentes.length} ${pendentes.length === 1 ? 'trabalho com pagamento pendente' : 'trabalhos com pagamento pendente'}, de todos os meses.`
+      : 'Nada pendente. Todos os trabalhos estão marcados como recebidos no UGC/Publicidade.';
+    const lista = el('gan-receber');
+    lista.innerHTML = '';
+    pendentes.forEach((t) => {
+      const previsto = t.data_prevista_pagamento;
+      const situacao = !previsto ? 'Sem data de pagamento' : previsto < hoje ? `! Atrasado desde ${dataBr(previsto)}` : `Previsto para ${dataBr(previsto)}`;
+      lista.appendChild(linhaTrabalho(t, escapeHtml(t.status || ''), situacao));
+    });
+  }
   function somar(lista) {
     const s = { total: 0, recebido: 0, pendente: 0, ugc: 0, pub: 0, n: lista.length };
     lista.forEach((t) => {
@@ -99,7 +143,7 @@
     });
     return s;
   }
-  const doPeriodo = (lista, prefixo) => lista.filter((t) => String(t.data_entrega || '').startsWith(prefixo));
+  const doPeriodo = (lista, prefixo) => lista.filter((t) => dataDoGanho(t).startsWith(prefixo));
   const chaveMes = (ano, mes) => `${ano}-${String(mes + 1).padStart(2, '0')}`;
   function comparar(agora, antes, rotulo) {
     if (!antes) return agora ? `Sem ganhos em ${rotulo} para comparar` : `Sem ganhos em ${rotulo}`;
@@ -139,7 +183,7 @@
     const hoje = new Date();
     // ano corrente compara o mesmo pedaço (janeiro até o mês de hoje); ano fechado compara inteiro
     const ate = ano === hoje.getFullYear() ? hoje.getMonth() : 11;
-    const faixa = (a) => somar(doPeriodo(todos, `${a}-`).filter((t) => Number(t.data_entrega.slice(5, 7)) <= ate + 1)).total;
+    const faixa = (a) => somar(doPeriodo(todos, `${a}-`).filter((t) => Number(dataDoGanho(t).slice(5, 7)) <= ate + 1)).total;
     const comGanho = meses.filter((m) => m.total > 0);
     const melhor = meses.reduce((m, s, i) => (s.total > meses[m].total ? i : m), 0);
     el('gan-ano-titulo').textContent = `Ganhos de ${ano}`;
@@ -167,7 +211,7 @@
       b.addEventListener('click', () => { financeiroMesAtual = new Date(ano, i, 1); renderizarGanhos(); });
     });
 
-    const anos = [...new Set(todos.map((t) => String(t.data_entrega || '').slice(0, 4)).filter(Boolean).concat(String(ano), String(ano - 1)))].sort().reverse();
+    const anos = [...new Set(todos.map((t) => dataDoGanho(t).slice(0, 4)).filter(Boolean).concat(String(ano), String(ano - 1)))].sort().reverse();
     el('gan-anos').innerHTML = '<thead><tr><th>Ano</th><th>UGC</th><th>Publicidade</th><th>Geral</th></tr></thead><tbody>' + anos.map((a) => {
       const s = somar(doPeriodo(todos, `${a}-`));
       return `<tr><td>${a}</td><td>${dinheiro(s.ugc)}</td><td>${dinheiro(s.pub)}</td><td><b>${dinheiro(s.total)}</b></td></tr>`;
@@ -175,20 +219,12 @@
 
     el('gan-lista-titulo').textContent = `Trabalhos de ${MESES_LONGOS[mes]}`;
     const lista = el('gan-lista');
-    lista.innerHTML = doMes.length ? '' : '<p class="texto-vazio">Nenhum ganho neste mês. Os trabalhos com valor e data de entrega aparecem aqui.</p>';
-    [...doMes].sort((a, b) => b.data_entrega.localeCompare(a.data_entrega)).forEach((t) => {
-      const item = document.createElement('button');
-      item.type = 'button';
-      item.className = 'gan-item';
-      item.innerHTML = `<b>${escapeHtml(t.marca || 'Sem nome')}</b><strong>${dinheiro(t.valor)}</strong>
-        <small>${t.tipo_trabalho === 'Publicidade' ? 'Publicidade' : 'UGC'} · entrega ${t.data_entrega.split('-').reverse().join('/')}</small>
-        <small>${t.status_pagamento === 'Recebido' ? '✓ Recebido' : 'A receber'}</small>`;
-      item.addEventListener('click', () => { trocarAba('ugc'); trocarSubAbaUGC('trabalhos'); abrirModalTrabalho(t); });
-      lista.appendChild(item);
+    lista.innerHTML = doMes.length ? '' : '<p class="texto-vazio">Nenhum ganho neste mês. Os trabalhos com valor no UGC/Publicidade aparecem aqui.</p>';
+    [...doMes].sort((a, b) => dataDoGanho(b).localeCompare(dataDoGanho(a))).forEach((t) => {
+      lista.appendChild(linhaTrabalho(t, quandoFoi(t), t.status_pagamento === 'Recebido' ? '✓ Recebido' : 'A receber'));
     });
-    const semData = todos.filter((t) => !t.data_entrega).length;
-    el('gan-rodape').textContent = 'Os ganhos vêm dos trabalhos cadastrados em UGC/Publicidade e entram no mês da data de entrega. Permutas e cancelados não contam.'
-      + (semData ? ` Atenção: ${semData} ${semData === 1 ? 'trabalho com valor está sem data de entrega e não aparece' : 'trabalhos com valor estão sem data de entrega e não aparecem'}.` : '');
+    renderizarAReceber();
+    el('gan-rodape').textContent = 'Tudo aqui vem dos trabalhos do UGC/Publicidade. Cada um entra no mês da data de entrega; sem ela, no mês do pagamento previsto ou do cadastro. Permutas e cancelados não contam.';
   }
   window.renderizarFinanceiro = renderizarGanhos;
   el('gan-antes').addEventListener('click', () => { financeiroMesAtual = new Date(financeiroMesAtual.getFullYear(), financeiroMesAtual.getMonth() - 1, 1); renderizarGanhos(); });

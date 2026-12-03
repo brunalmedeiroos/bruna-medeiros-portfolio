@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../painel-admin/css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261203i">
+<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261203j">
 <link rel="stylesheet" href="../painel-admin/css/planner.css?v=20261203c">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -1065,13 +1065,13 @@
         <!-- ---------- Aba: Planejador de Conteúdo ---------- -->
         <section id="panel-planejador" class="tab-panel" hidden>
           <div id="pl-hub" class="pl-hub">
-            <button class="pl-hub-card" data-area="ideias" type="button" data-i18n="pla_ideias">Ideias</button>
-            <button class="pl-hub-card ativo" data-area="producao" type="button" data-i18n="pla_producao">Produção</button>
+            <button class="pl-hub-card ativo" data-area="ideias" type="button" data-i18n="pla_ideias">Ideias</button>
+            <button class="pl-hub-card" data-area="producao" type="button" data-i18n="pla_producao">Produção</button>
             <button class="pl-hub-card" data-area="resultados" type="button" data-i18n="pla_resultados">Resultados</button>
           </div>
           <div id="pl-sub" class="pl-sub"></div>
 
-          <div id="pl-pagina-quadro" class="pl-pagina">
+          <div id="pl-pagina-quadro" class="pl-pagina" hidden>
             <div id="pq-proximo" class="pq-proximo" hidden></div>
             <div id="pq-filtros" class="pq-chips"></div>
             <div id="pq-quadro" class="pq-quadro"></div>
@@ -1106,8 +1106,14 @@
 
           <div id="pl-pagina-resultados" class="pl-pagina" hidden>
             <div class="pq-redes">
-              <button class="card pq-rede" id="pl-hub-btn-instagram" type="button"><strong>📸 Instagram</strong><span data-i18n="pla_ig">Números, análises, automações e link na bio</span></button>
-              <button class="card pq-rede" id="pl-hub-btn-tiktok" type="button"><strong>🎵 TikTok</strong><span data-i18n="pla_tt">Seus números do TikTok</span></button>
+              <button class="card pq-rede" id="pl-hub-btn-instagram" type="button">
+                <span class="pr-topo"><span class="pr-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="0.6"/></svg></span><span><strong>Instagram</strong><em data-i18n="pla_ig">Números, análises, automações e link na bio</em></span><i aria-hidden="true">›</i></span>
+                <span class="pr-minis"><span class="pr-mini"><b id="pr-ig-seg">—</b><small data-i18n="pr_seguidores">Seguidores</small></span><span class="pr-mini"><b id="pr-ig-alc">—</b><small data-i18n="pr_alcance">Alcance 30 dias</small></span><span class="pr-mini"><b id="pr-ig-eng">—</b><small data-i18n="pr_engajamento">Engajamento</small></span></span>
+              </button>
+              <button class="card pq-rede" id="pl-hub-btn-tiktok" type="button">
+                <span class="pr-topo"><span class="pr-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3v12.2a3.8 3.8 0 1 1-3.8-3.8"/><path d="M13 3c.4 3 2.4 4.8 5.2 5.1"/></svg></span><span><strong>TikTok</strong><em data-i18n="pla_tt">Seus números do TikTok</em></span><i aria-hidden="true">›</i></span>
+                <span class="pr-minis"><span class="pr-mini"><b id="pr-tt-seg">—</b><small data-i18n="pr_seguidores">Seguidores</small></span><span class="pr-mini"><b id="pr-tt-views">—</b><small data-i18n="pr_views">Visualizações</small></span><span class="pr-mini"><b id="pr-tt-curt">—</b><small data-i18n="pr_curtidas">Curtidas</small></span></span>
+              </button>
             </div>
             <div class="card pl-eq-card" id="pl-vg-equilibrio" hidden>
                 <h3 class="card-titulo" data-i18n="pl_eq_pilares_titulo">Equilíbrio de Função</h3>
@@ -1122,39 +1128,22 @@
                 </div>
                 <p class="pl-eq-nota" id="pl-eq-funcao-sem-funcao" hidden></p>
               </div>
+            <div class="pr-numeros" id="pr-numeros" hidden></div>
           </div>
 
-          <div id="pl-pagina-banco-teste" class="pl-pagina" hidden>
-            <form id="pi-captura" class="pi-captura" autocomplete="off">
+          <div id="pl-pagina-banco-teste" class="pl-pagina">
+            <form id="pi-captura" class="pi-captura" autocomplete="off" hidden>
               <input type="text" id="pi-texto" maxlength="160" data-ph="pi_captura_ph" placeholder="Teve uma ideia? Escreva aqui e aperte Enter">
               <select id="pi-pasta" aria-label="Pasta"></select>
               <button type="submit" class="cal-btn cal-btn-primario" data-i18n="pi_guardar">Guardar</button>
             </form>
-            <div class="pi-duas" id="pi-duas">
-              <div class="pi-principal">
-            <nav id="bt-migalhas" class="bt-migalhas" aria-label="Caminho"></nav>
+            <nav id="bt-migalhas" class="bt-migalhas" aria-label="Caminho" hidden></nav>
             <div id="bt-copiado" class="bt-copiado" hidden></div>
             <div class="card email-vazio" id="bt-aviso-tabelas" hidden>
               <h3 class="card-titulo">O Banco de ideias &amp; Roteiros ainda não está pronto no banco</h3>
               <p class="cal-todas-resumo">Falta rodar o arquivo banco-ideias-teste.sql no SQL Editor do Supabase.</p>
             </div>
-            <div id="bt-conteudo"></div>
-                <div class="card pi-soltas" id="pi-soltas"></div>
-            <div class="card pl-planejamento-card" id="pl-planejamento-card">
-                <div class="pl-planejamento-cabecalho">
-                  <h3 class="card-titulo">🗓️ Planejamento da semana</h3>
-                  <button type="button" id="pl-planejamento-gerar" class="cal-btn">🔄 Gerar agora</button>
-                </div>
-                <p class="cal-todas-resumo" id="pl-planejamento-aviso-tabela" hidden>Falta rodar o arquivo planejamento-semanal-tabela.sql no SQL Editor do Supabase.</p>
-                <p class="cal-todas-resumo" id="pl-planejamento-resumo"></p>
-                <div id="pl-planejamento-lista" class="pl-planejamento-lista"></div>
-              </div>
-              </div>
-              <div class="pi-lado" id="pi-lado">
-                <div class="card" id="pi-refs"></div>
-                <div class="card" id="pi-ganchos"></div>
-              </div>
-            </div>
+            <div id="bt-conteudo"><p class="texto-vazio">Carregando...</p></div>
           </div>
 
           <div id="pl-pagina-roteiros" class="pl-pagina" hidden>
@@ -4825,7 +4814,7 @@
         titulo_planejador: 'Meus conteúdos',
         titulo_radar: 'Radar de Notícias',
         'sub_ugc': 'Campanhas, roteiros e conversas com marcas',
-        'sub_planejador': 'Ideias, referências e o que vai ao ar',
+        'sub_planejador': 'Ideias, achados, ganchos, transcrições e todo o seu pipeline criativo.',
         'sub_clientes': 'Seus produtos, clientes e links',
         'sub_estudos': 'Seu caderno de aprendizado',
         'sub_desafios': 'Participantes, pontos e premiações',
@@ -5108,6 +5097,48 @@
         saudacao_bom_dia: 'Bom dia',
         saudacao_boa_tarde: 'Boa tarde',
         saudacao_boa_noite: 'Boa noite',
+        pib_ideia: "Ideia",
+        pib_construcao: "Em construção",
+        pib_roteiro: "Roteiro pronto",
+        pib_opcoes: "Opções",
+        pib_por_funcao: "Por função",
+        pib_sem_funcao: "Sem função",
+        pib_pastas: "Pastas",
+        pib_nova_pasta: "Nova pasta",
+        pib_todos: "Todos os conteúdos",
+        pib_organizar: "Organizar pastas",
+        pib_abrir_pasta: "Abrir pasta",
+        pib_nada: "Nada encontrado com essa busca.",
+        pib_vazio: "Ainda não tem nada aqui. Use o botão Nova ideia.",
+        pib_mostrar_mais: "Mostrar mais",
+        pib_buscar: "Buscar ideias, roteiros ou conteúdos...",
+        pib_filtros: "Filtros",
+        pib_grade: "Ver em cartões",
+        pib_lista: "Ver em lista",
+        pib_nova: "Nova ideia",
+        pib_voltar: "Voltar para as ideias",
+        pib_mover: "Mover para",
+        pib_copiar: "Copiar",
+        pib_copiado: "Copiado. Abra uma pasta para colar.",
+        pib_excluir: "Excluir",
+        pib_adicionar: "Adicionar cartão",
+        pq_data_vazia: "Sem data",
+        pq_hoje: "Hoje",
+        pr_seguidores: "Seguidores",
+        pr_alcance: "Alcance 30 dias",
+        pr_engajamento: "Engajamento",
+        pr_views: "Visualizações",
+        pr_curtidas: "Curtidas",
+        pr_total: "Conteúdos totais",
+        pr_publicados: "Publicados",
+        pr_producao: "Em produção",
+        pr_taxa: "Taxa de conclusão",
+        pr_neste_mes: "neste mês",
+        pr_do_total: "do total",
+        pr_gravando_editando: "gravando ou editando",
+        pr_taxa_nota: "publicados sobre o total",
+        pi_refs: "Referências recentes",
+        pi_ganchos: "Ganchos de hoje",
         pla_ideias: "Ideias",
         pla_producao: "Produção",
         pla_resultados: "Resultados",
@@ -5142,8 +5173,6 @@
         pi_no_papel: "Ideias no papel",
         pi_vazio: "Nenhuma ideia esperando. Escreva a próxima no campo amarelo.",
         pi_mostrar_mais: "Mostrar mais",
-        pi_refs: "📌 Referências",
-        pi_ganchos: "🪝 Ganchos",
         pi_virar: "Virar ideia",
         pi_usar: "Usar",
         pi_sem_refs: "Nenhum achado salvo ainda.",
@@ -6677,6 +6706,48 @@
         saudacao_bom_dia: 'Good morning',
         saudacao_boa_tarde: 'Good afternoon',
         saudacao_boa_noite: 'Good evening',
+        pib_ideia: "Idea",
+        pib_construcao: "In progress",
+        pib_roteiro: "Script ready",
+        pib_opcoes: "Options",
+        pib_por_funcao: "By role",
+        pib_sem_funcao: "No role",
+        pib_pastas: "Folders",
+        pib_nova_pasta: "New folder",
+        pib_todos: "All content",
+        pib_organizar: "Organize folders",
+        pib_abrir_pasta: "Open folder",
+        pib_nada: "Nothing found.",
+        pib_vazio: "Nothing here yet. Use the New idea button.",
+        pib_mostrar_mais: "Show more",
+        pib_buscar: "Search ideas, scripts or content...",
+        pib_filtros: "Filters",
+        pib_grade: "Card view",
+        pib_lista: "List view",
+        pib_nova: "New idea",
+        pib_voltar: "Back to ideas",
+        pib_mover: "Move to",
+        pib_copiar: "Copy",
+        pib_copiado: "Copied. Open a folder to paste.",
+        pib_excluir: "Delete",
+        pib_adicionar: "Add card",
+        pq_data_vazia: "No date",
+        pq_hoje: "Today",
+        pr_seguidores: "Followers",
+        pr_alcance: "Reach, 30 days",
+        pr_engajamento: "Engagement",
+        pr_views: "Views",
+        pr_curtidas: "Likes",
+        pr_total: "Total content",
+        pr_publicados: "Published",
+        pr_producao: "In production",
+        pr_taxa: "Completion rate",
+        pr_neste_mes: "this month",
+        pr_do_total: "of total",
+        pr_gravando_editando: "filming or editing",
+        pr_taxa_nota: "published over total",
+        pi_refs: "Recent references",
+        pi_ganchos: "Today's hooks",
         pla_ideias: "Ideas",
         pla_producao: "Production",
         pla_resultados: "Results",
@@ -6711,8 +6782,6 @@
         pi_no_papel: "Ideas on paper",
         pi_vazio: "No ideas waiting. Write the next one in the yellow field.",
         pi_mostrar_mais: "Show more",
-        pi_refs: "📌 References",
-        pi_ganchos: "🪝 Hooks",
         pi_virar: "Make it an idea",
         pi_usar: "Use",
         pi_sem_refs: "No finds saved yet.",
@@ -8380,22 +8449,6 @@
       document.getElementById('pl-modal-achado-excluir').addEventListener('click', excluirModalAchado);
       document.getElementById('ach-btn-nova').addEventListener('click', () => abrirModalAchado(null));
       glLigarEventos();
-      // Planejamento da semana
-      document.getElementById('pl-planejamento-gerar').addEventListener('click', gerarPlanejamentoSemanal);
-      document.getElementById('pl-planejamento-lista').addEventListener('click', (e) => {
-        const b = e.target.closest('[data-a]');
-        if (!b) return;
-        const item = b.closest('.pl-sugestao-item');
-        const sugestao = item && planejamentoSemanalCache.find((s) => s.id === item.dataset.id);
-        if (!sugestao) return;
-        const acao = b.dataset.a;
-        if (acao === 'descartar') planejamentoMudarStatus(sugestao, 'descartada');
-        else if (acao === 'abrir') {
-          if (sugestao.tipo === 'achado') planejamentoUsarAchado(sugestao);
-          else planejamentoAbrirIdeiaCriada(sugestao);
-        } else if (sugestao.tipo === 'achado') planejamentoUsarAchado(sugestao);
-        else planejamentoUsarIdeia(sugestao);
-      });
       document.getElementById('ach-busca').addEventListener('input', (e) => {
         achBusca = e.target.value;
         renderizarAchados();
@@ -9082,12 +9135,12 @@
     // ==========================================================================
 
     const PL_AREAS = {
-      ideias: [['banco-teste', 'pls_banco'], ['achados', 'pls_achados'], ['ganchos', 'pls_ganchos'], ['roteiros', 'pls_transcricao'], ['radar', 'pls_radar']],
+      ideias: [['banco-teste', 'pls_banco'], ['achados', 'pls_achados'], ['ganchos', 'pls_ganchos'], ['roteiros', 'pls_transcricao']],
       producao: [['quadro', 'pls_quadro'], ['calendario', 'pls_calendario']],
       resultados: [['resultados', 'pla_resultados']],
     };
     const plUltimaPagina = { ideias: 'banco-teste', producao: 'quadro', resultados: 'resultados' };
-    let plPaginaAtual = 'quadro';
+    let plPaginaAtual = 'banco-teste';
 
     function plAreaDe(pagina) {
       return Object.keys(PL_AREAS).find((a) => PL_AREAS[a].some((p) => p[0] === pagina)) || 'ideias';
@@ -9116,6 +9169,11 @@
       return pasta ? btNomePasta(pasta) : '';
     };
     const pqRecentes = (a, b) => String(b.created_at || '').localeCompare(String(a.created_at || ''));
+    function pqDataLonga(iso) {
+      const data = new Date(iso + 'T00:00:00');
+      if (data.toDateString() === new Date().toDateString()) return tr('pq_hoje');
+      return data.toLocaleDateString(localeAtual(), { day: '2-digit', month: 'short' }).replace('.', '');
+    }
 
     async function pqMover(c, indice) {
       const coluna = DSH_COLUNAS[indice];
@@ -9154,71 +9212,236 @@
       // próximo passo: o que está em produção com a data mais perto; sem data, o mais adiantado
       const emProducao = todos.filter((c) => [1, 2].includes(pqColunaDe(c)));
       const prox = emProducao.sort((a, b) => String(a.data_agendada || '9999').localeCompare(String(b.data_agendada || '9999')) || pqColunaDe(b) - pqColunaDe(a))[0];
+      const botaoVazio = `<button type="button" class="cal-btn cal-btn-primario" data-pl-sub="banco-teste">${escapeHtml(tr('pq_ver_ideias'))}</button>`;
       proximo.hidden = false;
       if (prox) {
         const indice = pqColunaDe(prox);
         const verbo = indice === 1 ? 'pq_gravar' : plEstagio(prox) === 'Pronto para postar' ? 'pq_postar' : 'pq_finalizar';
-        proximo.innerHTML = `<div><small>${escapeHtml(tr('pq_proximo'))}</small><strong>${escapeHtml(tr(verbo))}: ${escapeHtml(prox.titulo)}</strong>
+        proximo.innerHTML = `<span class="pq-proximo-ico">${piIcone('data')}</span><div><small>${escapeHtml(tr('pq_proximo'))}</small><strong>${escapeHtml(tr(verbo))}: ${escapeHtml(prox.titulo)}</strong>
           <span>${prox.data_agendada ? `${escapeHtml(tr('pq_postagem'))} ${btDataCurta(prox.data_agendada)}` : escapeHtml(tr('pq_sem_data'))}</span></div>
           <button type="button" class="cal-btn" data-pq-abrir="${prox.id}">${escapeHtml(tr('pq_abrir'))}</button>
           <button type="button" class="cal-btn cal-btn-primario" data-pq-avancar="${prox.id}">${escapeHtml(tr(indice === 1 ? 'pq_ja_gravei' : 'pq_publiquei'))}</button>`;
       } else {
-        proximo.innerHTML = `<div><small>${escapeHtml(tr('pq_proximo'))}</small><strong>${escapeHtml(tr('pq_escolher'))}</strong></div><button type="button" class="cal-btn cal-btn-primario" data-pl-sub="banco-teste">${escapeHtml(tr('pq_ver_ideias'))}</button>`;
+        proximo.innerHTML = `<span class="pq-proximo-ico">${piIcone('data')}</span><div><small>${escapeHtml(tr('pq_proximo'))}</small><strong>${escapeHtml(tr('pq_escolher'))}</strong></div>${botaoVazio}`;
       }
 
-      const botoes = ['pq_vou_gravar', 'pq_ja_gravei', 'pq_publiquei'];
       quadro.innerHTML = DSH_COLUNAS.map((col, i) => {
         const itens = todos.filter((c) => pqColunaDe(c) === i).sort(i === 1 || i === 2
           ? (a, b) => String(a.data_agendada || '9999').localeCompare(String(b.data_agendada || '9999')) || pqRecentes(a, b)
           : pqRecentes);
         const visiveis = pqAbertas.has(col.id) ? itens : itens.slice(0, PQ_LIMITE);
-        return `<div class="dsh-coluna dsh-col-${col.id} pq-coluna" data-pq-col="${i}">
-          <h4>${escapeHtml(tr(col.chave))} <span>(${itens.length})</span></h4>
-          <button type="button" class="dsh-mais pq-novo" data-pq-novo="${col.id}">+ ${escapeHtml(tr('dsh_adicionar'))}</button>
+        return `<div class="pq-coluna pq-col-${col.id}" data-pq-col="${i}">
+          <div class="pq-cabeca">${piIcone(col.id)}<h4>${escapeHtml(tr(col.chave))} <span>(${itens.length})</span></h4>
+            <button type="button" data-pq-topo aria-label="${escapeHtml(tr('pib_adicionar'))}">+</button></div>
           ${visiveis.map((c) => `<div class="pq-cartao" draggable="true" data-pq-abrir="${c.id}">
             <button type="button" class="pq-titulo">${escapeHtml(c.titulo || '')}</button>
-            <div class="pq-tags">
-              ${pqPastaNome(c) ? `<span>${escapeHtml(pqPastaNome(c))}</span>` : ''}
-              ${i === 2 ? `<span>${escapeHtml(traduzirStatusIdeia(plEstagio(c)))}</span>` : ''}
-              ${c.data_agendada ? `<span class="pq-data">📅 ${btDataCurta(c.data_agendada)}</span>` : ''}
-            </div>
-            ${i < 3 ? `<button type="button" class="pq-avancar" data-pq-avancar="${c.id}">${escapeHtml(tr(botoes[i]))} →</button>` : ''}
+            <div class="pib-tags">${piTags(c)}${i === 2 ? `<span>${escapeHtml(traduzirStatusIdeia(plEstagio(c)))}</span>` : ''}</div>
+            <div class="pq-rodape"><span class="pib-data">${piIcone('data')}${escapeHtml(c.data_agendada ? pqDataLonga(c.data_agendada) : tr('pq_data_vazia'))}</span>
+              <button type="button" class="pib-pontos" data-pib-menu="${c.id}" aria-label="${escapeHtml(tr('pib_opcoes'))}">⋯</button></div>
           </div>`).join('')}
-          ${itens.length > PQ_LIMITE ? `<button type="button" class="dsh-mais" data-pq-ver="${col.id}">${escapeHtml(pqAbertas.has(col.id) ? tr('pq_ver_menos') : `${tr('pq_ver_todos')} (${itens.length})`)}</button>` : ''}
+          ${itens.length > PQ_LIMITE ? `<button type="button" class="pq-ver" data-pq-ver="${col.id}">${escapeHtml(pqAbertas.has(col.id) ? tr('pq_ver_menos') : `${tr('pq_ver_todos')} (${itens.length})`)}</button>` : ''}
+          <button type="button" class="dsh-mais pq-novo" data-pq-novo="${col.id}">+ ${escapeHtml(tr('pib_adicionar'))}</button>
         </div>`;
       }).join('');
     }
 
-    // ---- Ideias: anotação rápida, ideias no papel e apoio ----
+    // ---- Ideias: biblioteca com pastas como filtro e cartões só de texto ----
 
     const PI_PASTA_KEY = 'painel_ideia_pasta';
-    let piLimite = 8;
+    const PI_VISTA_KEY = 'painel_ideias_vista';
+    const PI_PAGINA = 24;
+    let piSel = 'todos'; // 'todos' | 'g:chave' | 'p:id' | 'f:função'
+    let piBusca = '';
+    let piEtapa = '';
+    let piFiltrosAbertos = false;
+    let piClassico = false; // a tela antiga das pastas, aberta por "Organizar pastas"
+    let piLimite = PI_PAGINA;
 
     const piNaRaiz = () => !btGrupo && !btPastaId && !btFuncaoAtual;
 
-    function piRenderizar() {
-      const soltas = document.getElementById('pi-soltas');
-      if (!soltas) return;
-      const raiz = btTabelasOk && piNaRaiz();
-      ['pi-captura', 'pi-lado', 'pi-soltas', 'pl-planejamento-card'].forEach((id) => (document.getElementById(id).hidden = !raiz));
-      document.getElementById('pi-duas').classList.toggle('pi-so', !raiz);
-      if (!raiz) return;
+    const PI_ETAPAS = [
+      { id: 'ideia', chave: 'pib_ideia', status: ['Não iniciado'] },
+      { id: 'construcao', chave: 'pib_construcao', status: ['Roteiro em construção'] },
+      { id: 'roteiro', chave: 'pib_roteiro', status: ['Roteiro pronto'] },
+      { id: 'editando', chave: 'dsh_col_editando', status: ['Editando', 'Editado', 'Pronto para postar'] },
+      { id: 'publicado', chave: 'dsh_col_publicado', status: ['Publicado'] },
+    ];
+    const piEtapaDe = (c) => PI_ETAPAS.find((e) => e.status.includes(plEstagio(c))) || PI_ETAPAS[0];
 
+    const PI_ICONES = {
+      pasta: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+      todos: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+      busca: '<circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/>',
+      filtro: '<path d="M4 6h16M7 12h10M10 18h4"/>',
+      lista: '<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+      data: '<rect x="4" y="5" width="16" height="16" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+      ideias: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+      gravando: '<rect x="3" y="7" width="12" height="11" rx="2.5"/><path d="m15 11 6-3v9l-6-3"/>',
+      editando: '<path d="m4 20 1-4L16 5l3 3L8 19z"/><path d="m14 7 3 3"/>',
+      publicado: '<circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/>',
+    };
+    const piIcone = (nome) => `<svg class="pib-ico" viewBox="0 0 24 24" aria-hidden="true">${PI_ICONES[nome]}</svg>`;
+
+    const piSemAcento = (t) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    const piGrupoDe = (c) => {
+      const pasta = btPastas.find((p) => p.id === c.pasta_id);
+      return pasta ? btGrupoRaiz(pasta) : '';
+    };
+    const piDentroDe = (id) => new Set([id, ...btDescendentes(id)]);
+
+    function piDaSelecao(sel) {
+      const [tipo, valor] = [sel.slice(0, 1), sel.slice(2)];
+      if (sel === 'todos') return btConteudos;
+      if (tipo === 'g') return btConteudos.filter((c) => piGrupoDe(c) === valor);
+      if (tipo === 'p') {
+        const ids = piDentroDe(valor);
+        return btConteudos.filter((c) => ids.has(c.pasta_id));
+      }
+      const doGrupo = btConteudosDoGrupoFuncoes();
+      return valor === 'sem-funcao' ? doGrupo.filter((c) => !c.funcao) : doGrupo.filter((c) => c.funcao === valor);
+    }
+
+    function piFiltrados() {
+      const termo = piSemAcento(piBusca.trim());
+      return piDaSelecao(piSel)
+        .filter((c) => !piEtapa || piEtapaDe(c).id === piEtapa)
+        .filter((c) => !termo || piSemAcento([c.titulo, c.tema, c.funcao, c.formato, c.roteiro_breve, btCaminhoConteudo(c)].join(' ')).includes(termo))
+        .sort(pqRecentes);
+    }
+
+    function piTags(c) {
+      return [pqPastaNome(c), c.tema, c.funcao].filter(Boolean).map((t) => `<span>${escapeHtml(t)}</span>`).join('');
+    }
+
+    function piItemPasta({ sel, nome, qtd, nivel = 0, icone = 'pasta', menu = '' }) {
+      return `<div class="pib-pasta${piSel === sel ? ' ativa' : ''}" style="--nivel:${nivel}">
+        <button type="button" class="pib-pasta-nome" data-pib-sel="${escapeHtml(sel)}">${piIcone(icone)}<span>${escapeHtml(nome)}</span><small>${qtd}</small></button>
+        ${menu}
+      </div>`;
+    }
+
+    function piHtmlPastas() {
+      const pasta = piSel.startsWith('p:') ? btPastas.find((p) => p.id === piSel.slice(2)) : null;
+      const grupoAberto = piSel.startsWith('g:') ? piSel.slice(2) : piSel.startsWith('f:') ? BT_GRUPO_FUNCOES : pasta ? btGrupoRaiz(pasta) : '';
+      const caminho = new Set(pasta ? btCaminhoPasta(pasta).map((p) => p.id) : []);
+      const ramo = (grupo, paiId, nivel) => btFilhas(grupo, paiId).map((p) =>
+        piItemPasta({ sel: 'p:' + p.id, nome: btNomePasta(p), qtd: piDaSelecao('p:' + p.id).length, nivel }) +
+        (caminho.has(p.id) ? ramo(grupo, p.id, nivel + 1) : '')).join('');
+      const grupos = btOrdenar(btGrupos).map((g) => {
+        const info = btInfoGrupo(g.chave);
+        const menu = btGruposEditaveis ? `<button type="button" class="pib-pontos" data-pib-grupo="${escapeHtml(g.chave)}" aria-label="${escapeHtml(tr('pib_opcoes'))}">⋯</button>` : '';
+        let html = piItemPasta({ sel: 'g:' + g.chave, nome: info.rotulo, qtd: piDaSelecao('g:' + g.chave).length, menu });
+        if (grupoAberto !== g.chave) return html;
+        if (g.chave === BT_GRUPO_FUNCOES && btConteudosDoGrupoFuncoes().length) {
+          html += `<p class="pib-sub-titulo">${escapeHtml(tr('pib_por_funcao'))}</p>` + [...BT_FUNCOES, 'sem-funcao']
+            .map((f) => piItemPasta({ sel: 'f:' + f, nome: f === 'sem-funcao' ? tr('pib_sem_funcao') : f, qtd: piDaSelecao('f:' + f).length, nivel: 1, icone: 'todos' })).join('') +
+            (btFilhas(g.chave, null).length ? `<p class="pib-sub-titulo">${escapeHtml(tr('pib_pastas'))}</p>` : '');
+        }
+        return html + ramo(g.chave, null, 1);
+      }).join('');
+      return `<div class="pib-pastas-topo"><strong>${escapeHtml(tr('pib_pastas'))} (${btGrupos.length})</strong>
+          <button type="button" class="pib-mais" data-pib-nova-pasta ${btGruposEditaveis ? '' : 'disabled'} aria-label="${escapeHtml(tr('pib_nova_pasta'))}">+</button></div>
+        ${piItemPasta({ sel: 'todos', nome: tr('pib_todos'), qtd: btConteudos.length, icone: 'todos' })}
+        ${grupos}
+        <button type="button" class="pib-organizar" data-pib-organizar>${escapeHtml(tr('pib_organizar'))}</button>`;
+    }
+
+    function piTituloSelecao() {
+      const valor = piSel.slice(2);
+      if (piSel === 'todos') return { nome: tr('pib_todos') };
+      if (piSel.startsWith('g:')) return { nome: btInfoGrupo(valor).rotulo, abrir: true };
+      if (piSel.startsWith('p:')) {
+        const pasta = btPastas.find((p) => p.id === valor);
+        return { nome: pasta ? btNomePasta(pasta) : '', abrir: true };
+      }
+      return { nome: valor === 'sem-funcao' ? tr('pib_sem_funcao') : valor, abrir: true };
+    }
+
+    // Só a lista (a busca redesenha aqui, sem tirar o cursor do campo).
+    function piRenderizarCartoes() {
+      const caixa = document.getElementById('pib-resultado');
+      if (!caixa) return;
+      const itens = piFiltrados();
+      const selecao = piTituloSelecao();
+      const vista = localStorage.getItem(PI_VISTA_KEY) === 'lista' ? 'lista' : 'grade';
+      caixa.innerHTML = `<div class="pib-cabeca"><h3>${escapeHtml(selecao.nome)} <small>${itens.length}</small></h3>
+          ${selecao.abrir ? `<button type="button" class="pib-abrir" data-pib-abrir-pasta>${escapeHtml(tr('pib_abrir_pasta'))} ›</button>` : ''}</div>
+        ${itens.length ? `<div class="pib-cartoes pib-${vista}">${itens.slice(0, piLimite).map((c) => `<article class="pib-cartao" data-pq-abrir="${c.id}">
+            <div class="pib-cartao-topo"><button type="button" class="pib-titulo">${escapeHtml(c.titulo || '')}</button>
+              <button type="button" class="pib-pontos" data-pib-menu="${c.id}" aria-label="${escapeHtml(tr('pib_opcoes'))}">⋯</button></div>
+            <div class="pib-tags">${piTags(c)}</div>
+            <div class="pib-rodape"><span class="pib-etapa pib-e-${piEtapaDe(c).id}">${escapeHtml(tr(piEtapaDe(c).chave))}</span>
+              ${c.data_agendada ? `<span class="pib-data">${piIcone('data')}${escapeHtml(pqDataLonga(c.data_agendada))}</span>` : ''}</div>
+          </article>`).join('')}</div>` : `<div class="pib-vazio">${escapeHtml(tr(piBusca || piEtapa ? 'pib_nada' : 'pib_vazio'))}</div>`}
+        ${itens.length > piLimite ? `<button type="button" class="pib-carregar" id="pi-mais">${escapeHtml(tr('pib_mostrar_mais'))} (${itens.length - piLimite})</button>` : ''}`;
+    }
+
+    function piBiblioteca(area) {
+      const [tipo, valor] = [piSel.slice(0, 1), piSel.slice(2)];
+      if ((tipo === 'p' && !btPastas.some((p) => p.id === valor)) || (tipo === 'g' && !btGrupos.some((g) => g.chave === valor))) piSel = 'todos';
+      const base = piDaSelecao(piSel);
+      const vista = localStorage.getItem(PI_VISTA_KEY) === 'lista' ? 'lista' : 'grade';
+      const abertos = [...area.querySelectorAll('details[open]')].map((d) => d.id);
+      area.innerHTML = `<div class="pib-barra">
+          <label class="pib-busca">${piIcone('busca')}<input type="search" id="pib-busca" value="${escapeHtml(piBusca)}" placeholder="${escapeHtml(tr('pib_buscar'))}"></label>
+          <button type="button" class="pib-botao${piFiltrosAbertos || piEtapa ? ' ativo' : ''}" data-pib-filtros aria-expanded="${piFiltrosAbertos}">${piIcone('filtro')}${escapeHtml(tr('pib_filtros'))}</button>
+          <div class="pib-vistas">
+            <button type="button" class="${vista === 'grade' ? 'ativo' : ''}" data-pib-vista="grade" aria-label="${escapeHtml(tr('pib_grade'))}">${piIcone('todos')}</button>
+            <button type="button" class="${vista === 'lista' ? 'ativo' : ''}" data-pib-vista="lista" aria-label="${escapeHtml(tr('pib_lista'))}">${piIcone('lista')}</button>
+          </div>
+          <button type="button" class="pib-nova" data-pib-nova>+ ${escapeHtml(tr('pib_nova'))}</button>
+        </div>
+        <div class="pib-filtros" ${piFiltrosAbertos || piEtapa ? '' : 'hidden'}>
+          <button type="button" class="pq-chip${piEtapa ? '' : ' ativo'}" data-pib-etapa="">${escapeHtml(tr('pq_todos'))} (${base.length})</button>
+          ${PI_ETAPAS.map((e) => `<button type="button" class="pq-chip${piEtapa === e.id ? ' ativo' : ''}" data-pib-etapa="${e.id}">${escapeHtml(tr(e.chave))} (${base.filter((c) => piEtapaDe(c).id === e.id).length})</button>`).join('')}
+        </div>
+        <div class="pib">
+          <aside class="pib-lado">
+            <div class="pib-pastas">${piHtmlPastas()}</div>
+            <details class="pib-apoio" id="pib-apoio-refs"><summary>${escapeHtml(tr('pi_refs'))}</summary><div id="pi-refs"></div></details>
+            <details class="pib-apoio" id="pib-apoio-ganchos"><summary>${escapeHtml(tr('pi_ganchos'))}</summary><div id="pi-ganchos"></div></details>
+          </aside>
+          <div id="pib-resultado"></div>
+        </div>`;
+      abertos.forEach((id) => { const d = document.getElementById(id); if (d) d.open = true; });
+      document.getElementById('pib-busca').addEventListener('input', (e) => {
+        piBusca = e.target.value;
+        piLimite = PI_PAGINA;
+        piRenderizarCartoes();
+      });
+      piRenderizarCartoes();
+      piRenderizarLado();
+    }
+
+    // Chamada no fim de btRenderizar: ajusta o que fica em volta da biblioteca ou das pastas antigas.
+    function piRenderizar() {
+      const form = document.getElementById('pi-captura');
+      if (!form) return;
+      const biblioteca = btTabelasOk && piNaRaiz() && !piClassico;
+      document.getElementById('bt-migalhas').hidden = biblioteca;
+      if (!biblioteca) form.hidden = true;
+      if (btTabelasOk && piNaRaiz() && piClassico) {
+        document.getElementById('bt-conteudo').insertAdjacentHTML('afterbegin', `<button type="button" class="pib-voltar" data-pib-voltar>← ${escapeHtml(tr('pib_voltar'))}</button>`);
+      }
+    }
+
+    function piNovaIdeia() {
+      const form = document.getElementById('pi-captura');
+      form.hidden = !form.hidden;
+      if (form.hidden) return;
       const select = document.getElementById('pi-pasta');
-      const escolhida = select.value || localStorage.getItem(PI_PASTA_KEY) || '';
       select.innerHTML = btOrdenar(btGrupos).map((g) => {
         const lista = btListaArvore(g.chave);
         return lista.length ? `<optgroup label="${escapeHtml(g.nome)}">${lista.map((x) => `<option value="${x.id}">${escapeHtml(x.rotulo)}</option>`).join('')}</optgroup>` : '';
       }).join('');
-      if ([...select.options].some((o) => o.value === escolhida)) select.value = escolhida;
-
-      const noPapel = btConteudos.filter((c) => pqColunaDe(c) === 0).sort(pqRecentes);
-      soltas.innerHTML = `<h3 class="card-titulo">${escapeHtml(tr('pi_no_papel'))} (${noPapel.length})</h3>
-        ${noPapel.slice(0, piLimite).map((c) => `<div class="pi-linha">
-          <button type="button" class="pi-nome" data-pq-abrir="${c.id}"><strong>${escapeHtml(c.titulo || '')}</strong><span>${escapeHtml(pqPastaNome(c))}</span></button>
-          <button type="button" class="pq-pilula" data-pq-avancar="${c.id}">${escapeHtml(tr('pq_vou_gravar'))} →</button></div>`).join('') || `<p class="texto-vazio">${escapeHtml(tr('pi_vazio'))}</p>`}
-        ${noPapel.length > piLimite ? `<button type="button" class="dsh-mais" id="pi-mais">${escapeHtml(tr('pi_mostrar_mais'))}</button>` : ''}`;
-      piRenderizarLado();
+      let sugerida = localStorage.getItem(PI_PASTA_KEY) || '';
+      const grupo = piSel.startsWith('g:') ? piSel.slice(2) : piSel.startsWith('f:') ? BT_GRUPO_FUNCOES : '';
+      if (piSel.startsWith('p:')) sugerida = piSel.slice(2);
+      else if (grupo && !btPastas.some((p) => p.id === sugerida && btGrupoRaiz(p) === grupo)) sugerida = (btListaArvore(grupo)[0] || {}).id || sugerida;
+      if ([...select.options].some((o) => o.value === sugerida)) select.value = sugerida;
+      const campo = document.getElementById('pi-texto');
+      campo.placeholder = tr('pi_captura_ph');
+      campo.focus();
     }
 
     const piResumo = (texto) => String(texto || '').trim().split('\n')[0].slice(0, 120);
@@ -9226,28 +9449,33 @@
     function piRenderizarLado() {
       const refs = document.getElementById('pi-refs');
       if (!refs) return;
-      const bloco = (titulo, pagina, itens, tipo, botao, vazio) => `<h3 class="card-titulo">${escapeHtml(tr(titulo))}</h3>
-        ${itens.map((x) => `<div class="pi-linha"><p>${escapeHtml(x.texto)}</p><button type="button" class="pq-pilula" data-pi-${tipo}="${x.id}">${escapeHtml(tr(botao))}</button></div>`).join('') || `<p class="texto-vazio">${escapeHtml(tr(vazio))}</p>`}
-        <button type="button" class="dsh-mais" data-pl-sub="${pagina}">${escapeHtml(tr('dsh_ver_todos'))}</button>`;
+      const bloco = (pagina, itens, tipo, botao, vazio) => `${itens.map((x) => `<div class="pi-linha"><p>${escapeHtml(x.texto)}</p><button type="button" class="pq-pilula" data-pi-${tipo}="${x.id}">${escapeHtml(tr(botao))}</button></div>`).join('') || `<p class="texto-vazio">${escapeHtml(tr(vazio))}</p>`}
+        <button type="button" class="pib-organizar" data-pl-sub="${pagina}">${escapeHtml(tr('dsh_ver_todos'))}</button>`;
       const achados = [...achadosCache].sort(pqRecentes)
         .map((a) => ({ id: a.id, texto: piResumo(a.conteudo || a.observacoes || a.url) }))
         .filter((a) => a.texto).slice(0, 3);
-      refs.innerHTML = bloco('pi_refs', 'achados', achados, 'ref', 'pi_virar', 'pi_sem_refs');
+      refs.innerHTML = bloco('achados', achados, 'ref', 'pi_virar', 'pi_sem_refs');
       // três ganchos por dia, rodando pelo banco
       const dia = Math.floor(Date.now() / 86400000);
       const ganchos = Array.from({ length: Math.min(3, glCache.length) }, (_, i) => glCache[(dia * 3 + i) % glCache.length])
         .map((g) => ({ id: g.id, texto: piResumo(g.texto) }));
-      document.getElementById('pi-ganchos').innerHTML = bloco('pi_ganchos', 'ganchos', ganchos, 'gancho', 'pi_usar', 'pi_sem_ganchos');
+      document.getElementById('pi-ganchos').innerHTML = bloco('ganchos', ganchos, 'gancho', 'pi_usar', 'pi_sem_ganchos');
     }
 
     async function piCriar(titulo) {
-      const pastaId = document.getElementById('pi-pasta').value;
+      const select = document.getElementById('pi-pasta');
+      const lembrada = localStorage.getItem(PI_PASTA_KEY);
+      const pastaId = select.value || (btPastas.some((p) => p.id === lembrada) ? lembrada : (btPastas[0] || {}).id);
       if (!pastaId) {
         alert(tr('pi_sem_pasta'));
         return null;
       }
       const ordem = btConteudosDaPasta(pastaId).reduce((max, c) => Math.max(max, c.ordem || 0), -1) + 1;
-      const { data, error } = await Auth.sb.from('ideias_conteudos').insert({ pasta_id: pastaId, titulo, status: 'Não iniciado', ordem }).select();
+      const linha = { pasta_id: pastaId, titulo, status: 'Não iniciado', ordem };
+      const funcao = piSel.startsWith('f:') ? piSel.slice(2) : '';
+      const pasta = btPastas.find((p) => p.id === pastaId);
+      if (BT_FUNCOES.includes(funcao) && pasta && btGrupoRaiz(pasta) === BT_GRUPO_FUNCOES) linha.funcao = funcao;
+      const { data, error } = await Auth.sb.from('ideias_conteudos').insert(linha).select();
       if (error || !data || !data[0]) {
         console.error('Erro ao guardar ideia:', error);
         alert(tr('pl_erro_criar_ideia'));
@@ -9256,12 +9484,91 @@
       localStorage.setItem(PI_PASTA_KEY, pastaId);
       btConteudos.push(data[0]);
       btRenderizar();
-      btAtualizarCronograma();
       return data[0];
     }
 
+    // Menu ⋯ de um cartão (Ideias e Produção).
+    function piMenuCartao(botao, c) {
+      btFecharMenuGrupo();
+      const cartao = botao.closest('.pib-cartao, .pq-cartao');
+      const atual = pqColunaDe(c);
+      const menu = document.createElement('div');
+      menu.className = 'bt-menu pib-menu';
+      menu.innerHTML = `<button type="button" data-a="abrir">${escapeHtml(tr('pq_abrir'))}</button>
+        ${DSH_COLUNAS.map((col, i) => (i === atual ? '' : `<button type="button" data-a="mover" data-i="${i}">${escapeHtml(tr('pib_mover'))} ${escapeHtml(tr(col.chave))}</button>`)).join('')}
+        <button type="button" data-a="copiar">${escapeHtml(tr('pib_copiar'))}</button>
+        <button type="button" data-a="excluir" class="bt-menu-perigo">${escapeHtml(tr('pib_excluir'))}</button>`;
+      cartao.appendChild(menu);
+      cartao.classList.add('bt-menu-aberto');
+      menu.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const alvo = e.target.closest('[data-a]');
+        if (!alvo) return;
+        const acao = alvo.dataset.a;
+        btFecharMenuGrupo();
+        if (acao === 'abrir') btAbrirConteudo(c);
+        if (acao === 'mover') {
+          await pqMover(c, Number(alvo.dataset.i));
+          if (piNaRaiz() && !piClassico) piRenderizarCartoes();
+        }
+        if (acao === 'copiar') {
+          btCopiarConteudo(c, c.pasta_id);
+          btToast(tr('pib_copiado'));
+        }
+        if (acao === 'excluir') {
+          btConteudoAbertoId = c.id;
+          btExcluirConteudo();
+        }
+      });
+    }
+
+    // ---- Resultados: resumo das redes e dos conteúdos ----
+
+    let prRedesPedidas = false;
+    const prNumero = (v) => (v == null ? '—' : new Intl.NumberFormat(localeAtual(), { notation: v >= 10000 ? 'compact' : 'standard', maximumFractionDigits: 1 }).format(v));
+
+    async function prCarregarRedes() {
+      if (prRedesPedidas) return;
+      prRedesPedidas = true;
+      const por = (id, v) => (document.getElementById(id).textContent = v);
+      try {
+        const dados = await (await fetch(`${FUNCTIONS_URL}/midiakit-publico`)).json();
+        const ig = dados.instagram || {};
+        const tt = dados.tiktok || {};
+        por('pr-ig-seg', prNumero(ig.seguidores));
+        por('pr-ig-alc', prNumero(ig.alcance));
+        por('pr-ig-eng', ig.alcance && ig.interacoes != null ? new Intl.NumberFormat(localeAtual(), { style: 'percent', maximumFractionDigits: 1 }).format(ig.interacoes / ig.alcance) : '—');
+        por('pr-tt-seg', prNumero(tt.seguidores));
+        por('pr-tt-views', prNumero(tt.views));
+        por('pr-tt-curt', prNumero(tt.curtidas));
+      } catch (err) {
+        console.error('Erro ao carregar o resumo das redes:', err);
+        prRedesPedidas = false;
+      }
+    }
+
+    function prRenderizarNumeros() {
+      const caixa = document.getElementById('pr-numeros');
+      if (!caixa) return;
+      caixa.hidden = !btCarregado || !btTabelasOk;
+      if (caixa.hidden) return;
+      const total = btConteudos.length;
+      const publicados = btConteudos.filter((c) => pqColunaDe(c) === 3).length;
+      const producao = btConteudos.filter((c) => [1, 2].includes(pqColunaDe(c))).length;
+      const hoje = new Date();
+      const mes = `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`;
+      const noMes = btConteudos.filter((c) => String(c.created_at || '').startsWith(mes)).length;
+      const parte = total ? Math.round((publicados / total) * 100) : 0;
+      const cartao = (chave, valor, nota) => `<div class="card pr-numero"><span>${escapeHtml(tr(chave))}</span><b>${valor}</b><small>${escapeHtml(nota)}</small></div>`;
+      caixa.innerHTML =
+        cartao('pr_total', total, `+${noMes} ${tr('pr_neste_mes')}`) +
+        cartao('pr_publicados', publicados, `${parte}% ${tr('pr_do_total')}`) +
+        cartao('pr_producao', producao, tr('pr_gravando_editando')) +
+        cartao('pr_taxa', `${parte}%`, tr('pr_taxa_nota'));
+    }
+
     function plLigarAreas() {
-      plMarcarMenu('quadro');
+      plMarcarMenu('banco-teste');
       if (!glCarregado) glCarregar();
       const painel = document.getElementById('panel-planejador');
       const conteudo = (id) => btConteudos.find((c) => String(c.id) === id);
@@ -9274,30 +9581,62 @@
         if (!(await piCriar(titulo))) campo.value = titulo;
         campo.focus();
       });
-      document.getElementById('pi-texto').placeholder = tr('pi_captura_ph');
       document.getElementById('pi-pasta').addEventListener('change', (e) => localStorage.setItem(PI_PASTA_KEY, e.target.value));
       painel.addEventListener('click', async (e) => {
         const alvo = (s) => e.target.closest(s);
         let el;
+        if (alvo('.bt-menu')) return;
+        if ((el = alvo('[data-pib-menu]'))) {
+          e.stopPropagation();
+          const c = conteudo(el.dataset.pibMenu);
+          if (c) piMenuCartao(el, c);
+          return;
+        }
+        if ((el = alvo('[data-pib-grupo]'))) {
+          e.stopPropagation();
+          const grupo = btGrupos.find((g) => g.chave === el.dataset.pibGrupo);
+          if (grupo) btAbrirMenuGrupo(el.parentElement, grupo);
+          return;
+        }
+        if ((el = alvo('[data-pib-sel]'))) { piSel = el.dataset.pibSel; piLimite = PI_PAGINA; return btRenderizar(); }
+        if ((el = alvo('[data-pib-etapa]'))) { piEtapa = el.dataset.pibEtapa; piLimite = PI_PAGINA; return btRenderizar(); }
+        if (alvo('[data-pib-filtros]')) {
+          piFiltrosAbertos = !(piFiltrosAbertos || piEtapa);
+          if (!piFiltrosAbertos) piEtapa = '';
+          return btRenderizar();
+        }
+        if ((el = alvo('[data-pib-vista]'))) { localStorage.setItem(PI_VISTA_KEY, el.dataset.pibVista); return btRenderizar(); }
+        if (alvo('[data-pib-nova]')) return piNovaIdeia();
+        if (alvo('[data-pib-nova-pasta]')) return btAbrirModalGrupo(null, false);
+        if (alvo('[data-pib-organizar]')) { piClassico = true; return btRenderizar(); }
+        if (alvo('[data-pib-voltar]')) { piClassico = false; return btRenderizar(); }
+        if (alvo('[data-pib-abrir-pasta]')) {
+          const valor = piSel.slice(2);
+          if (piSel.startsWith('g:')) return btIr(valor, null);
+          if (piSel.startsWith('f:')) return btIrFuncao(valor);
+          const pasta = btPastas.find((p) => p.id === valor);
+          if (pasta) btIr(btGrupoRaiz(pasta), pasta.id);
+          return;
+        }
         if ((el = alvo('[data-pl-sub]'))) return abrirPaginaPlanejador(el.dataset.plSub);
         if ((el = alvo('[data-pq-grupo]'))) { pqGrupo = el.dataset.pqGrupo; return pqRenderizar(); }
         if ((el = alvo('[data-pq-avancar]'))) {
           const c = conteudo(el.dataset.pqAvancar);
-          if (!c) return;
-          await pqMover(c, Math.min(pqColunaDe(c) + 1, 3));
-          return piRenderizar();
+          if (c) await pqMover(c, Math.min(pqColunaDe(c) + 1, 3));
+          return;
         }
         if ((el = alvo('[data-pq-ver]'))) {
           if (!pqAbertas.delete(el.dataset.pqVer)) pqAbertas.add(el.dataset.pqVer);
           return pqRenderizar();
         }
+        if ((el = alvo('[data-pq-topo]'))) return el.closest('[data-pq-col]').querySelector('[data-pq-novo]')?.click();
         if ((el = alvo('[data-pq-novo]'))) return dshNovoConteudo(el, DSH_COLUNAS.find((c) => c.id === el.dataset.pqNovo), pqRenderizar);
         if ((el = alvo('[data-pq-abrir]'))) {
           const c = conteudo(el.dataset.pqAbrir);
           if (c) btAbrirConteudo(c);
           return;
         }
-        if (alvo('#pi-mais')) { piLimite += 20; return piRenderizar(); }
+        if (alvo('#pi-mais')) { piLimite += PI_PAGINA; return piRenderizarCartoes(); }
         if ((el = alvo('[data-pi-ref]'))) {
           const a = achadosCache.find((x) => String(x.id) === el.dataset.piRef);
           const novo = a && (await piCriar(piResumo(a.conteudo || a.observacoes || a.url)));
@@ -9342,7 +9681,7 @@
     }
 
     function abrirPaginaPlanejador(pagina) {
-      if (pagina === 'visao-geral') pagina = 'quadro';
+      if (pagina === 'visao-geral') pagina = 'banco-teste';
       plMarcarMenu(pagina);
       document.querySelectorAll('.pl-pagina').forEach((p) => (p.hidden = true));
       document.getElementById('pl-pagina-' + pagina).hidden = false;
@@ -9356,6 +9695,7 @@
       if (pagina === 'achados') achAbrir();
       if (pagina === 'ganchos') glAbrir('pl-pagina-ganchos');
       if (pagina === 'quadro') pqRenderizar();
+      if (pagina === 'resultados') { prCarregarRedes(); prRenderizarNumeros(); }
       if (pagina === 'calendario') renderizarCronogramaCalendario();
     }
 
@@ -14278,8 +14618,7 @@
         ideiasCache = ideias.data || [];
         achadosCache = achados.data || [];
         piRenderizarLado();
-        btCarregar().then(btAtualizarCronograma); // conteúdos do Banco de ideias & Roteiros também entram no cronograma
-        carregarPlanejamentoSemanal();
+        btCarregar().then(btRenderizar); // desenha as Ideias e leva os conteúdos para o cronograma
 
         renderizarBancoIdeias();
         renderizarAchados();
@@ -15001,6 +15340,7 @@
       btPastaId = null;
       btFuncaoAtual = null;
       btTemaFiltro = '';
+      piClassico = false;
       if (!btCarregado) document.getElementById('bt-conteudo').innerHTML = '<p class="texto-vazio">Carregando...</p>';
       else btRenderizar();
       await btCarregar();
@@ -15044,7 +15384,8 @@
       if (btFuncaoAtual) btRenderizarFuncao(area);
       else if (btPastaId) btRenderizarPasta(area);
       else if (btGrupo) btRenderizarGrupo(area);
-      else btRenderizarRaiz(area);
+      else if (piClassico) btRenderizarRaiz(area);
+      else piBiblioteca(area);
       piRenderizar();
     }
 
@@ -16298,6 +16639,7 @@
     function btAtualizarCronograma() {
       dshRenderPipeline();
       pqRenderizar();
+      prRenderizarNumeros();
       atualizarContadorVisaoGeral();
       renderizarCronogramaCalendario();
       // Os conteúdos do Banco de ideias também aparecem (camada "Meus

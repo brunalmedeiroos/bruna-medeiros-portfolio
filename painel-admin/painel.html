@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
 <link rel="stylesheet" href="css/painel-theme.css?v=20261201a">
-<link rel="stylesheet" href="css/planner.css?v=20261203a">
+<link rel="stylesheet" href="css/planner.css?v=20261203b">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
@@ -10047,6 +10047,11 @@
       if (no) {
         capaMenuMovido = { no, pai: no.parentNode, prox: no.nextSibling };
         slot.appendChild(no);
+        // Nas divisórias o nome vai sem o emoji da frente.
+        no.querySelectorAll('button').forEach((b) => {
+          const texto = b.firstChild;
+          if (texto && texto.nodeType === 3) texto.textContent = texto.textContent.replace(/^\s*(?:\p{Extended_Pictographic}|\uFE0F|\u200D)+\s*/u, '');
+        });
       }
       slot.hidden = !no;
       // Instagram esconde o menu quando a conta não está conectada; o Planejador
@@ -30868,6 +30873,15 @@ Antes de desistir de [resultado], vê isso.`;
       estAtualizarRelogio();
     }
 
+    // Junta tudo que vem depois das divisórias numa folha só.
+    function estEmFolha(area) {
+      const folha = document.createElement('div');
+      folha.className = 'pc-folha gl-vista';
+      const menu = area.querySelector('.est-vistas');
+      while (menu.nextSibling) folha.appendChild(menu.nextSibling);
+      area.appendChild(folha);
+    }
+
     function estRenderizarEstante(area) {
       area.innerHTML = `
         ${estVistas()}
@@ -30878,6 +30892,7 @@ Antes de desistir de [resultado], vê isso.`;
         <input type="search" id="est-busca" class="rt-busca" placeholder="🔎 Buscar caderno ou tópico" autocomplete="off" value="${escapeHtml(estBusca)}">
         <div id="est-chips" class="rt-chips"></div>
         <div id="est-estante" class="est-estante"></div>`;
+      estEmFolha(area);
       estAtualizarEstante();
     }
 
@@ -31927,6 +31942,7 @@ Antes de desistir de [resultado], vê isso.`;
         </div>
         <div class="card est-grafico-card">${estHtmlGrafico()}</div>
         <div class="card"><h5 class="est-h5">Sessões do período</h5><div class="est-sessoes">${estHtmlSessoes()}</div></div>`;
+      estEmFolha(area);
       estDesenharPato();
       estAtualizarRelogio();
     }
@@ -32027,9 +32043,9 @@ Antes de desistir de [resultado], vê isso.`;
       });
     }
 
-    const estVistas = () => `<div class="rt-chips">
-      <button type="button" class="rt-chip${estVista === 'cadernos' ? ' ativo' : ''}" data-est-vista="cadernos">📚 Cadernos</button>
-      <button type="button" class="rt-chip${estVista === 'timer' ? ' ativo' : ''}" data-est-vista="timer">⏱️ Timer e patinho <span id="est-selo-timer"></span></button>
+    const estVistas = () => `<div class="rt-chips est-vistas">
+      <button type="button" class="rt-chip${estVista === 'cadernos' ? ' ativo' : ''}" data-est-vista="cadernos">Cadernos</button>
+      <button type="button" class="rt-chip${estVista === 'timer' ? ' ativo' : ''}" data-est-vista="timer">Timer e patinho <span id="est-selo-timer"></span></button>
     </div>`;
 
     // Cliques da parte do timer. Devolve true quando era dela.

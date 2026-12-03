@@ -178,23 +178,31 @@
   background: rgba(var(--coral-rgb), 0.6);
 }
 
-/* ---------- UGC/Publicidade: divisórias de fichário + folha ---------- */
-.painel-body .pg-capa-nav .ugc-subnav {
+/* ---------- divisórias de fichário + folha (abas que têm menu interno) ---------- */
+.painel-body .pg-capa-nav :is(.ugc-subnav, .instagram-subnav, .financeiro-subnav, .metas-subnav, .clientes-subnav, .dg-subnav, #pl-hub, .ferr-modos .cal-filtro-grupo) {
+  display: flex;
+  flex-wrap: nowrap;
   gap: 5px;
   align-items: flex-end;
   padding: 0 18px;
-  margin-bottom: -20px; /* encosta as divisórias na folha logo abaixo */
+  margin: 0 0 -20px; /* encosta as divisórias na folha logo abaixo */
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
-.painel-body .pg-capa-nav .ugc-subnav-btn {
+.painel-body .pg-capa-nav :is(.ugc-subnav-btn, .instagram-subnav-btn, .financeiro-subnav-btn, .metas-subnav-btn, .clientes-subnav-btn, .dg-subnav-btn, .pl-hub-card, .cal-filtro-btn),
+.painel-body #panel-estudos .est-vistas .rt-chip {
+  flex-shrink: 0;
+  white-space: nowrap;
   border: 0;
   border-radius: 12px 12px 0 0;
   background: var(--branco);
-  padding: 10px 17px 11px;
+  padding: 10px 13px 11px;
   box-shadow: inset 0 -6px 8px -8px rgba(var(--grafite-rgb), 0.35);
 }
 
-.painel-body .pg-capa-nav .ugc-subnav-btn.ativo {
+.painel-body .pg-capa-nav :is(.ugc-subnav-btn, .instagram-subnav-btn, .financeiro-subnav-btn, .metas-subnav-btn, .clientes-subnav-btn, .dg-subnav-btn, .pl-hub-card, .cal-filtro-btn).ativo,
+.painel-body #panel-estudos .est-vistas .rt-chip.ativo {
   background: var(--pc-destaque);
   color: var(--branco);
   padding-top: 14px;
@@ -203,11 +211,24 @@
 
 .painel-body .pg-capa-nav .ugc-olho {
   align-self: center;
+  flex-shrink: 0;
   margin-right: 6px;
   background: var(--branco);
 }
 
-.painel-body #panel-ugc .ugc-pagina:not([hidden]) {
+.painel-body #panel-estudos .est-vistas {
+  flex-wrap: nowrap;
+  gap: 5px;
+  align-items: flex-end;
+  padding: 0 18px;
+  margin: 0;
+}
+
+.painel-body #panel-estudos #est-area:has(> .pc-folha) {
+  gap: 0;
+}
+
+.painel-body :is(#panel-ugc .ugc-pagina, #panel-planejador, #panel-clientes, #panel-desafios, #panel-financeiro, #panel-ferramentas, #panel-instagram, #panel-metas, #panel-estudos .pc-folha):not([hidden]) {
   background-color: var(--branco);
   border-top: 3px solid var(--pc-destaque);
   border-radius: 18px;
@@ -215,8 +236,7 @@
   box-shadow: var(--sombra);
 }
 
-.painel-body #panel-ugc .ugc-pagina .card,
-.painel-body #panel-ugc .ugc-pagina .card-numero {
+.painel-body :is(#panel-ugc .ugc-pagina, #panel-planejador, #panel-clientes, #panel-desafios, #panel-financeiro, #panel-ferramentas, #panel-instagram, #panel-metas, #panel-estudos .pc-folha) :is(.card, .card-numero) {
   border-color: rgba(var(--grafite-rgb), 0.12);
   box-shadow: 0 4px 14px rgba(var(--grafite-rgb), 0.06);
 }
@@ -239,25 +259,11 @@
     font-size: 26px;
   }
 
-  .painel-body .pg-capa-nav .ugc-subnav {
+  .painel-body .pg-capa-nav :is(.ugc-subnav, .instagram-subnav, .financeiro-subnav, .metas-subnav, .clientes-subnav, .dg-subnav, #pl-hub, .ferr-modos .cal-filtro-grupo) {
     padding: 0 8px;
-    flex-wrap: nowrap;
-    overflow-x: auto;
   }
 
-  .painel-body #panel-ugc .ugc-pagina:not([hidden]) {
+  .painel-body :is(#panel-ugc .ugc-pagina, #panel-planejador, #panel-clientes, #panel-desafios, #panel-financeiro, #panel-ferramentas, #panel-instagram, #panel-metas, #panel-estudos .pc-folha):not([hidden]) {
     padding: 18px 12px;
-  }
-}
-
-/* menu um pouco mais largo: cabem o nome inteiro e as argolas sem encostar */
-@media (min-width: 769px) {
-  .painel-body .sidebar:not(.colapsada) {
-    width: 252px;
-    flex-shrink: 0;
-  }
-
-  .painel-body .sidebar:not(.colapsada) .sidebar-nav {
-    margin-right: 0;
   }
 }

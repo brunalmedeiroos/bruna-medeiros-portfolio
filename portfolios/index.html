@@ -347,7 +347,7 @@
           <label>@ do Instagram<input name="arroba" required placeholder="@seuperfil"></label>
         </div>
         <label>Seu WhatsApp<input name="whatsapp" type="tel" required autocomplete="tel" inputmode="tel" placeholder="(00) 00000-0000" pattern="(\D*\d){10,15}\D*" title="Coloque o número com DDD"></label>
-        <input class="armadilha" name="empresa" tabindex="-1" autocomplete="off" aria-hidden="true">
+        <input class="armadilha" name="nao_preencher" tabindex="-1" autocomplete="off" aria-hidden="true">
         <label>Plano
           <select name="plano" id="plano">
             <option>Portfólio</option>
@@ -388,7 +388,7 @@
     // grava o interesse no painel; se falhar, o WhatsApp abre do mesmo jeito
     fetch('https://trfoymytrvdbslwizfqs.supabase.co/functions/v1/interesse-portfolio', {
       method: 'POST', keepalive: true, headers: { 'Content-Type': 'text/plain' },
-      body: JSON.stringify({ nome: f.nome.value, arroba: f.arroba.value, whatsapp: f.whatsapp.value, plano: f.plano.value, modelo: f.modelo.value, empresa: f.empresa.value })
+      body: JSON.stringify({ nome: f.nome.value, arroba: f.arroba.value, whatsapp: f.whatsapp.value, plano: f.plano.value, modelo: f.modelo.value, empresa: f.nao_preencher.value })
     }).catch(function () {});
     var texto = 'Oi, Bruna! Quero o meu portfólio.\nNome: ' + f.nome.value.trim() + '\nInstagram: ' + f.arroba.value.trim() + '\nPlano: ' + f.plano.value + '\nModelo: ' + f.modelo.value;
     window.open('https://wa.me/5585992805861?text=' + encodeURIComponent(texto), '_blank', 'noopener');

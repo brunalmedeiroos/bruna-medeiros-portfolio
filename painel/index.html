@@ -20,6 +20,7 @@
 <!-- Paleta e tipografia do site principal (index.html) -->
 <link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261203j">
 <link rel="stylesheet" href="../painel-admin/css/planner.css?v=20261203c">
+<link rel="stylesheet" href="../painel-admin/css/gestao.css?v=20261203a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
@@ -67,6 +68,10 @@
               <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M10 8.3v7.4l6-3.7-6-3.7Z" fill="currentColor" stroke="none"/></svg></span>
               <span data-i18n="nav_planejador">Meus conteúdos</span>
             </button>
+            <button class="nav-item" data-tab="calendario" type="button">
+              <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.2"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg></span>
+              <span data-i18n="nav_calendario">Calendário</span>
+            </button>
             <button class="nav-item" data-tab="clientes" type="button">
               <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4 7.5 12 12l8-4.5L12 3Z"/><path d="M4 7.5v9L12 21l8-4.5v-9"/><path d="M12 12v9"/></svg></span>
               <span data-i18n="nav_clientes">Meus produtos</span>
@@ -100,6 +105,10 @@
             <button class="nav-item" data-tab="calculadora-trabalhos" type="button">
               <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="3" width="13" height="18" rx="2.2"/><path d="M8 7.3h8"/><path d="M8.3 12h.01M12 12h.01M15.7 12h.01M8.3 15.7h.01M12 15.7h.01M15.7 15.7h.01"/></svg></span>
               <span data-i18n="nav_calculadora_trabalhos">Calculadora Trabalhos</span>
+            </button>
+            <button class="nav-item" data-tab="metas" type="button">
+              <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/></svg></span>
+              <span data-i18n="nav_metas">Metas</span>
             </button>
           </div>
         </div>
@@ -23900,7 +23909,7 @@ Antes de desistir de [resultado], vê isso.`;
         .map((categoria) => {
           const itens = ugcPrecosCache.filter((p) => p.categoria === categoria && !p.eh_percentual).sort((a, b) => a.ordem - b.ordem);
           if (itens.length === 0) return '';
-          const options = itens.map((p) => `<option value="${p.id}">${escapeHtml(p.servico)} — ${formatarMoeda(p.valor)}</option>`).join('');
+          const options = itens.map((p) => `<option value="${p.id}">${escapeHtml(p.servico)}: ${formatarMoeda(p.valor)}</option>`).join('');
           return `<optgroup label="${escapeHtml(traduzirCategoriaPreco(categoria))}">${options}</optgroup>`;
         })
         .join('');
@@ -24039,7 +24048,7 @@ Antes de desistir de [resultado], vê isso.`;
           const preco = precoPorId(item.precoId);
           if (!preco) return null;
           const subtotal = (Number(preco.valor) || 0) * (Number(item.quantidade) || 0);
-          return `${item.quantidade}x ${preco.servico} — ${formatarMoeda(subtotal)}`;
+          return `${item.quantidade}x ${preco.servico}: ${formatarMoeda(subtotal)}`;
         })
         .filter(Boolean);
       const bruto = calcularBrutoProposta();
@@ -24054,7 +24063,7 @@ Antes de desistir de [resultado], vê isso.`;
       const final = subtotal + urgenciaValor;
 
       const texto = [
-        marca ? `${tr('ugc_proposta_titulo')} — ${marca}` : tr('ugc_proposta_titulo'),
+        marca ? `${tr('ugc_proposta_titulo')}: ${marca}` : tr('ugc_proposta_titulo'),
         '',
         ...linhas,
         '',
@@ -35297,5 +35306,6 @@ Antes de desistir de [resultado], vê isso.`;
       });
     }
   </script>
+<script src="../painel-admin/js/gestao.js?v=20261203a"></script>
 </body>
 </html>

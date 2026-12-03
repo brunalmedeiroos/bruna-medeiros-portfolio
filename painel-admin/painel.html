@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="css/painel-theme.css?v=20261203d">
+<link rel="stylesheet" href="css/painel-theme.css?v=20261203e">
 <link rel="stylesheet" href="css/planner.css?v=20261203c">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -2815,6 +2815,14 @@
 
         <div class="pl-modal-linha">
           <label class="clientes-check">
+            <input type="checkbox" id="clientes-modal-personalizado">
+            <span data-i18n="clientes_adicional_personalizado">Layout personalizado (+R$ 150)</span>
+          </label>
+        </div>
+        <p id="clientes-modal-resumo-venda" class="clientes-ajuda"></p>
+
+        <div class="pl-modal-linha">
+          <label class="clientes-check">
             <input type="checkbox" id="clientes-modal-pag1">
             <span data-i18n="clientes_pag1_pago">1º pagamento pago (50%)</span>
           </label>
@@ -2838,6 +2846,14 @@
             <input type="date" id="clientes-modal-entrega">
           </div>
         </div>
+
+        <h4 class="ugc-modal-secao-titulo"><span data-i18n="clientes_passos_titulo">Passo a passo</span> <span id="clientes-modal-passos-contagem" class="clientes-ajuda"></span></h4>
+        <div id="clientes-modal-checklist" class="clientes-checklist"></div>
+
+        <h4 class="ugc-modal-secao-titulo" data-i18n="clientes_mensagens_prontas">Mensagens prontas</h4>
+        <p class="clientes-ajuda" data-i18n="clientes_mensagens_dica">Toque para copiar já preenchida. A destacada é a da etapa atual.</p>
+        <div id="clientes-modal-mensagens" class="clientes-mensagens-prontas"></div>
+        <p id="clientes-modal-msg-aviso" class="clientes-ajuda" aria-live="polite"></p>
 
         <h4 class="ugc-modal-secao-titulo" data-i18n="clientes_respostas_formulario">Respostas pro prompt</h4>
         <div class="pl-modal-linha">
@@ -4711,7 +4727,7 @@
       previa: 'clientes_etapa_previa',
       entregue: 'clientes_etapa_entregue',
     };
-    const CLIENTES_PLANOS = ['Portfólio', 'Completo', 'Personalizado'];
+    const CLIENTES_PLANOS = ['Portfólio', 'Completo'];
     function traduzirEtapaCliente(etapa) {
       const chave = CLIENTES_ETAPA_CHAVE[etapa];
       return chave ? tr(chave) : etapa;
@@ -6117,6 +6133,29 @@
         clientes_f_imagem_previa: 'Imagem de prévia',
         clientes_gerar_portfolio: 'Prompt Portfólio',
         clientes_gerar_completo: 'Prompt Completo',
+        clientes_adicional_personalizado: 'Layout personalizado (+R$ 150)',
+        clientes_resumo_parcelas: 'Entrada de {v} e segunda parcela de {v}.',
+        clientes_resumo_prazo: 'Prazo de {n} dias úteis a partir do formulário.',
+        clientes_resumo_prazo_faixa: 'Prazo de {a} a {n} dias úteis a partir do formulário (a data usa {n}).',
+        clientes_passos_titulo: 'Passo a passo',
+        clientes_mensagens_prontas: 'Mensagens prontas',
+        clientes_mensagens_dica: 'Toque para copiar já preenchida. A destacada é a da etapa atual.',
+        clientes_msg_pronta: 'Copiada, com tudo preenchido.',
+        clientes_msg_faltando: 'Copiada, mas falta preencher: {lista}.',
+        clientes_pix_chave: 'Chave Pix',
+        clientes_passo_termos: 'Termos enviados e aceitos',
+        clientes_passo_referencia: 'Referência do layout aprovada',
+        clientes_passo_repositorio: 'Repositório e Supabase criados',
+        clientes_passo_banco: 'SQL rodado e funções publicadas',
+        clientes_passo_site: 'Site montado com os dados dela',
+        clientes_passo_painel: 'Painel Creator configurado com nome e cores',
+        clientes_passo_areas: 'Dashboard, calendário, campanhas, roteiros, valores e prospecção conferidos',
+        clientes_passo_avisos: 'Avisos no celular ligados e testados',
+        clientes_passo_teste: 'Testado no computador e no celular',
+        clientes_passo_previa: 'Prévia enviada',
+        clientes_passo_ajuste1: '1ª rodada de ajustes feita',
+        clientes_passo_ajuste2: '2ª rodada de ajustes feita',
+        clientes_passo_login: 'Login entregue e garantia de 30 dias iniciada',
         clientes_plano_so_portfolio: 'Só Portfólio',
         clientes_plano_completo: 'Completo (portfólio + Painel Creator)',
         clientes_prazo_plano: 'entrega em {n} dias úteis',
@@ -7572,6 +7611,29 @@
         clientes_f_imagem_previa: 'Preview image',
         clientes_gerar_portfolio: 'Portfolio prompt',
         clientes_gerar_completo: 'Complete prompt',
+        clientes_adicional_personalizado: 'Custom layout (+R$ 150)',
+        clientes_resumo_parcelas: 'Deposit of {v} and second payment of {v}.',
+        clientes_resumo_prazo: '{n} business days from the form.',
+        clientes_resumo_prazo_faixa: '{a} to {n} business days from the form (the date uses {n}).',
+        clientes_passos_titulo: 'Step by step',
+        clientes_mensagens_prontas: 'Ready messages',
+        clientes_mensagens_dica: 'Tap to copy it filled in. The highlighted one matches the current stage.',
+        clientes_msg_pronta: 'Copied, everything filled in.',
+        clientes_msg_faltando: 'Copied, but still missing: {lista}.',
+        clientes_pix_chave: 'Pix key',
+        clientes_passo_termos: 'Terms sent and accepted',
+        clientes_passo_referencia: 'Layout reference approved',
+        clientes_passo_repositorio: 'Repository and Supabase created',
+        clientes_passo_banco: 'SQL run and functions deployed',
+        clientes_passo_site: 'Site built with their data',
+        clientes_passo_painel: 'Painel Creator set up with name and colors',
+        clientes_passo_areas: 'Dashboard, calendar, campaigns, scripts, pricing and outreach checked',
+        clientes_passo_avisos: 'Phone notifications on and tested',
+        clientes_passo_teste: 'Tested on desktop and phone',
+        clientes_passo_previa: 'Preview sent',
+        clientes_passo_ajuste1: '1st revision round done',
+        clientes_passo_ajuste2: '2nd revision round done',
+        clientes_passo_login: 'Login delivered and 30-day warranty started',
         clientes_plano_so_portfolio: 'Portfolio only',
         clientes_plano_completo: 'Complete (portfolio + Painel Creator)',
         clientes_prazo_plano: 'delivery in {n} business days',
@@ -8284,6 +8346,7 @@
         if (e.target.id === 'clientes-modal-overlay') fecharModalCliente();
       });
       document.getElementById('clientes-modal-add-link').addEventListener('click', adicionarLinkModal);
+      ligarVendaModal();
 
       document.getElementById('fin-mes-anterior').addEventListener('click', () => financeiroNavegarMes(-1));
       document.getElementById('fin-mes-proximo').addEventListener('click', () => financeiroNavegarMes(1));
@@ -23588,6 +23651,7 @@ Antes de desistir de [resultado], vê isso.`;
       { chave: 'link_apresentacao', rotulo: 'clientes_link_apresentacao' },
       { chave: 'link_formulario', rotulo: 'clientes_link_formulario' },
       { chave: 'link_termos', rotulo: 'clientes_link_termos' },
+      { chave: 'pix_chave', rotulo: 'clientes_pix_chave', semLink: true },
     ];
     const CLIENTES_MENSAGENS = [
       { chave: 'msg_primeira_resposta', rotulo: 'clientes_msg_primeira' },
@@ -23806,7 +23870,7 @@ Antes de desistir de [resultado], vê isso.`;
         <tr data-id="${escaparAtributo(c.id)}">
           <td><button type="button" class="clientes-nome-btn" data-acao="editar">${escapeHtml(c.nome)}</button></td>
           <td>${escapeHtml(c.instagram || '—')}</td>
-          <td>${escapeHtml(c.plano || '—')}</td>
+          <td>${escapeHtml(c.plano || '—')}${c.dados_prompt && c.dados_prompt.personalizado && c.plano !== 'Personalizado' ? ' + personalizado' : ''}</td>
           <td>${escapeHtml(c.template_escolhido || '—')}</td>
           <td>${c.valor != null ? formatarMoeda(c.valor) : '—'}</td>
           <td class="clientes-td-centro">${caixa('pagamento1_pago', c.pagamento1_pago, 'clientes_col_pag1')}</td>
@@ -24217,7 +24281,7 @@ Antes de desistir de [resultado], vê isso.`;
       const cliente = clientesCache.find((c) => c.id === promptClienteId);
       if (!cliente) return;
       const f = promptForm;
-      const dados = { nichos: f.nichos, destaques: f.destaques };
+      const dados = { ...(cliente.dados_prompt || {}), nichos: f.nichos, destaques: f.destaques };
       CLIENTES_CAMPOS_DADOS.forEach((k) => { dados[k] = f[k]; });
       const linha = {
         instagram: f.instagram.trim() || null,
@@ -24339,9 +24403,9 @@ Antes de desistir de [resultado], vê isso.`;
       const linhasLinks = CLIENTES_LINKS_TEXTOS.map((l) => `
         <div class="clientes-link-linha">
           <label>${escapeHtml(tr(l.rotulo))}</label>
-          <input type="text" data-texto="${l.chave}" placeholder="https://..." value="${escaparAtributo(clientesTextos[l.chave] || '')}">
+          <input type="text" data-texto="${l.chave}" placeholder="${l.semLink ? '' : 'https://...'}" value="${escaparAtributo(clientesTextos[l.chave] || '')}">
           <button type="button" class="cal-btn cal-btn-primario" data-copiar-texto="${l.chave}">${escapeHtml(tr('clientes_copiar'))}</button>
-          <button type="button" class="cal-btn" data-abrir-texto="${l.chave}">${escapeHtml(tr('clientes_abrir'))}</button>
+          ${l.semLink ? '' : `<button type="button" class="cal-btn" data-abrir-texto="${l.chave}">${escapeHtml(tr('clientes_abrir'))}</button>`}
         </div>
       `).join('');
       const blocosMensagens = CLIENTES_MENSAGENS.map((m) => `
@@ -24551,6 +24615,149 @@ Antes de desistir de [resultado], vê isso.`;
       });
     }
 
+    // ---- Venda: plano, adicional, valor, prazo, passo a passo e mensagens ----
+    // O adicional "layout personalizado" e o passo a passo ficam em clientes.dados_prompt.
+    let clientesChecklist = [];
+    let clientesPrazoAuto = '';
+    const CLIENTES_PASSOS = [
+      { id: 'termos', rotulo: 'clientes_passo_termos' },
+      { id: 'referencia', rotulo: 'clientes_passo_referencia', se: 'personalizado' },
+      { id: 'repositorio', rotulo: 'clientes_passo_repositorio' },
+      { id: 'banco', rotulo: 'clientes_passo_banco' },
+      { id: 'site', rotulo: 'clientes_passo_site' },
+      { id: 'painel', rotulo: 'clientes_passo_painel' },
+      { id: 'areas', rotulo: 'clientes_passo_areas', se: 'completo' },
+      { id: 'avisos', rotulo: 'clientes_passo_avisos' },
+      { id: 'teste', rotulo: 'clientes_passo_teste' },
+      { id: 'previa', rotulo: 'clientes_passo_previa' },
+      { id: 'ajuste1', rotulo: 'clientes_passo_ajuste1' },
+      { id: 'ajuste2', rotulo: 'clientes_passo_ajuste2', se: 'personalizado' },
+      { id: 'login', rotulo: 'clientes_passo_login' },
+    ];
+
+    function vendaDoModal() {
+      const plano = document.getElementById('clientes-modal-plano').value;
+      const personalizado = document.getElementById('clientes-modal-personalizado').checked;
+      const dados = CLIENTES_PLANOS_PROMPT[planoDoCliente({ plano })] || null;
+      return {
+        plano,
+        personalizado,
+        completo: plano === 'Completo',
+        valorTabela: dados ? dados.valor + (personalizado ? CLIENTES_ADICIONAL_PERSONALIZADO : 0) : null,
+        dias: dados ? dados.dias + (personalizado ? 10 : 0) : null,
+        diasMin: dados ? dados.dias + (personalizado ? 5 : 0) : null,
+      };
+    }
+
+    // Soma dias úteis (pula sábado e domingo; feriado não é descontado).
+    function somarDiasUteis(iso, dias) {
+      const d = dataLocalDeISO(iso);
+      for (let faltam = dias; faltam > 0; ) {
+        d.setDate(d.getDate() + 1);
+        if (d.getDay() !== 0 && d.getDay() !== 6) faltam--;
+      }
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function prazoCalculado() {
+      const inicio = document.getElementById('clientes-modal-formulario').value;
+      const v = vendaDoModal();
+      return inicio && v.dias ? somarDiasUteis(inicio, v.dias) : '';
+    }
+
+    // Preenche valor e prazo sozinho, sem passar por cima do que foi digitado à mão.
+    function aplicarVenda(mudouPlano) {
+      const v = vendaDoModal();
+      const campoValor = document.getElementById('clientes-modal-valor');
+      if (mudouPlano && v.valorTabela) {
+        const deTabela = Object.values(CLIENTES_PLANOS_PROMPT).flatMap((p) => [p.valor, p.valor + CLIENTES_ADICIONAL_PERSONALIZADO]);
+        if (!campoValor.value || deTabela.includes(Number(campoValor.value))) campoValor.value = v.valorTabela;
+      }
+      const campoPrazo = document.getElementById('clientes-modal-entrega');
+      const novo = prazoCalculado();
+      if (novo && (!campoPrazo.value || campoPrazo.value === clientesPrazoAuto)) campoPrazo.value = novo;
+      clientesPrazoAuto = novo;
+      renderizarVendaModal();
+    }
+
+    function renderizarVendaModal() {
+      const v = vendaDoModal();
+      const valor = Number(document.getElementById('clientes-modal-valor').value) || 0;
+      const partes = [];
+      if (valor) partes.push(tr('clientes_resumo_parcelas').replace(/\{v\}/g, formatarMoeda(valor / 2)));
+      if (v.dias) partes.push(tr(v.personalizado ? 'clientes_resumo_prazo_faixa' : 'clientes_resumo_prazo').replace('{a}', String(v.diasMin)).split('{n}').join(String(v.dias)));
+      document.getElementById('clientes-modal-resumo-venda').textContent = partes.join(' ');
+
+      const passos = CLIENTES_PASSOS.filter((p) => !p.se || (p.se === 'completo' ? v.completo : v.personalizado));
+      const feitos = passos.filter((p) => clientesChecklist.includes(p.id)).length;
+      document.getElementById('clientes-modal-passos-contagem').textContent = `${feitos}/${passos.length}`;
+      document.getElementById('clientes-modal-checklist').innerHTML = passos.map((p) => `
+        <label class="clientes-check clientes-passo">
+          <input type="checkbox" data-passo="${p.id}"${clientesChecklist.includes(p.id) ? ' checked' : ''}>
+          <span>${escapeHtml(tr(p.rotulo))}</span>
+        </label>`).join('');
+
+      const etapa = document.getElementById('clientes-modal-etapa').value;
+      const pagou = document.getElementById('clientes-modal-pag1').checked;
+      const sugerida = {
+        conversa: pagou ? 'msg_formulario' : 'msg_primeira_resposta',
+        pagou_50: 'msg_formulario', formulario: 'msg_prazo', banco: 'msg_prazo', site: 'msg_prazo', previa: 'msg_previa',
+      }[etapa];
+      document.getElementById('clientes-modal-mensagens').innerHTML = CLIENTES_MENSAGENS.map((m) =>
+        `<button type="button" class="cal-btn${m.chave === sugerida ? ' cal-btn-primario' : ''}" data-mensagem="${m.chave}">${escapeHtml(tr(m.rotulo))}</button>`).join('');
+    }
+
+    // Troca os colchetes da mensagem pelos dados da ficha. O que faltar fica entre colchetes.
+    function mensagemPreenchida(chave) {
+      const campo = (id) => document.getElementById(id).value.trim();
+      const v = vendaDoModal();
+      const valor = Number(campo('clientes-modal-valor')) || 0;
+      const prazo = campo('clientes-modal-entrega');
+      const dados = {
+        'nome': campo('clientes-modal-nome').split(/\s+/)[0],
+        'plano': v.plano,
+        'valor total': valor ? formatarMoeda(valor) : '',
+        'valor da entrada': valor ? formatarMoeda(valor / 2) : '',
+        'valor da segunda parcela': valor ? formatarMoeda(valor / 2) : '',
+        'data do prazo': prazo ? dataLocalDeISO(prazo).toLocaleDateString('pt-BR') : '',
+        'link da apresentação': clientesTextos.link_apresentacao,
+        'link do formulário': clientesTextos.link_formulario,
+        'link dos termos': clientesTextos.link_termos,
+        'link da prévia': campo('clientes-modal-site'),
+        'chave pix': clientesTextos.pix_chave,
+      };
+      const faltando = [];
+      const texto = String(clientesTextos[chave] || '').replace(/\[([^\[\]\n]{1,60})\]/g, (inteiro, rotulo) => {
+        const valorDado = String(dados[rotulo.toLowerCase().trim()] || '').trim();
+        if (!valorDado) faltando.push(rotulo);
+        return valorDado || inteiro;
+      });
+      return { texto, faltando };
+    }
+
+    function ligarVendaModal() {
+      const ao = (id, evento, fn) => document.getElementById(id).addEventListener(evento, fn);
+      ao('clientes-modal-plano', 'change', () => aplicarVenda(true));
+      ao('clientes-modal-personalizado', 'change', () => aplicarVenda(true));
+      ao('clientes-modal-formulario', 'change', () => aplicarVenda(false));
+      ['clientes-modal-etapa', 'clientes-modal-pag1', 'clientes-modal-valor'].forEach((id) => ao(id, 'change', renderizarVendaModal));
+      ao('clientes-modal-checklist', 'change', (e) => {
+        const passo = e.target.dataset.passo;
+        if (!passo) return;
+        clientesChecklist = e.target.checked ? clientesChecklist.concat(passo) : clientesChecklist.filter((p) => p !== passo);
+        renderizarVendaModal();
+      });
+      ao('clientes-modal-mensagens', 'click', (e) => {
+        const botao = e.target.closest('[data-mensagem]');
+        if (!botao) return;
+        const { texto, faltando } = mensagemPreenchida(botao.dataset.mensagem);
+        clientesCopiar(texto, botao);
+        document.getElementById('clientes-modal-msg-aviso').textContent = faltando.length
+          ? tr('clientes_msg_faltando').replace('{lista}', [...new Set(faltando)].join(', '))
+          : tr('clientes_msg_pronta');
+      });
+    }
+
     // ---- Modal de cliente ----
     function adicionarLinkModal() {
       clientesModalLinks.push({ rotulo: '', url: '', tipo: 'privado' });
@@ -24611,7 +24818,7 @@ Antes de desistir de [resultado], vê isso.`;
       document.getElementById('clientes-modal-instagram').value = cliente ? cliente.instagram || '' : '';
 
       const selectPlano = document.getElementById('clientes-modal-plano');
-      selectPlano.innerHTML = `<option value="">—</option>` + CLIENTES_PLANOS.map((p) => `<option value="${p}">${escapeHtml(p)}</option>`).join('');
+      selectPlano.innerHTML = `<option value="">—</option>` + CLIENTES_PLANOS.concat(cliente && cliente.plano === 'Personalizado' ? ['Personalizado'] : []).map((p) => `<option value="${p}">${escapeHtml(p)}</option>`).join('');
       selectPlano.value = cliente ? cliente.plano || '' : '';
 
       const selectEtapa = document.getElementById('clientes-modal-etapa');
@@ -24648,6 +24855,13 @@ Antes de desistir de [resultado], vê isso.`;
         : [];
       renderizarLinksModal();
 
+      const venda = (cliente && cliente.dados_prompt) || {};
+      document.getElementById('clientes-modal-personalizado').checked = !!(venda.personalizado || (cliente && cliente.plano === 'Personalizado'));
+      clientesChecklist = Array.isArray(venda.checklist) ? [...venda.checklist] : [];
+      clientesPrazoAuto = prazoCalculado();
+      document.getElementById('clientes-modal-msg-aviso').textContent = '';
+      renderizarVendaModal();
+
       document.getElementById('clientes-modal-excluir').hidden = !cliente;
       document.getElementById('clientes-modal-overlay').hidden = false;
       // Cliente novo: o nome ainda precisa ser digitado primeiro, mas os dois
@@ -24680,6 +24894,8 @@ Antes de desistir de [resultado], vê isso.`;
         respostasFormulario: document.getElementById('clientes-modal-respostas-formulario').value,
         respostasPrivado: document.getElementById('clientes-modal-respostas-privado').value,
         links: clientesModalLinks,
+        personalizado: document.getElementById('clientes-modal-personalizado').checked,
+        checklist: [...clientesChecklist].sort(),
       });
     }
 
@@ -24729,6 +24945,13 @@ Antes de desistir de [resultado], vê isso.`;
         observacoes: document.getElementById('clientes-modal-observacoes').value.trim() || null,
         respostas_formulario: document.getElementById('clientes-modal-respostas-formulario').value.trim() || null,
         respostas_privado: document.getElementById('clientes-modal-respostas-privado').value.trim() || null,
+      };
+
+      const anterior = clientesCache.find((c) => c.id === clienteAbertoId);
+      linha.dados_prompt = {
+        ...((anterior && anterior.dados_prompt) || {}),
+        personalizado: document.getElementById('clientes-modal-personalizado').checked,
+        checklist: clientesChecklist,
       };
 
       const btn = document.getElementById('clientes-modal-salvar');

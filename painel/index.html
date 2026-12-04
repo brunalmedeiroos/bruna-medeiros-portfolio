@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../painel-admin/css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261203k">
+<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261204a">
 <link rel="stylesheet" href="../painel-admin/css/planner.css?v=20261203c">
 <link rel="stylesheet" href="../painel-admin/css/gestao.css?v=20261203b">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
@@ -6191,6 +6191,15 @@
         clientes_link_termos: 'Termos',
         clientes_msgs_titulo: 'Editar os textos das mensagens',
         clientes_msgs_ajuda: 'Para copiar já preenchida, use a ficha da cliente. Aqui você só muda o texto base.',
+        clientes_presente: 'Presente',
+        clientes_presente_titulo: 'Link de presente',
+        clientes_presente_ajuda: 'Quem recebe preenche o formulário completo sem ver preço, e a ficha entra sozinha em Clientes, sem contar como venda a receber. O mesmo link serve para todas.',
+        clientes_presente_plano: 'O presente é',
+        clientes_presente_vagas: 'Quantas pessoas',
+        clientes_presente_criar: 'Criar link',
+        clientes_presente_desligar: 'Desligar',
+        clientes_presente_usados: '{u} de {v} já enviaram o formulário.',
+        clientes_presente_confirmar: 'Desligar este link de presente? Quem ainda não enviou não vai conseguir. As fichas que já chegaram continuam.',
         clientes_arq_titulo: 'Arquivos em PDF',
         clientes_arq_ajuda: 'Guarde o manual das clientes e outros PDFs. Só você acessa.',
         clientes_arq_nome: 'Nome do que é',
@@ -7807,6 +7816,15 @@
         clientes_link_termos: 'Terms',
         clientes_msgs_titulo: 'Edit message texts',
         clientes_msgs_ajuda: 'To copy a filled message, use the client card. Here you only change the base text.',
+        clientes_presente: 'Gift',
+        clientes_presente_titulo: 'Gift link',
+        clientes_presente_ajuda: 'Whoever gets it fills in the full form without seeing prices, and the client record is created on its own, without counting as money to receive. One link works for everyone.',
+        clientes_presente_plano: 'The gift is',
+        clientes_presente_vagas: 'How many people',
+        clientes_presente_criar: 'Create link',
+        clientes_presente_desligar: 'Turn off',
+        clientes_presente_usados: '{u} of {v} have sent the form.',
+        clientes_presente_confirmar: 'Turn off this gift link? Anyone who has not sent the form will not be able to. Records already received stay.',
         clientes_arq_titulo: 'PDF files',
         clientes_arq_ajuda: 'Keep the client manual and other PDFs here. Only you can access them.',
         clientes_arq_nome: 'What it is',
@@ -24602,6 +24620,7 @@ Antes de desistir de [resultado], vê isso.`;
     // ---- Ajudas ----
     const etapaDoCliente = (c) => c.etapa || 'conversa';
     const metadeDoValor = (c) => (Number(c.valor) || 0) / 2;
+    const ehPresente = (c) => !!(c.dados_prompt && c.dados_prompt.presente);
     const dataLocalDeISO = (iso) => new Date(iso + 'T00:00:00');
     const escaparAtributo = (s) => escapeHtml(s).replace(/"/g, '&quot;');
 
@@ -24653,8 +24672,8 @@ Antes de desistir de [resultado], vê isso.`;
     function renderizarClientesVisaoGeral() {
       const entregue = (c) => etapaDoCliente(c) === 'entregue';
       const andamento = clientesCache.filter((c) => !entregue(c) && (c.pagamento1_pago || etapaDoCliente(c) !== 'conversa'));
-      const aguarda1 = clientesCache.filter((c) => !c.pagamento1_pago && !entregue(c));
-      const aguarda2 = clientesCache.filter((c) => c.pagamento1_pago && !c.pagamento2_pago);
+      const aguarda1 = clientesCache.filter((c) => !ehPresente(c) && !c.pagamento1_pago && !entregue(c));
+      const aguarda2 = clientesCache.filter((c) => !ehPresente(c) && c.pagamento1_pago && !c.pagamento2_pago);
       const entregues = clientesCache.filter(entregue);
 
       // Cada pedido vale duas parcelas iguais de 50%.
@@ -24760,7 +24779,7 @@ Antes de desistir de [resultado], vê isso.`;
           <td>${escapeHtml(c.instagram || '—')}</td>
           <td>${escapeHtml(c.plano || '—')}${c.dados_prompt && c.dados_prompt.personalizado && c.plano !== 'Personalizado' ? ' + personalizado' : ''}</td>
           <td>${escapeHtml(c.template_escolhido || '—')}</td>
-          <td>${c.valor != null ? formatarMoeda(c.valor) : '—'}</td>
+          <td>${ehPresente(c) && !Number(c.valor) ? escapeHtml(tr('clientes_presente')) : c.valor != null ? formatarMoeda(c.valor) : '—'}</td>
           <td class="clientes-td-centro">${caixa('pagamento1_pago', c.pagamento1_pago, 'clientes_col_pag1')}</td>
           <td class="clientes-td-centro">${caixa('pagamento2_pago', c.pagamento2_pago, 'clientes_col_pag2')}</td>
           <td>${data(c.formulario_data)}</td>
@@ -25452,6 +25471,7 @@ Antes de desistir de [resultado], vê isso.`;
           <div class="clientes-links-lista">${linhasLinks}</div>
           <span class="clientes-salvo"></span>
         </div>
+        ${blocoPresenteHtml()}
         <div class="card clientes-bloco">
           <h3 class="card-titulo">${escapeHtml(tr('clientes_arq_titulo'))}</h3>
           <p class="clientes-ajuda">${escapeHtml(tr('clientes_arq_ajuda'))}</p>
@@ -25473,6 +25493,84 @@ Antes de desistir de [resultado], vê isso.`;
       if (arquivoEscolhido && arquivoEscolhido.files.length) document.getElementById('clientes-arq-input').replaceWith(arquivoEscolhido);
       document.getElementById('clientes-arq-enviar').disabled = clientesArqEnviando;
       renderizarClientesArquivos();
+    }
+
+    // ---- Link de presente: um código para várias pessoas, a ficha nasce no envio ----
+    const CLIENTES_PRESENTE_URL = 'https://brunamedeiros.com/portfolios/formulario/?p=';
+    function lerPresenteSalvo() {
+      try {
+        const p = JSON.parse(clientesTextos.presente_link || '');
+        return p && p.codigo ? p : null;
+      } catch (err) {
+        return null;
+      }
+    }
+
+    function blocoPresenteHtml() {
+      const p = lerPresenteSalvo();
+      const usados = p ? clientesCache.filter((c) => (c.dados_prompt || {}).presente_codigo === p.codigo).length : 0;
+      const miolo = p ? `
+          <div class="clientes-link-linha">
+            <label>${escapeHtml(p.plano)}</label>
+            <input type="text" readonly id="clientes-presente-url" value="${escaparAtributo(CLIENTES_PRESENTE_URL + p.codigo)}">
+            <button type="button" class="cal-btn cal-btn-primario" id="clientes-presente-copiar">${escapeHtml(tr('clientes_copiar'))}</button>
+            <button type="button" class="cal-btn pl-btn-excluir" id="clientes-presente-desligar">${escapeHtml(tr('clientes_presente_desligar'))}</button>
+          </div>
+          <p class="clientes-ajuda">${escapeHtml(tr('clientes_presente_usados').replace('{u}', String(usados)).replace('{v}', String(p.vagas)))}</p>
+      ` : `
+          <div class="clientes-presente-novo">
+            <label>${escapeHtml(tr('clientes_presente_plano'))}
+              <select id="clientes-presente-plano"><option value="Portfólio">Portfólio</option><option value="Completo">Completo</option></select>
+            </label>
+            <label>${escapeHtml(tr('clientes_presente_vagas'))}
+              <input type="number" id="clientes-presente-vagas" min="1" max="50" value="3">
+            </label>
+            <button type="button" class="cal-btn cal-btn-primario" id="clientes-presente-criar">${escapeHtml(tr('clientes_presente_criar'))}</button>
+          </div>
+      `;
+      return `
+        <div class="card clientes-bloco" data-salvavel>
+          <h3 class="card-titulo">${escapeHtml(tr('clientes_presente_titulo'))}</h3>
+          <p class="clientes-ajuda">${escapeHtml(tr('clientes_presente_ajuda'))}</p>
+          ${miolo}
+          <span class="clientes-salvo"></span>
+        </div>
+      `;
+    }
+
+    async function gravarPresente(valor, botao) {
+      const antes = clientesTextos.presente_link || '';
+      botao.disabled = true;
+      try {
+        await gravarTextoCliente('presente_link', valor);
+        renderizarClientesLinksMensagens();
+      } catch (err) {
+        console.error('Erro ao salvar o link de presente:', err);
+        clientesTextos.presente_link = antes;
+        botao.disabled = false;
+        mostrarSalvoCliente(botao, false);
+      }
+    }
+
+    async function cliquePresente(alvo) {
+      const criar = alvo.closest('#clientes-presente-criar');
+      if (criar) {
+        const vagas = Math.min(50, Math.max(1, Math.floor(Number(document.getElementById('clientes-presente-vagas').value)) || 1));
+        const plano = document.getElementById('clientes-presente-plano').value;
+        gravarPresente(JSON.stringify({ codigo: novoCodigoFormulario(), plano, vagas }), criar);
+        return true;
+      }
+      const copiar = alvo.closest('#clientes-presente-copiar');
+      if (copiar) {
+        clientesCopiar(document.getElementById('clientes-presente-url').value, copiar);
+        return true;
+      }
+      const desligar = alvo.closest('#clientes-presente-desligar');
+      if (desligar) {
+        if (await confirmarAcao(tr('clientes_presente_confirmar'), { textoConfirmar: tr('clientes_presente_desligar') })) gravarPresente('', desligar);
+        return true;
+      }
+      return false;
     }
 
     // ---- Salvar textos (salva ao sair do campo) ----
@@ -25568,6 +25666,10 @@ Antes de desistir de [resultado], vê isso.`;
         const excluirArq = alvo.closest('[data-excluir-arq]');
         if (excluirArq) {
           excluirArquivoCliente(excluirArq.dataset.excluirArq);
+          return;
+        }
+        if (alvo.closest('#clientes-presente-criar, #clientes-presente-copiar, #clientes-presente-desligar')) {
+          cliquePresente(alvo);
           return;
         }
         const copiarTexto = alvo.closest('[data-copiar-texto]');

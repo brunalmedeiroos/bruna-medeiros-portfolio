@@ -186,7 +186,8 @@
   var parametros = new URLSearchParams(location.search);
   var token = parametros.get('c') || '';
   var previa = parametros.has('previa');
-  var CHAVE = 'formulario_portfolio_' + (token || 'previa');
+  var presente = parametros.get('p') || '';
+  var CHAVE = 'formulario_portfolio_' + (token || presente || 'previa');
   var NICHOS = ['beleza', 'skincare', 'moda', 'comida', 'casa e decoração', 'fitness', 'maternidade', 'pet', 'viagem', 'tech'];
   var LISTAS = {
     videos: { nome: 'Vídeo', campos: [['link', 'url', 'Link do YouTube'], ['marca', 'text', 'Marca'], ['tipo', 'text', 'Nicho (ex: beleza)']], inicial: 1, max: 40 },
@@ -305,6 +306,24 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { j.status = r.status; return j; }); });
   }
 
+  // Quem ganhou o portfólio não vê preço nem cobrança.
+  function modoPresente(plano) {
+    var radios = form.querySelectorAll('[name=plano]');
+    Array.prototype.forEach.call(radios, function (r) { r.checked = r.value === plano; });
+    var grupo = form.querySelector('[data-grupo=plano]');
+    grupo.hidden = true;
+    grupo.closest('.passo').querySelector('h2').textContent = 'Modelo';
+    form.querySelector('[name=modelo][value=Personalizado]').nextElementSibling.textContent = 'Nenhum, quero um layout personalizado';
+    var termos = form.querySelector('.termos');
+    var paragrafo = function (inicio) {
+      return Array.prototype.filter.call(termos.querySelectorAll('p'), function (p) { return p.textContent.indexOf(inicio) === 0; })[0];
+    };
+    paragrafo('Escopo:').innerHTML = '<b>Escopo:</b> o que está incluído no plano ' + (plano === 'Completo' ? 'Completo' : 'Portfólio') + ' e os ajustes que combinarmos.';
+    paragrafo('Prazo:').innerHTML = '<b>Prazo:</b> eu combino a data com você depois que o formulário chegar.';
+    paragrafo('Pagamento:').innerHTML = '<b>Presente:</b> você não paga nada pelo portfólio e não tem mensalidade.';
+    document.querySelector('#tudo h1').innerHTML = 'O seu <span class="marca">presente</span> começa aqui';
+  }
+
   function comecar(cliente) {
     var rascunho = null;
     try { rascunho = JSON.parse(localStorage.getItem(CHAVE)); } catch (e) {}
@@ -320,7 +339,22 @@
     mostrar(0);
   }
 
+  function esgotado() { recado('Este link já foi todo usado', 'Se o presente é seu, me chama no WhatsApp.'); }
+
+  function abrirPresente() {
+    if (!/^[a-f0-9]{32}$/.test(presente)) return linkInvalido();
+    recado('Abrindo o seu presente...', '');
+    chamar({ acao: 'abrir', presente: presente }).then(function (j) {
+      if (j.status === 404) return linkInvalido();
+      if (!j.ok) throw new Error('falha');
+      if (j.esgotado) return esgotado();
+      comecar({});
+      modoPresente(j.presente.plano);
+    }).catch(function () { recado('Não consegui abrir', 'Confira a internet e tente de novo.', abrir); });
+  }
+
   function abrir() {
+    if (presente) return abrirPresente();
     if (previa) return comecar({ nome: 'Marina Exemplo', instagram: '@marina.exemplo', whatsapp: '(00) 90000-0000', plano: 'Portfólio', modelo: 'Água-Viva' });
     if (!/^[a-f0-9]{32}$/.test(token)) return linkInvalido();
     recado('Abrindo o seu formulário...', '');
@@ -345,8 +379,10 @@
     if (previa) return enviadoComSucesso();
     var botao = el('avancar');
     botao.disabled = true; botao.textContent = 'Enviando...';
-    chamar({ acao: 'enviar', token: token, respostas: respostas() }).then(function (j) {
+    var pedido = presente ? { acao: 'enviar', presente: presente, respostas: respostas() } : { acao: 'enviar', token: token, respostas: respostas() };
+    chamar(pedido).then(function (j) {
       if (j.status === 409) return jaEnviado();
+      if (j.status === 410) return esgotado();
       if (j.status === 404) return linkInvalido();
       if (!j.ok) throw new Error(j.error || 'falha');
       try { localStorage.removeItem(CHAVE); } catch (err) {}

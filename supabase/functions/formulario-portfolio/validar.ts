@@ -94,6 +94,44 @@ export function textoPrompt(r: Respostas): string {
   ].filter(Boolean).join("\n\n");
 }
 
+// Link de presente: um código só para várias pessoas, criado pelo painel e guardado
+// em clientes_textos (chave "presente_link"). Devolve null se estiver desligado.
+export function lerPresente(valor: unknown) {
+  try {
+    const p = JSON.parse(String(valor ?? ""));
+    const vagas = Math.floor(Number(p?.vagas));
+    if (typeof p?.codigo !== "string" || !/^[a-f0-9]{32}$/.test(p.codigo)) return null;
+    if (!Object.hasOwn(PLANOS, p.plano) || !(vagas >= 1 && vagas <= 50)) return null;
+    return { codigo: p.codigo as string, plano: p.plano as string, vagas };
+  } catch {
+    return null;
+  }
+}
+
+// Mesmo WhatsApp escrito de jeitos diferentes: DDD + 8 últimos dígitos.
+export function chaveWhats(valor: unknown): string {
+  let d = String(valor ?? "").replace(/\D/g, "");
+  if (d.length >= 12 && d.startsWith("55")) d = d.slice(2);
+  return d.length >= 10 ? d.slice(0, 2) + d.slice(-8) : "";
+}
+
+// Ficha de quem ganhou o portfólio: sem valor, sem prazo automático e marcada como
+// presente. "ficha" é a que já existia com o mesmo WhatsApp, ou null.
+// deno-lint-ignore no-explicit-any
+export function montarPresente(ficha: any, r: Respostas, agora: Date, presente: { codigo: string; plano: string }) {
+  const base = ficha || { etapa: "conversa" };
+  const dados = { ...(base.dados_prompt || {}), presente: true, presente_codigo: presente.codigo };
+  const m = montarAtualizacao({ ...base, plano: presente.plano, dados_prompt: dados }, r, agora);
+  const dia = m.formulario_data.split("-").reverse().join("/");
+  return {
+    ...m,
+    data_entrega: base.data_entrega || null,
+    valor: 0,
+    status: "Em produção",
+    observacoes: [`Presente. Formulário enviado em ${dia}.`, base.observacoes].filter(Boolean).join("\n\n"),
+  };
+}
+
 // Vai para "Só pra mim".
 export function textoPrivado(r: Respostas, dia: string, planoDaFicha: string | null, modeloDaFicha: string | null): string {
   return [

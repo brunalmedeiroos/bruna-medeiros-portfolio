@@ -2834,6 +2834,7 @@
           <div class="cal-form-campo"><input type="text" id="clientes-form-link" readonly hidden aria-label="Link do formulário"></div>
         </div>
         <div class="clientes-mensagens-prontas">
+          <button type="button" class="cal-btn cal-btn-primario" id="clientes-form-ver" data-i18n="clientes_form_ver" hidden>Ver formulário preenchido</button>
           <button type="button" class="cal-btn" id="clientes-form-criar" data-i18n="clientes_form_criar">Criar link do formulário</button>
           <button type="button" class="cal-btn cal-btn-primario" id="clientes-form-copiar" data-i18n="clientes_form_copiar">Copiar link</button>
           <button type="button" class="cal-btn" id="clientes-form-liberar" data-i18n="clientes_form_liberar">Liberar novo envio</button>
@@ -6283,6 +6284,8 @@
         clientes_form_criar: 'Criar link do formulário',
         clientes_form_copiar: 'Copiar link',
         clientes_form_liberar: 'Liberar novo envio',
+        clientes_form_ver: 'Ver formulário preenchido',
+        clientes_form_ver_bloqueado: 'O navegador bloqueou a nova aba. Libere pop-ups para o painel e toque de novo.',
         clientes_form_salvar_antes: 'Salve a ficha primeiro para criar o link.',
         clientes_form_sem_link: 'Crie o link depois do pagamento de 50% e mande para a cliente.',
         clientes_form_aguardando: 'Aguardando a cliente preencher.',
@@ -7908,6 +7911,8 @@
         clientes_form_criar: 'Create form link',
         clientes_form_copiar: 'Copy link',
         clientes_form_liberar: 'Allow a new submission',
+        clientes_form_ver: 'See the filled-in form',
+        clientes_form_ver_bloqueado: 'The browser blocked the new tab. Allow pop-ups for the panel and tap again.',
         clientes_form_salvar_antes: 'Save the record first to create the link.',
         clientes_form_sem_link: 'Create the link after the 50% payment and send it to the client.',
         clientes_form_aguardando: 'Waiting for the client to fill it in.',
@@ -25935,6 +25940,7 @@ Antes de desistir de [resultado], vê isso.`;
       document.getElementById('clientes-form-criar').hidden = !cliente || !!dados.form_token;
       document.getElementById('clientes-form-copiar').hidden = !dados.form_token || !!dados.form_enviado_em;
       document.getElementById('clientes-form-liberar').hidden = !dados.form_enviado_em;
+      document.getElementById('clientes-form-ver').hidden = !dados.form_enviado_em;
       document.getElementById('clientes-form-status').textContent = !cliente ? tr('clientes_form_salvar_antes')
         : dados.form_enviado_em ? tr('clientes_form_respondido').replace('{data}', new Date(dados.form_enviado_em).toLocaleDateString('pt-BR'))
         : tr(dados.form_token ? 'clientes_form_aguardando' : 'clientes_form_sem_link');
@@ -25992,7 +25998,107 @@ Antes de desistir de [resultado], vê isso.`;
       }
     }
 
+    // ---- Formulário preenchido: abre numa aba nova, com as perguntas e as respostas ----
+    // Envios novos guardam as respostas originais em dados_prompt.form_respostas.
+    // Envios antigos não têm isso: aí a página é montada a partir do texto da ficha.
+    const FORM_TITULOS_PROMPT = {
+      'Bio': 'bio', 'Nichos': 'nichos', 'Cidade': 'cidade', 'Serviços': 'servicos',
+      'Pasta de fotos (Drive)': 'fotos', 'Vídeos': 'videos', 'Marcas com que já trabalhou': 'marcas',
+      'Pasta dos logos (Drive)': 'logos', 'Feedbacks': 'feedbacks', 'Contato que aparece no site': 'contatoSite',
+      'Cores e referências': 'cores', 'Link de referência': 'referencia', 'No celular': 'celular', 'Endereço do site': 'endereco',
+    };
+    const FORM_ROTULOS_PRIVADO = {
+      'Nome completo': 'nome', 'Instagram': 'instagram', 'E-mail': 'email', 'WhatsApp': 'whatsapp',
+      'Plano marcado no formulário': 'plano', 'Modelo marcado no formulário': 'modelo', 'Termos': 'termos', 'Divulgação': 'divulgacao',
+    };
+
+    // Só o envio mais recente: o que veio antes fica depois de "----- antes -----".
+    const formSemAntigo = (texto) => String(texto || '').split(/\n+----- antes -----\n/)[0];
+
+    function respostasDoTextoDaFicha(cliente) {
+      const r = {};
+      let chave = null;
+      formSemAntigo(cliente.respostas_formulario).split('\n').forEach((linha) => {
+        const titulo = linha.match(/^(.+):$/);
+        if (titulo && FORM_TITULOS_PROMPT[titulo[1]]) { chave = FORM_TITULOS_PROMPT[titulo[1]]; r[chave] = ''; return; }
+        if (chave) r[chave] += (r[chave] ? '\n' : '') + linha;
+      });
+      formSemAntigo(cliente.respostas_privado).split('\n').forEach((linha) => {
+        const m = linha.match(/^([^:]+): (.*)$/);
+        if (m && FORM_ROTULOS_PRIVADO[m[1]]) r[FORM_ROTULOS_PRIVADO[m[1]]] = m[2];
+      });
+      Object.keys(r).forEach((k) => { r[k] = r[k].trim(); });
+      return r;
+    }
+
+    function respostasDoEnvio(o) {
+      const videos = (o.videos || []).map((v, i) => `${i + 1}. ${[v.link, v.marca, v.tipo].filter(Boolean).join(' | ')}`).join('\n');
+      const feedbacks = (o.feedbacks || []).map((f) => `- ${[f.texto, f.arroba].filter(Boolean).join(' | ')}`).join('\n');
+      return {
+        ...o,
+        nichos: (o.nichos || []).join(', '),
+        videos,
+        feedbacks,
+        endereco: [o.endereco, o.dominio].filter(Boolean).join(': '),
+        termos: 'leu e concordou.',
+        divulgacao: o.divulgacao === 'Autoriza' ? 'autoriza mostrar como exemplo' : o.divulgacao ? 'NÃO autoriza' : '',
+      };
+    }
+
+    function htmlFormularioPreenchido(cliente, r, original, enviadoEm) {
+      const e = escapeHtml;
+      const link = (v) => e(v).replace(/(https?:\/\/[^\s|<"']+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>');
+      const partes = [
+        ['Sobre você', [['Nome completo', 'nome'], ['Instagram', 'instagram'], ['E-mail', 'email'], ['WhatsApp', 'whatsapp'], ['Cidade', 'cidade']]],
+        ['Plano e modelo', [['Plano', 'plano'], ['Modelo', 'modelo'], ['Link de uma referência', 'referencia']]],
+        ['Conteúdo do site', [['Bio', 'bio'], ['Nichos', 'nichos'], ['Serviços', 'servicos'], ['Pasta do Drive com as fotos', 'fotos'],
+          ['Vídeos', 'videos'], ['Marcas com que já trabalhou', 'marcas'], ['Pasta do Drive com os logos', 'logos'],
+          ['Feedbacks', 'feedbacks'], ['Contato que aparece no site', 'contatoSite'], ['Cores e referências', 'cores']]],
+        ['Detalhes e termos', [['No celular', 'celular'], ['Endereço do site', 'endereco'], ['Termos', 'termos'], ['Divulgação', 'divulgacao']]],
+      ];
+      const corpo = partes.map(([titulo, campos]) => `<section><h2>${e(titulo)}</h2>${campos.map(([rotulo, k]) =>
+        `<div class="item"><div class="rotulo">${e(rotulo)}</div><div class="valor${r[k] ? '' : ' vazio'}">${r[k] ? link(r[k]) : 'Não respondeu'}</div></div>`).join('')}</section>`).join('');
+      const dia = enviadoEm ? new Date(enviadoEm).toLocaleString('pt-BR', { dateStyle: 'long', timeStyle: 'short' }) : '';
+      const aviso = original ? '' : '<p class="aviso">Este envio é de antes do botão existir, então a página foi montada a partir do texto da ficha. Se você mudou esse texto, a mudança aparece aqui.</p>';
+      return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Formulário de ${e(cliente.nome || 'cliente')}</title>
+<style>
+body{margin:0;background:#efecea;color:#3a3330;font:16px/1.55 system-ui,-apple-system,'Segoe UI',sans-serif}
+main{max-width:720px;margin:0 auto;padding:32px 20px 60px}
+h1{font-size:26px;margin:0 0 4px}.sub{margin:0 0 20px;color:#7a6f6a}
+.aviso{background:#fff6e0;border:1px solid #ecd9a6;border-radius:12px;padding:10px 14px;font-size:14px}
+section{background:#fff;border-radius:16px;padding:18px 22px;margin:16px 0;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#8a7d77;margin:0 0 8px}
+.item{padding:10px 0;border-top:1px solid #f0ebe8}.item:first-of-type{border-top:0}
+.rotulo{font-size:13px;font-weight:600;color:#8a7d77}.valor{white-space:pre-wrap;word-break:break-word}
+.vazio{color:#b3a9a4;font-style:italic}a{color:#4a6fa5}
+button{font:inherit;border:0;border-radius:999px;padding:8px 18px;background:#3a3330;color:#fff;cursor:pointer}
+@media print{body{background:#fff}button{display:none}section{box-shadow:none;border:1px solid #ddd}}
+</style></head><body><main>
+<h1>${e(cliente.nome || 'Cliente')}</h1>
+<p class="sub">Formulário completo${dia ? ` · enviado em ${e(dia)}` : ''}</p>
+${aviso}${corpo}
+<button type="button" onclick="print()">Imprimir ou salvar em PDF</button>
+</main></body></html>`;
+    }
+
+    async function verFormularioPreenchido() {
+      const cliente = clientesCache.find((c) => c.id === clienteAbertoId);
+      if (!cliente) return;
+      // a aba abre já no toque, senão o navegador trata como pop-up
+      const aba = window.open('', '_blank');
+      if (!aba) { alert(tr('clientes_form_ver_bloqueado')); return; }
+      let dados = cliente.dados_prompt || {};
+      try { dados = await dadosPromptAtuais(cliente.id); } catch (err) { console.error('Erro ao ler o formulário:', err); }
+      const original = !!(dados.form_respostas && typeof dados.form_respostas === 'object');
+      const r = original ? respostasDoEnvio(dados.form_respostas) : respostasDoTextoDaFicha(cliente);
+      aba.document.open();
+      aba.document.write(htmlFormularioPreenchido(cliente, r, original, dados.form_enviado_em));
+      aba.document.close();
+    }
+
     function ligarFormularioCliente() {
+      document.getElementById('clientes-form-ver').addEventListener('click', verFormularioPreenchido);
       document.getElementById('clientes-form-criar').addEventListener('click', () => mudarFormularioCliente((dados) => {
         if (!dados.form_token) dados.form_token = novoCodigoFormulario();
       }));

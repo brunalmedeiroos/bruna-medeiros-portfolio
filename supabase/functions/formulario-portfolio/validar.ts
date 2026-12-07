@@ -185,6 +185,8 @@ export function montarAtualizacao(ficha: any, r: Respostas, agora: Date) {
       ...antes,
       personalizado,
       form_enviado_em: agora.toISOString(),
+      // As respostas como a cliente mandou, para o botão "Ver formulário preenchido".
+      form_respostas: r,
       cidade: antes.cidade || r.cidade,
       nichos: antes.nichos?.length ? antes.nichos : r.nichos,
       marcas: antes.marcas || lista(r.marcas),

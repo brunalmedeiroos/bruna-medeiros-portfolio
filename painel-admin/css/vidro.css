@@ -93,7 +93,7 @@
 .painel-body .pc-sub { margin: 0; }
 .painel-body .dash-duplo > .card::before { content: none; }
 
-.painel-body .pg-capa-nav :is(.ugc-subnav, .instagram-subnav, .financeiro-subnav, .metas-subnav, .clientes-subnav, .dg-subnav, #pl-hub, .ferr-modos .cal-filtro-grupo),
+.painel-body .pg-capa-nav :is(.ugc-subnav, .instagram-subnav, .financeiro-subnav, .metas-subnav, .clientes-subnav, .dg-subnav, .redes-subnav, .gan-abas, #pl-hub, .ferr-modos .cal-filtro-grupo),
 .painel-body #panel-estudos .est-vistas {
   display: inline-flex;
   flex-wrap: wrap;
@@ -110,7 +110,7 @@
   box-shadow: none;
 }
 
-.painel-body .pg-capa-nav :is(.ugc-subnav-btn, .instagram-subnav-btn, .financeiro-subnav-btn, .metas-subnav-btn, .clientes-subnav-btn, .dg-subnav-btn, .pl-hub-card, .cal-filtro-btn),
+.painel-body .pg-capa-nav :is(.ugc-subnav-btn, .instagram-subnav-btn, .financeiro-subnav-btn, .metas-subnav-btn, .clientes-subnav-btn, .dg-subnav-btn, .redes-subnav-btn, .gan-aba, .pl-hub-card, .cal-filtro-btn),
 .painel-body #panel-estudos .est-vistas .rt-chip {
   border: 0;
   border-radius: 999px;
@@ -120,7 +120,7 @@
   color: var(--texto-suave);
 }
 
-.painel-body .pg-capa-nav :is(.ugc-subnav-btn, .instagram-subnav-btn, .financeiro-subnav-btn, .metas-subnav-btn, .clientes-subnav-btn, .dg-subnav-btn, .pl-hub-card, .cal-filtro-btn).ativo,
+.painel-body .pg-capa-nav :is(.ugc-subnav-btn, .instagram-subnav-btn, .financeiro-subnav-btn, .metas-subnav-btn, .clientes-subnav-btn, .dg-subnav-btn, .redes-subnav-btn, .gan-aba, .pl-hub-card, .cal-filtro-btn).ativo,
 .painel-body #panel-estudos .est-vistas .rt-chip.ativo {
   padding-top: 8px;
   background: #ffffff;
@@ -196,7 +196,7 @@
   .painel-body .topbar:has(#filtros-periodo:not([hidden])) { padding: 10px 14px; }
   .painel-body .conteudo { padding: 14px 14px 48px; }
   .painel-body .pg-capa-titulo { font-size: 23px; }
-  .painel-body .pg-capa-nav :is(.ugc-subnav, .instagram-subnav, .financeiro-subnav, .metas-subnav, .clientes-subnav, .dg-subnav, #pl-hub, .ferr-modos .cal-filtro-grupo),
+  .painel-body .pg-capa-nav :is(.ugc-subnav, .instagram-subnav, .financeiro-subnav, .metas-subnav, .clientes-subnav, .dg-subnav, .redes-subnav, .gan-abas, #pl-hub, .ferr-modos .cal-filtro-grupo),
   .painel-body #panel-estudos .est-vistas { display: grid; width: 100%; gap: 4px; border-radius: 18px; }
 }
 
@@ -210,8 +210,43 @@
   .painel-body .pc-nome { font-size: 25px; }
 }
 
-/* submenus em botões (Meus conteúdos e Precificação) no mesmo vidro */
-.painel-body .pq-chip,
-.painel-body .gan-aba { background: rgba(255, 255, 255, 0.55); border: 1px solid var(--vidro-borda); color: var(--texto-suave); }
-.painel-body .pq-chip.ativo,
-.painel-body .gan-aba.ativa { background: var(--azul-escuro); border-color: var(--azul-escuro); color: #ffffff; }
+/* submenu em botões de Meus conteúdos no mesmo vidro */
+.painel-body .pq-chip { background: rgba(255, 255, 255, 0.55); border: 1px solid var(--vidro-borda); color: var(--texto-suave); }
+.painel-body .pq-chip.ativo { background: var(--azul-escuro); border-color: var(--azul-escuro); color: #ffffff; }
+
+/* ---------- janela fixa: os cantos não quebram mais, a página rola por dentro ---------- */
+@media (min-width: 769px) {
+  body.painel-body { height: 100vh; margin: 0; padding: 12px; overflow: hidden; box-sizing: border-box; }
+  .painel-body .app { height: 100%; min-height: 0; margin: 0; overflow: hidden; }
+  .painel-body .sidebar { position: relative; top: 0; height: 100%; border-radius: 0; }
+  .painel-body .main { height: 100%; min-height: 0; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(92, 110, 145, 0.3) transparent; }
+}
+
+/* ---------- menu cabe inteiro em telas mais baixas ---------- */
+@media (min-width: 769px) and (max-height: 860px) {
+  .painel-body .sidebar { padding: 10px 12px 4px; }
+  .painel-body .sidebar-logo::before { display: none; }
+  .painel-body .sidebar-logo { margin: 0; padding-bottom: 2px; }
+  .painel-body .pc-marca { font-size: 17px; }
+  .painel-body .pc-nome { margin-top: 0; font-size: 20px; }
+  .painel-body .btn-colapsar-sidebar { top: 12px; }
+  .painel-body .sidebar-nav { gap: 1px; }
+  .painel-body .nav-item { padding: 4px 11px; font-size: 13px; border-radius: 11px; }
+  .painel-body .nav-item .nav-icon { width: 16px; height: 16px; }
+  .painel-body .nav-item .nav-icon svg { width: 16px; height: 16px; }
+  .painel-body .nav-group-label { padding: 5px 14px 1px; font-size: 10px; }
+  .painel-body .nav-divisor { margin: 2px 10px 0; }
+  .painel-body .nav-divisor-conta { display: none; }
+}
+
+/* sem contorno preto ao clicar; no teclado aparece um contorno azul */
+.painel-body .nav-item:focus,
+.painel-body button.nav-group-label:focus,
+.painel-body .pg-capa-nav button:focus { outline: none; }
+.painel-body .nav-item:focus-visible,
+.painel-body button.nav-group-label:focus-visible,
+.painel-body .pg-capa-nav button:focus-visible { outline: 2px solid #9cbbd8; outline-offset: -2px; }
+
+/* submenu de dentro do Instagram: menor, pra não competir com o de Redes Sociais */
+.painel-body #panel-instagram .instagram-subnav-btn { padding: 7px 14px; font-size: 12.5px; background: rgba(255, 255, 255, 0.55); border: 1px solid var(--vidro-borda); }
+.painel-body #panel-instagram .instagram-subnav-btn.ativo { background: var(--azul-escuro); border-color: var(--azul-escuro); color: #ffffff; }

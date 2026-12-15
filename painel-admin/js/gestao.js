@@ -235,7 +235,7 @@
     <input type="number" inputmode="decimal" min="0" step="any" id="gan-${id}" ${extra}>${dica ? `<small>${dica}</small>` : ''}</div>`;
   const antigoPreco = trocarPainel('panel-calculadora-trabalhos', `
     <div class="gan-abas" role="tablist">
-      <button type="button" class="gan-aba ativa" role="tab" data-gan="cobrar">Quanto cobrar</button>
+      <button type="button" class="gan-aba ativa ativo" role="tab" data-gan="cobrar">Quanto cobrar</button>
       <button type="button" class="gan-aba" role="tab" data-gan="proposta">Proposta personalizada</button>
       <button type="button" class="gan-aba" role="tab" data-gan="tabela">Tabela de valores</button>
     </div>
@@ -305,7 +305,7 @@
   window.renderizarPrecos = function () { precosOriginal(); prepararProposta(); };
 
   document.querySelectorAll('.gan-aba').forEach((b) => b.addEventListener('click', () => {
-    document.querySelectorAll('.gan-aba').forEach((x) => { x.classList.toggle('ativa', x === b); x.setAttribute('aria-selected', x === b); });
+    document.querySelectorAll('.gan-aba').forEach((x) => { x.classList.toggle('ativa', x === b); x.classList.toggle('ativo', x === b); x.setAttribute('aria-selected', x === b); });
     ['cobrar', 'proposta', 'tabela'].forEach((n) => (pagina(n).hidden = n !== b.dataset.gan));
     if (b.dataset.gan === 'proposta') prepararProposta();
   }));

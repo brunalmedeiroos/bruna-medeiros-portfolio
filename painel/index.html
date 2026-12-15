@@ -25,6 +25,34 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 <script src="../painel-admin/js/auth.js?v=20260901c"></script>
+<script>
+  // Prévia do visual novo: só aparece em quem abrir o painel com ?visual=vidro (?visual=atual desliga).
+  (function () {
+    var pedido = new URLSearchParams(window.location.search).get('visual');
+    try {
+      if (pedido === 'vidro') localStorage.setItem('painelVisual', 'vidro');
+      else if (pedido) localStorage.removeItem('painelVisual');
+      if (localStorage.getItem('painelVisual') !== 'vidro') return;
+    } catch (err) {
+      if (pedido !== 'vidro') return;
+    }
+    var link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = '../painel-admin/css/vidro.css?v=20261215a';
+    document.head.appendChild(link);
+    document.addEventListener('DOMContentLoaded', function () {
+      var botao = document.createElement('button');
+      botao.type = 'button';
+      botao.textContent = '↩ Visual antigo';
+      botao.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:90;padding:9px 16px;border:0;border-radius:999px;background:#4b3935;color:#fff;font:600 12px Montserrat,system-ui,sans-serif;cursor:pointer';
+      botao.addEventListener('click', function () {
+        try { localStorage.removeItem('painelVisual'); } catch (err) {}
+        window.location.replace(window.location.pathname);
+      });
+      document.body.appendChild(botao);
+    });
+  })();
+</script>
 </head>
 <!-- O body começa invisível e só aparece depois que o guarda de autenticação confirma a sessão -->
 <body class="painel-body" id="painel-body" style="visibility:hidden;">

@@ -1,0 +1,217 @@
+/* ==========================================================================
+   Visual "vidro" (estilo Mac): camada por cima do planner.css.
+   Só entra quando o painel é aberto com ?visual=vidro (prévia).
+   Cores só da paleta: #9cbbd8, #5c6e91, #4b3935, #f5e1b4, branco.
+   Vidro simples: branco transparente, borda clara e sombra suave. O fundo já
+   é desfocado, então os cartões não precisam de blur (e o painel fica leve).
+   ========================================================================== */
+.painel-body {
+  --vidro: rgba(255, 255, 255, 0.56);
+  --vidro-forte: rgba(255, 255, 255, 0.82);
+  --vidro-borda: rgba(255, 255, 255, 0.9);
+  --vidro-sombra: 0 10px 30px rgba(92, 110, 145, 0.13);
+  --azul: #9cbbd8;
+  --azul-escuro: #5c6e91;
+  --sombra: var(--vidro-sombra);
+  --borda: rgba(92, 110, 145, 0.18);
+  --pc-destaque: #9cbbd8;
+  background: #e6edf7;
+}
+
+.painel-body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: url("../img/fundo-vidro.jpg") center / cover no-repeat;
+}
+
+/* ---------- a janela ---------- */
+.painel-body .app {
+  min-height: calc(100vh - 28px);
+  margin: 14px;
+  border: 1px solid var(--vidro-borda);
+  border-radius: 30px;
+  background: rgba(255, 255, 255, 0.28);
+  box-shadow: 0 24px 60px rgba(92, 110, 145, 0.2);
+}
+
+.painel-body .main { background: transparent; }
+.painel-body .pc-argolas { display: none; }
+.painel-body .topbar { background: transparent; border: 0; padding: 18px 30px 0; }
+.painel-body .conteudo { padding: 10px 30px 48px; gap: 20px; }
+
+/* ---------- menu lateral ---------- */
+.painel-body .sidebar {
+  top: 14px;
+  height: calc(100vh - 28px);
+  padding: 20px 14px 16px;
+  background: rgba(255, 255, 255, 0.34);
+  border: 0;
+  border-right: 1px solid var(--vidro-borda);
+  border-radius: 29px 0 0 29px;
+}
+
+/* os três pontinhos do Mac, nas cores dela */
+.painel-body .sidebar-logo { border: 0; margin: 0 0 6px; padding: 0 0 8px 6px; }
+.painel-body .sidebar-logo::before {
+  content: "";
+  display: block;
+  width: 11px;
+  height: 11px;
+  margin-bottom: 18px;
+  border-radius: 50%;
+  background: #5c6e91;
+  box-shadow: 18px 0 0 #9cbbd8, 36px 0 0 #f5e1b4;
+}
+
+.painel-body .pc-nome { background: none; padding: 0; color: var(--azul-escuro); }
+.painel-body .pc-marca .logo-dot { color: var(--azul-escuro); }
+.painel-body .btn-colapsar-sidebar { top: 18px; background: var(--vidro-forte); border: 1px solid var(--vidro-borda); box-shadow: none; }
+.painel-body .nav-divisor { background: rgba(92, 110, 145, 0.14); }
+
+.painel-body .nav-item {
+  border: 1px solid transparent;
+  border-radius: 14px;
+  padding: 10px 13px;
+  font-size: 14px;
+  color: var(--grafite);
+}
+
+.painel-body .nav-item .nav-icon { color: var(--azul-escuro); }
+.painel-body .nav-item:hover { background: rgba(255, 255, 255, 0.55); }
+
+.painel-body .nav-item.active {
+  background: var(--vidro-forte);
+  border-color: var(--vidro-borda);
+  box-shadow: 0 6px 18px rgba(92, 110, 145, 0.18);
+  font-weight: 700;
+}
+
+/* ---------- título e menu de cada página (controle segmentado, como no Mac) ---------- */
+.painel-body .pg-capa-titulo { font-size: 28px; padding: 0; background: none; }
+.painel-body .pc-sub { margin: 0; }
+.painel-body .dash-duplo > .card::before { content: none; }
+
+.painel-body .pg-capa-nav :is(.ugc-subnav, .instagram-subnav, .financeiro-subnav, .metas-subnav, .clientes-subnav, .dg-subnav, #pl-hub, .ferr-modos .cal-filtro-grupo),
+.painel-body #panel-estudos .est-vistas {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  width: auto;
+  max-width: 100%;
+  margin: 0;
+  padding: 4px;
+  overflow: visible;
+  border: 1px solid var(--vidro-borda);
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.45);
+  box-shadow: none;
+}
+
+.painel-body .pg-capa-nav :is(.ugc-subnav-btn, .instagram-subnav-btn, .financeiro-subnav-btn, .metas-subnav-btn, .clientes-subnav-btn, .dg-subnav-btn, .pl-hub-card, .cal-filtro-btn),
+.painel-body #panel-estudos .est-vistas .rt-chip {
+  border: 0;
+  border-radius: 999px;
+  padding: 8px 17px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--texto-suave);
+}
+
+.painel-body .pg-capa-nav :is(.ugc-subnav-btn, .instagram-subnav-btn, .financeiro-subnav-btn, .metas-subnav-btn, .clientes-subnav-btn, .dg-subnav-btn, .pl-hub-card, .cal-filtro-btn).ativo,
+.painel-body #panel-estudos .est-vistas .rt-chip.ativo {
+  padding-top: 8px;
+  background: #ffffff;
+  color: var(--grafite);
+  box-shadow: 0 3px 10px rgba(92, 110, 145, 0.2);
+}
+
+.painel-body .pg-capa-nav .ugc-olho { margin-right: 4px; background: #ffffff; }
+
+/* ---------- sem folha em volta: cartões de vidro direto na janela ---------- */
+.painel-body :is(#panel-ugc .ugc-pagina, #panel-planejador, #panel-clientes, #panel-desafios, #panel-financeiro, #panel-ferramentas, #panel-instagram, #panel-metas, #panel-estudos .pc-folha):not([hidden]) {
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+}
+
+.painel-body .card,
+.painel-body .card-numero,
+.painel-body :is(#panel-ugc .ugc-pagina, #panel-planejador, #panel-clientes, #panel-desafios, #panel-financeiro, #panel-ferramentas, #panel-instagram, #panel-metas) :is(.card, .card-numero) {
+  background: var(--vidro);
+  border: 1px solid var(--vidro-borda);
+  border-radius: 24px;
+  box-shadow: var(--vidro-sombra);
+}
+
+.painel-body #redes-troca .pq-rede.ativo { border: 2px solid var(--azul); background: var(--vidro-forte); }
+
+/* ---------- botões, campos e filtros ---------- */
+.painel-body .cal-btn { border-radius: 999px; }
+.painel-body .cal-btn:not(.cal-btn-primario):not(.pl-btn-excluir) { background: var(--vidro-forte); border: 1px solid var(--vidro-borda); box-shadow: 0 2px 8px rgba(92, 110, 145, 0.12); }
+.painel-body .cal-btn-primario { background: var(--azul-escuro); border-color: var(--azul-escuro); color: #ffffff; }
+.painel-body .cal-filtro-grupo { background: rgba(255, 255, 255, 0.45); border: 1px solid var(--vidro-borda); border-radius: 999px; }
+.painel-body .cal-filtro-btn { border-radius: 999px; }
+.painel-body .rt-chip { background: rgba(255, 255, 255, 0.55); border-color: var(--vidro-borda); }
+.painel-body .rt-chip.ativo,
+.painel-body .cal-filtro-grupo .cal-filtro-btn.ativo { background: var(--azul-escuro); border-color: var(--azul-escuro); color: #ffffff; }
+
+.painel-body :is(input[type="text"], input[type="search"], input[type="email"], input[type="number"], input[type="date"], input[type="time"], input[type="url"], textarea, select) {
+  border-radius: 14px;
+  background-color: rgba(255, 255, 255, 0.72);
+}
+
+/* ---------- listas: cada linha é um cartão de vidro ---------- */
+.painel-body .tab-panel .cal-todas-tabela { display: flex; flex-direction: column; gap: 8px; padding: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
+.painel-body .tab-panel .cal-todas-tabela :is(.cal-todas-linhas, [id$="-lista"]) { display: flex; flex-direction: column; gap: 8px; background: transparent; border: 0; box-shadow: none; overflow: visible; }
+.painel-body .tab-panel .cal-todas-cabecalho { background: none; border: 0; }
+.painel-body .tab-panel .cal-todas-tabela :is(.cal-todas-linhas, [id$="-lista"]) > :not(.texto-vazio),
+.painel-body .tab-panel .cal-todas-tabela > :not(.cal-todas-cabecalho):not(.texto-vazio):not(.cal-todas-linhas):not([id$="-lista"]) {
+  flex-shrink: 0;
+  min-height: 58px;
+  background: var(--vidro);
+  border: 1px solid var(--vidro-borda);
+  border-radius: 18px;
+  box-shadow: 0 4px 14px rgba(92, 110, 145, 0.1);
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+.painel-body .tab-panel .cal-todas-tabela :is(.cal-todas-linhas, [id$="-lista"]) > :not(.texto-vazio):hover { background: rgba(156, 187, 216, 0.55); transform: scale(1.006); }
+
+/* ---------- janelas e menus soltos ---------- */
+.painel-body .pl-modal-overlay { background: rgba(92, 110, 145, 0.22); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.painel-body .pl-modal { background: rgba(255, 255, 255, 0.95); border: 1px solid var(--vidro-borda); border-radius: 28px; box-shadow: 0 30px 70px rgba(75, 57, 53, 0.22); }
+.painel-body .notif-dropdown { border: 1px solid var(--vidro-borda); border-radius: 18px; background: rgba(255, 255, 255, 0.95); }
+.painel-body .notif-sino { background: var(--vidro-forte); border-color: var(--vidro-borda); border-radius: 50%; }
+
+/* ---------- celular: a janela ocupa a tela toda ---------- */
+@media (max-width: 768px) {
+  .painel-body .app { min-height: 100vh; margin: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .painel-body .sidebar { top: 0; height: 100dvh; border-radius: 0; background: rgba(255, 255, 255, 0.9); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+  .painel-body .mobile-topbar { background: rgba(255, 255, 255, 0.7); border-color: var(--vidro-borda); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+  .painel-body .topbar { padding: 0 14px; }
+  .painel-body .topbar:has(#filtros-periodo:not([hidden])) { padding: 10px 14px; }
+  .painel-body .conteudo { padding: 14px 14px 48px; }
+  .painel-body .pg-capa-titulo { font-size: 23px; }
+  .painel-body .pg-capa-nav :is(.ugc-subnav, .instagram-subnav, .financeiro-subnav, .metas-subnav, .clientes-subnav, .dg-subnav, #pl-hub, .ferr-modos .cal-filtro-grupo),
+  .painel-body #panel-estudos .est-vistas { display: grid; width: 100%; gap: 4px; border-radius: 18px; }
+}
+
+/* menu cabe inteiro em telas baixas */
+@media (min-width: 769px) {
+  .painel-body .sidebar { padding-top: 16px; padding-bottom: 8px; }
+  .painel-body .sidebar-logo::before { margin-bottom: 10px; }
+  .painel-body .nav-item { padding-top: 7px; padding-bottom: 7px; }
+  .painel-body .nav-group-label { padding-top: 8px; padding-bottom: 4px; }
+  .painel-body .nav-divisor { margin-top: 5px; margin-bottom: 3px; }
+  .painel-body .pc-nome { font-size: 25px; }
+}
+
+/* submenus em botões (Meus conteúdos e Precificação) no mesmo vidro */
+.painel-body .pq-chip,
+.painel-body .gan-aba { background: rgba(255, 255, 255, 0.55); border: 1px solid var(--vidro-borda); color: var(--texto-suave); }
+.painel-body .pq-chip.ativo,
+.painel-body .gan-aba.ativa { background: var(--azul-escuro); border-color: var(--azul-escuro); color: #ffffff; }

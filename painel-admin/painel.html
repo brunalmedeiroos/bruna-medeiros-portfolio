@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="css/painel-theme.css?v=20261204a">
+<link rel="stylesheet" href="css/painel-theme.css?v=20261214a">
 <link rel="stylesheet" href="css/planner.css?v=20261203c">
 <link rel="stylesheet" href="css/gestao.css?v=20261203b">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
@@ -52,9 +52,10 @@
 
       <nav class="sidebar-nav">
         <div class="nav-grupo" data-grupo="principal">
-          <div class="nav-group-label">
+          <button type="button" class="nav-group-label" aria-expanded="true">
             <span data-i18n="nav_grupo_principal">Principal</span>
-          </div>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
           <div class="nav-group-itens">
             <button class="nav-item active" data-tab="overview" type="button">
               <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="1.6"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="1.6"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="1.6"/><rect x="13" y="13" width="7.5" height="7.5" rx="1.6"/></svg></span>
@@ -67,6 +68,10 @@
             <button class="nav-item" data-tab="planejador" type="button">
               <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M10 8.3v7.4l6-3.7-6-3.7Z" fill="currentColor" stroke="none"/></svg></span>
               <span data-i18n="nav_planejador">Meus conteúdos</span>
+            </button>
+            <button class="nav-item" data-tab="redes" type="button">
+              <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="12" r="2.6"/><circle cx="17" cy="5.5" r="2.6"/><circle cx="17" cy="18.5" r="2.6"/><path d="M8.4 10.7 14.6 6.9M8.4 13.3l6.2 3.8"/></svg></span>
+              <span data-i18n="nav_redes">Redes Sociais</span>
             </button>
             <button class="nav-item" data-tab="calendario" type="button">
               <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="2.2"/><path d="M3.5 10h17"/><path d="M8 3v4"/><path d="M16 3v4"/></svg></span>
@@ -94,9 +99,10 @@
         <div class="nav-divisor"></div>
 
         <div class="nav-grupo" data-grupo="erp">
-          <div class="nav-group-label">
+          <button type="button" class="nav-group-label" aria-expanded="true">
             <span data-i18n="nav_grupo_erp">ERP</span>
-          </div>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
           <div class="nav-group-itens">
             <button class="nav-item" data-tab="financeiro" type="button">
               <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5.5" width="19" height="13" rx="2"/><path d="M2.5 10h19"/><path d="M6 14.5h4"/></svg></span>
@@ -116,9 +122,10 @@
         <div class="nav-divisor"></div>
 
         <div class="nav-grupo" data-grupo="conta">
-          <div class="nav-group-label">
+          <button type="button" class="nav-group-label" aria-expanded="true">
             <span data-i18n="nav_grupo_conta">Conta</span>
-          </div>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
           <div class="nav-group-itens">
             <button class="nav-item" data-tab="ferramentas" type="button">
               <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 4.9L4 16.5V20h3.5l5.3-5.3a4 4 0 0 0 4.9-5.4l-2.6 2.6-2.1-.6-.6-2.1 2.6-2.6Z"/></svg></span>
@@ -179,6 +186,16 @@
             <h2 class="pg-capa-titulo" id="pg-capa-titulo"></h2>
             <p class="pc-sub" id="pg-capa-sub"></p>
           </div>
+            <div id="redes-troca" class="pq-redes" hidden>
+              <button class="card pq-rede" id="pl-hub-btn-instagram" type="button">
+                <span class="pr-topo"><span class="pr-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="0.6"/></svg></span><span><strong>Instagram</strong><em data-i18n="pla_ig">Números, análises, automações e link na bio</em></span></span>
+                <span class="pr-minis"><span class="pr-mini"><b id="pr-ig-seg">—</b><small data-i18n="pr_seguidores">Seguidores</small></span><span class="pr-mini"><b id="pr-ig-alc">—</b><small data-i18n="pr_alcance">Alcance 30 dias</small></span><span class="pr-mini"><b id="pr-ig-eng">—</b><small data-i18n="pr_engajamento">Engajamento</small></span></span>
+              </button>
+              <button class="card pq-rede" id="pl-hub-btn-tiktok" type="button">
+                <span class="pr-topo"><span class="pr-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3v12.2a3.8 3.8 0 1 1-3.8-3.8"/><path d="M13 3c.4 3 2.4 4.8 5.2 5.1"/></svg></span><span><strong>TikTok</strong><em data-i18n="pla_tt">Seus números do TikTok</em></span></span>
+                <span class="pr-minis"><span class="pr-mini"><b id="pr-tt-seg">—</b><small data-i18n="pr_seguidores">Seguidores</small></span><span class="pr-mini"><b id="pr-tt-views">—</b><small data-i18n="pr_views">Visualizações</small></span><span class="pr-mini"><b id="pr-tt-curt">—</b><small data-i18n="pr_curtidas">Curtidas</small></span></span>
+              </button>
+            </div>
           <div class="pg-capa-nav" id="pg-capa-nav" hidden></div>
           <button type="button" id="btn-nota-capa" class="dash-nota-icone" title="Nota rápida" aria-label="Nota rápida" hidden>
             <img src="img/notas.jpg" alt="">
@@ -1127,16 +1144,6 @@
           </div>
 
           <div id="pl-pagina-resultados" class="pl-pagina" hidden>
-            <div class="pq-redes">
-              <button class="card pq-rede" id="pl-hub-btn-instagram" type="button">
-                <span class="pr-topo"><span class="pr-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="0.6"/></svg></span><span><strong>Instagram</strong><em data-i18n="pla_ig">Números, análises, automações e link na bio</em></span><i aria-hidden="true">›</i></span>
-                <span class="pr-minis"><span class="pr-mini"><b id="pr-ig-seg">—</b><small data-i18n="pr_seguidores">Seguidores</small></span><span class="pr-mini"><b id="pr-ig-alc">—</b><small data-i18n="pr_alcance">Alcance 30 dias</small></span><span class="pr-mini"><b id="pr-ig-eng">—</b><small data-i18n="pr_engajamento">Engajamento</small></span></span>
-              </button>
-              <button class="card pq-rede" id="pl-hub-btn-tiktok" type="button">
-                <span class="pr-topo"><span class="pr-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3v12.2a3.8 3.8 0 1 1-3.8-3.8"/><path d="M13 3c.4 3 2.4 4.8 5.2 5.1"/></svg></span><span><strong>TikTok</strong><em data-i18n="pla_tt">Seus números do TikTok</em></span><i aria-hidden="true">›</i></span>
-                <span class="pr-minis"><span class="pr-mini"><b id="pr-tt-seg">—</b><small data-i18n="pr_seguidores">Seguidores</small></span><span class="pr-mini"><b id="pr-tt-views">—</b><small data-i18n="pr_views">Visualizações</small></span><span class="pr-mini"><b id="pr-tt-curt">—</b><small data-i18n="pr_curtidas">Curtidas</small></span></span>
-              </button>
-            </div>
             <div class="card pl-eq-card" id="pl-vg-equilibrio" hidden>
                 <h3 class="card-titulo" data-i18n="pl_eq_pilares_titulo">Equilíbrio de Função</h3>
                 <p class="cal-todas-resumo" data-i18n="pl_eq_pilares_desc">Quantos conteúdos em cada função.</p>
@@ -4789,6 +4796,7 @@
         'sub_ferramentas': 'Seu estojo de apoio',
         'sub_instagram': 'Sua conta e automações',
         'sub_tiktok': 'Sua conta no TikTok',
+        'sub_redes': 'Instagram e TikTok, cada um na sua tela.',
         'sub_metas': 'Metas e hábitos',
         titulo_ugc: 'UGC/Publicidade',
         titulo_clientes: 'Meus produtos',
@@ -5105,6 +5113,8 @@
         pla_ideias: "Ideias",
         pla_producao: "Produção",
         pla_resultados: "Resultados",
+        nav_redes: 'Redes Sociais',
+        titulo_redes: 'Redes Sociais',
         pla_ig: "Números, análises, automações e link na bio",
         pla_tt: "Seus números do TikTok",
         pls_banco: "Banco de ideias",
@@ -6411,6 +6421,7 @@
         'sub_ferramentas': 'Your toolkit',
         'sub_instagram': 'Your account and automations',
         'sub_tiktok': 'Your TikTok account',
+        'sub_redes': 'Instagram and TikTok, each on its own screen.',
         'sub_metas': 'Goals and habits',
         titulo_ugc: 'UGC/Advertising',
         titulo_clientes: 'My products',
@@ -6728,6 +6739,8 @@
         pla_ideias: "Ideas",
         pla_producao: "Production",
         pla_resultados: "Results",
+        nav_redes: 'Social media',
+        titulo_redes: 'Social media',
         pla_ig: "Numbers, analysis, automations and link in bio",
         pla_tt: "Your TikTok numbers",
         pls_banco: "Idea bank",
@@ -8295,6 +8308,28 @@
         const colapsada = sidebar.classList.toggle('colapsada');
         localStorage.setItem(CHAVE, colapsada ? '1' : '0');
       });
+
+      // cada tópico do menu (Principal, ERP, Conta) pode ser minimizado; a escolha fica no aparelho
+      const CHAVE_GRUPOS = 'painelMenuMinimizados';
+      let minimizados = [];
+      try {
+        minimizados = JSON.parse(localStorage.getItem(CHAVE_GRUPOS) || '[]');
+      } catch (err) {
+        minimizados = [];
+      }
+      sidebar.querySelectorAll('.nav-grupo').forEach((grupo) => {
+        const titulo = grupo.querySelector('.nav-group-label');
+        const marcar = (fechado) => {
+          grupo.classList.toggle('minimizado', fechado);
+          titulo.setAttribute('aria-expanded', String(!fechado));
+        };
+        marcar(minimizados.includes(grupo.dataset.grupo));
+        titulo.addEventListener('click', () => {
+          marcar(!grupo.classList.contains('minimizado'));
+          const fechados = [...sidebar.querySelectorAll('.nav-grupo.minimizado')].map((g) => g.dataset.grupo);
+          localStorage.setItem(CHAVE_GRUPOS, JSON.stringify(fechados));
+        });
+      });
     }
 
     // Usado pelo botão "Sair" do menu (Conta) e pelo da aba Configurações.
@@ -9681,7 +9716,7 @@
       if (pagina === 'achados') achAbrir();
       if (pagina === 'ganchos') glAbrir('pl-pagina-ganchos');
       if (pagina === 'quadro') pqRenderizar();
-      if (pagina === 'resultados') { prCarregarRedes(); prRenderizarNumeros(); }
+      if (pagina === 'resultados') prRenderizarNumeros();
     }
 
     // ==========================================================================
@@ -10938,8 +10973,8 @@
       capa.hidden = semCapa;
       document.getElementById('titulo-topo').hidden = true;
       if (semCapa) return;
-      document.getElementById('pg-capa-titulo').textContent = tr(TITULOS_ABA[aba]);
-      const chaveSub = 'sub_' + aba;
+      document.getElementById('pg-capa-titulo').textContent = tituloDaAba(aba);
+      const chaveSub = ehRede(aba) ? 'sub_redes' : 'sub_' + aba;
       document.getElementById('pg-capa-sub').textContent = tr(chaveSub) === chaveSub ? '' : tr(chaveSub);
       const itemMenu = document.querySelector('.nav-item[data-tab="' + aba + '"]');
       const iconeMenu = itemMenu && itemMenu.querySelector('.nav-icon');
@@ -10969,12 +11004,25 @@
       }
     }
 
+    // "Redes Sociais" é um item do menu com duas telas: a do Instagram e a do TikTok.
+    const REDE_CHAVE = 'painelRede';
+    const ehRede = (aba) => aba === 'instagram' || aba === 'tiktok';
+    const tituloDaAba = (aba) => tr(ehRede(aba) ? 'titulo_redes' : TITULOS_ABA[aba]);
+
     function trocarAba(aba) {
-      document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.tab === aba));
+      if (aba === 'redes') aba = localStorage.getItem(REDE_CHAVE) === 'tiktok' ? 'tiktok' : 'instagram';
+      document.querySelectorAll('.nav-item').forEach((b) => b.classList.toggle('active', b.dataset.tab === (ehRede(aba) ? 'redes' : aba)));
       document.querySelectorAll('.tab-panel').forEach((p) => (p.hidden = true));
       document.getElementById('panel-' + aba).hidden = false;
-      document.getElementById('titulo-topo').textContent = tr(TITULOS_ABA[aba]);
+      document.getElementById('titulo-topo').textContent = tituloDaAba(aba);
       atualizarCapaPagina(aba);
+      document.getElementById('redes-troca').hidden = !ehRede(aba);
+      if (ehRede(aba)) {
+        localStorage.setItem(REDE_CHAVE, aba);
+        document.getElementById('pl-hub-btn-instagram').classList.toggle('ativo', aba === 'instagram');
+        document.getElementById('pl-hub-btn-tiktok').classList.toggle('ativo', aba === 'tiktok');
+        prCarregarRedes();
+      }
       if (aba === 'estudos') estAbrir();
       else estSalvarAgora();
       estAtualizarMini();

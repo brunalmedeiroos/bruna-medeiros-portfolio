@@ -25,34 +25,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 <script src="../painel-admin/js/auth.js?v=20260901c"></script>
-<script>
-  // Prévia do visual novo: só aparece em quem abrir o painel com ?visual=vidro (?visual=atual desliga).
-  (function () {
-    var pedido = new URLSearchParams(window.location.search).get('visual');
-    try {
-      if (pedido === 'vidro') localStorage.setItem('painelVisual', 'vidro');
-      else if (pedido) localStorage.removeItem('painelVisual');
-      if (localStorage.getItem('painelVisual') !== 'vidro') return;
-    } catch (err) {
-      if (pedido !== 'vidro') return;
-    }
-    var link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.href = '../painel-admin/css/vidro.css?v=20261215c';
-    document.head.appendChild(link);
-    document.addEventListener('DOMContentLoaded', function () {
-      var botao = document.createElement('button');
-      botao.type = 'button';
-      botao.textContent = '↩ Visual antigo';
-      botao.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:90;padding:9px 16px;border:0;border-radius:999px;background:#4b3935;color:#fff;font:600 12px Montserrat,system-ui,sans-serif;cursor:pointer';
-      botao.addEventListener('click', function () {
-        try { localStorage.removeItem('painelVisual'); } catch (err) {}
-        window.location.replace(window.location.pathname);
-      });
-      document.body.appendChild(botao);
-    });
-  })();
-</script>
+<link rel="stylesheet" href="../painel-admin/css/vidro.css?v=20261215d">
 </head>
 <!-- O body começa invisível e só aparece depois que o guarda de autenticação confirma a sessão -->
 <body class="painel-body" id="painel-body" style="visibility:hidden;">
@@ -835,14 +808,19 @@
             <button class="redes-subnav-btn" data-rede="tiktok" type="button">TikTok</button>
           </div>
             <div id="redes-troca" class="pq-redes">
-              <button class="card pq-rede" id="pl-hub-btn-instagram" type="button">
+              <div class="card pq-rede pq-geral">
+                <span class="pr-topo"><span class="pr-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V13M11 20V5M18 20v-9M3 20h18"/></svg></span><span><strong data-i18n="pr_geral">Geral</strong><em data-i18n="pr_geral_desc">Instagram e TikTok somados</em></span></span>
+                <span class="pr-minis"><span class="pr-mini"><b id="pr-g-seg">—</b><small data-i18n="pr_seguidores">Seguidores</small></span><span class="pr-mini"><b id="pr-g-alc">—</b><small data-i18n="pr_alcance_curto">Alcance</small></span><span class="pr-mini"><b id="pr-g-eng">—</b><small data-i18n="pr_engajamento">Engajamento</small></span></span>
+                <p class="pr-nota" id="pr-g-nota"></p>
+              </div>
+              <div class="card pq-rede" id="pl-hub-btn-instagram">
                 <span class="pr-topo"><span class="pr-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="0.6"/></svg></span><span><strong>Instagram</strong><em data-i18n="pla_ig">Números, análises, automações e link na bio</em></span></span>
                 <span class="pr-minis"><span class="pr-mini"><b id="pr-ig-seg">—</b><small data-i18n="pr_seguidores">Seguidores</small></span><span class="pr-mini"><b id="pr-ig-alc">—</b><small data-i18n="pr_alcance">Alcance 30 dias</small></span><span class="pr-mini"><b id="pr-ig-eng">—</b><small data-i18n="pr_engajamento">Engajamento</small></span></span>
-              </button>
-              <button class="card pq-rede" id="pl-hub-btn-tiktok" type="button">
+              </div>
+              <div class="card pq-rede" id="pl-hub-btn-tiktok">
                 <span class="pr-topo"><span class="pr-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3v12.2a3.8 3.8 0 1 1-3.8-3.8"/><path d="M13 3c.4 3 2.4 4.8 5.2 5.1"/></svg></span><span><strong>TikTok</strong><em data-i18n="pla_tt">Seus números do TikTok</em></span></span>
                 <span class="pr-minis"><span class="pr-mini"><b id="pr-tt-seg">—</b><small data-i18n="pr_seguidores">Seguidores</small></span><span class="pr-mini"><b id="pr-tt-views">—</b><small data-i18n="pr_views">Visualizações</small></span><span class="pr-mini"><b id="pr-tt-curt">—</b><small data-i18n="pr_curtidas">Curtidas</small></span></span>
-              </button>
+              </div>
             </div>
         </section>
 
@@ -5152,6 +5130,13 @@
         pla_producao: "Produção",
         pla_resultados: "Resultados",
         nav_redes: 'Redes Sociais',
+        pr_geral: 'Geral',
+        pr_geral_desc: 'Instagram e TikTok somados',
+        pr_alcance_curto: 'Alcance',
+        pr_preencha_tiktok: 'Ainda só com o Instagram: preencha na aba TikTok',
+        pr_falta_alcance: 'o total de espectadores',
+        pr_falta_interacoes: 'as interações',
+        pr_nota_periodo: 'Instagram dos últimos 30 dias e TikTok dos últimos 28, como você salvou no mídia kit.',
         titulo_redes: 'Redes Sociais',
         pla_ig: "Números, análises, automações e link na bio",
         pla_tt: "Seus números do TikTok",
@@ -6778,6 +6763,13 @@
         pla_producao: "Production",
         pla_resultados: "Results",
         nav_redes: 'Social media',
+        pr_geral: 'Overall',
+        pr_geral_desc: 'Instagram and TikTok combined',
+        pr_alcance_curto: 'Reach',
+        pr_preencha_tiktok: 'Instagram only for now: on the TikTok tab, fill in',
+        pr_falta_alcance: 'total viewers',
+        pr_falta_interacoes: 'interactions',
+        pr_nota_periodo: 'Instagram over the last 30 days and TikTok over the last 28, as saved in your media kit.',
         titulo_redes: 'Social media',
         pla_ig: "Numbers, analysis, automations and link in bio",
         pla_tt: "Your TikTok numbers",
@@ -8475,8 +8467,6 @@
       });
       plLigarAreas();
       // Instagram e TikTok vivem na própria aba: os botões de Resultados só levam pra lá.
-      document.getElementById('pl-hub-btn-instagram').addEventListener('click', () => trocarAba('instagram'));
-      document.getElementById('pl-hub-btn-tiktok').addEventListener('click', () => trocarAba('tiktok'));
       document.querySelectorAll('.redes-subnav-btn').forEach((b) => b.addEventListener('click', () => trocarAba(b.dataset.rede)));
       document.getElementById('pl-modal-fechar').addEventListener('click', fecharModalIdeia);
       document.getElementById('pl-modal-salvar').addEventListener('click', salvarModalIdeia);
@@ -9601,6 +9591,23 @@
         por('pr-tt-seg', prNumero(tt.seguidores));
         por('pr-tt-views', prNumero(tt.views));
         por('pr-tt-curt', prNumero(tt.curtidas));
+        // o TikTok não entrega alcance nem interações: vêm do que ela salva na aba TikTok (mídia kit)
+        let kit = {};
+        const { data: item } = await Auth.sb.from('portfolio_itens').select('texto_pt').eq('tipo', 'texto').eq('categoria', 'midiakit_tiktok').limit(1);
+        try {
+          kit = JSON.parse((item && item[0] && item[0].texto_pt) || '{}');
+        } catch (err) {
+          console.error('Números do TikTok ilegíveis:', err);
+        }
+        const soma = (...v) => (v.every((x) => x == null) ? null : v.reduce((t, x) => t + (x || 0), 0));
+        por('pr-g-seg', prNumero(soma(ig.seguidores, tt.seguidores)));
+        por('pr-g-alc', prNumero(soma(ig.alcance, kit.alcance)));
+        // engajamento junto = todas as interações divididas por todo o alcance (só conta a rede que tem os dois)
+        const redes = [ig, kit].filter((r) => r.alcance && r.interacoes != null);
+        const alcance = redes.reduce((t, r) => t + r.alcance, 0);
+        por('pr-g-eng', alcance ? new Intl.NumberFormat(localeAtual(), { style: 'percent', maximumFractionDigits: 1 }).format(redes.reduce((t, r) => t + r.interacoes, 0) / alcance) : '—');
+        const faltam = [!kit.alcance && tr('pr_falta_alcance'), kit.interacoes == null && tr('pr_falta_interacoes')].filter(Boolean);
+        por('pr-g-nota', faltam.length ? `${tr('pr_preencha_tiktok')} ${faltam.join(' e ')}.` : tr('pr_nota_periodo'));
       } catch (err) {
         console.error('Erro ao carregar o resumo das redes:', err);
         prRedesPedidas = false;
@@ -13092,6 +13099,7 @@
       botao.disabled = true;
       const agora = new Date();
       const dados = { atualizado: [agora.getFullYear(), String(agora.getMonth() + 1).padStart(2, '0'), String(agora.getDate()).padStart(2, '0')].join('-') };
+      prRedesPedidas = false; // a soma das redes relê estes números
       document.querySelectorAll('#tiktok-kit-campos input[data-tkk]').forEach((input) => {
         if (input.value === '') return;
         const partes = input.dataset.tkk.split('.');

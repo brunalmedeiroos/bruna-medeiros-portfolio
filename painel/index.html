@@ -22806,7 +22806,7 @@ Antes de desistir de [resultado], vê isso.`;
         return;
       }
 
-      const linhas = contatosImportarLinhas
+      const linhasDaPlanilha = contatosImportarLinhas
         .map((linhaCsv) => {
           const marca = (linhaCsv[mapeamento.marca] || '').trim();
           if (!marca) return null;
@@ -22827,7 +22827,7 @@ Antes de desistir de [resultado], vê isso.`;
         })
         .filter(Boolean);
 
-      if (linhas.length === 0) {
+      if (linhasDaPlanilha.length === 0) {
         alert('Nenhuma linha com marca preenchida pra importar.');
         return;
       }
@@ -22836,6 +22836,26 @@ Antes de desistir de [resultado], vê isso.`;
       btn.disabled = true;
       btn.textContent = 'Importando...';
       try {
+        // marcas que já estão na base (lidas do banco agora, de mil em mil) não entram de novo;
+        // marca repetida dentro da própria planilha também entra uma vez só
+        const jaExistem = new Set();
+        for (let de = 0; ; de += 1000) {
+          const { data: existentes, error: erroLeitura } = await Auth.sb.from('ugc_base_contatos').select('marca').range(de, de + 999);
+          if (erroLeitura) throw erroLeitura;
+          (existentes || []).forEach((c) => jaExistem.add(normalizarTexto(c.marca)));
+          if (!existentes || existentes.length < 1000) break;
+        }
+        const linhas = linhasDaPlanilha.filter((l) => {
+          const chave = normalizarTexto(l.marca);
+          if (jaExistem.has(chave)) return false;
+          jaExistem.add(chave);
+          return true;
+        });
+        const puladas = linhasDaPlanilha.length - linhas.length;
+        if (linhas.length === 0) {
+          alert(`Todas as ${linhasDaPlanilha.length} marcas dessa planilha já estão na sua base. Nada foi importado.`);
+          return;
+        }
         const TAMANHO_LOTE = 200;
         for (let i = 0; i < linhas.length; i += TAMANHO_LOTE) {
           const lote = linhas.slice(i, i + TAMANHO_LOTE);
@@ -22845,7 +22865,7 @@ Antes de desistir de [resultado], vê isso.`;
         document.getElementById('contatos-importar-overlay').hidden = true;
         document.getElementById('contatos-importar-input').value = '';
         await carregarUGC();
-        alert(`${linhas.length} contatos importados.`);
+        alert(`${linhas.length} contatos importados.` + (puladas ? ` ${puladas} marcas que já existiam foram puladas.` : ''));
       } catch (err) {
         console.error('Erro ao importar contatos:', err);
         alert('Deu erro ao importar. Confira a planilha e tente de novo.');

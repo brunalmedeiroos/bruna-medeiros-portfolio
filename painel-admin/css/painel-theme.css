@@ -17066,3 +17066,54 @@ body:has(#est-mini) #rt-aviso-ajuste {
 .painel-body #redes-troca .pq-rede.ativo {
   border: 2px solid var(--coral);
 }
+
+/* ---- Olhinho do Dashboard: borra Metas, Pipeline de conteúdos e Trabalhos & Entregas ---- */
+.painel-body .dash-olho {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 50%;
+  border: none;
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--texto-suave);
+  box-shadow: var(--sombra);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.painel-body .dash-olho:hover {
+  background: var(--branco);
+  color: var(--grafite);
+}
+
+.painel-body .dash-olho .olho-fechado,
+.painel-body.dash-borrado .dash-olho .olho-aberto {
+  display: none;
+}
+
+.painel-body.dash-borrado .dash-olho .olho-fechado {
+  display: block;
+}
+
+.painel-body.dash-borrado .dash-olho {
+  background: var(--grafite);
+  color: var(--branco);
+}
+
+.painel-body #dsh-metas-lista,
+.painel-body #dsh-pipeline,
+.painel-body #dsh-trabalhos-lista {
+  transition: filter 0.15s ease;
+}
+
+.painel-body.dash-borrado #dsh-metas-lista,
+.painel-body.dash-borrado #dsh-pipeline,
+.painel-body.dash-borrado #dsh-trabalhos-lista {
+  filter: blur(9px);
+  pointer-events: none;
+  user-select: none;
+}

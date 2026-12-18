@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../painel-admin/css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261214a">
+<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261218a">
 <link rel="stylesheet" href="../painel-admin/css/planner.css?v=20261215a">
 <link rel="stylesheet" href="../painel-admin/css/gestao.css?v=20261215a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
@@ -207,6 +207,10 @@
                 <p class="dsh-lema" data-i18n="dsh_lema">Seu hub de criação, jobs e rotina como creator.</p>
               </div>
               <div class="dash-capa-acoes">
+                <button type="button" class="dash-olho" id="btn-dash-olho" aria-pressed="false" title="Esconder metas, pipeline e trabalhos" aria-label="Esconder metas, pipeline e trabalhos">
+                  <svg class="olho-aberto" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  <svg class="olho-fechado" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.6 10.6 0 0 1 12 19c-6.4 0-10-7-10-7a17.7 17.7 0 0 1 4.1-5M9.9 5.2A9.9 9.9 0 0 1 12 5c6.4 0 10 7 10 7a17.8 17.8 0 0 1-2.1 3.1M14.1 14.1a3 3 0 1 1-4.2-4.2M2 2l20 20"/></svg>
+                </button>
                 <button type="button" id="btn-nota-abrir" class="dash-nota-icone" title="Nota rápida" aria-label="Nota rápida">
                   <img src="../painel-admin/img/notas.jpg" alt="">
                 </button>
@@ -4823,6 +4827,8 @@
         titulo_calculadora_trabalhos: 'Precificação',
         priv_esconder: 'Esconder valores e dados financeiros',
         priv_mostrar: 'Mostrar valores e dados financeiros',
+        dash_olho_esconder: 'Esconder metas, pipeline e trabalhos',
+        dash_olho_mostrar: 'Mostrar metas, pipeline e trabalhos',
         nav_dashboard: 'Dashboard',
         nav_portfolio: 'Portfólio',
         pf_editar: '✏️ Editar portfólio',
@@ -6455,6 +6461,8 @@
         titulo_calculadora_trabalhos: 'Pricing',
         priv_esconder: 'Hide amounts and financial data',
         priv_mostrar: 'Show amounts and financial data',
+        dash_olho_esconder: 'Hide goals, pipeline and jobs',
+        dash_olho_mostrar: 'Show goals, pipeline and jobs',
         nav_dashboard: 'Dashboard',
         nav_portfolio: 'Portfolio',
         pf_editar: '✏️ Edit portfolio',
@@ -8669,6 +8677,7 @@
       minhasCoisasLigarEventos();
       dgLigarEventos();
       privIniciar();
+      dashOlhoIniciar();
       document.getElementById('clientes-modal-fechar').addEventListener('click', fecharModalCliente);
       document.getElementById('clientes-modal-excluir').addEventListener('click', excluirModalCliente);
       document.getElementById('clientes-modal-salvar').addEventListener('click', salvarModalCliente);
@@ -28724,6 +28733,37 @@ ${aviso}${corpo}
       } catch (e) {
         /* navegador sem armazenamento: o modo só vale até recarregar */
       }
+    }
+
+    // Olhinho do Dashboard: borra Metas, Pipeline de conteúdos e Trabalhos & Entregas (só visual, nada é apagado).
+    // O estado fica salvo neste navegador.
+    const DASH_OLHO_CHAVE = 'painel-dash-borrado';
+    function dashOlhoAplicar(ligado) {
+      document.body.classList.toggle('dash-borrado', ligado);
+      const botao = document.getElementById('btn-dash-olho');
+      if (botao) {
+        botao.setAttribute('aria-pressed', String(ligado));
+        const texto = tr(ligado ? 'dash_olho_mostrar' : 'dash_olho_esconder');
+        botao.title = texto;
+        botao.setAttribute('aria-label', texto);
+      }
+      try {
+        localStorage.setItem(DASH_OLHO_CHAVE, ligado ? '1' : '0');
+      } catch (e) {
+        /* sem armazenamento: vale só até recarregar */
+      }
+    }
+
+    function dashOlhoIniciar() {
+      let ligado = false;
+      try {
+        ligado = localStorage.getItem(DASH_OLHO_CHAVE) === '1';
+      } catch (e) {
+        ligado = false;
+      }
+      dashOlhoAplicar(ligado);
+      const botao = document.getElementById('btn-dash-olho');
+      if (botao) botao.addEventListener('click', () => dashOlhoAplicar(!document.body.classList.contains('dash-borrado')));
     }
 
     function privIniciar() {

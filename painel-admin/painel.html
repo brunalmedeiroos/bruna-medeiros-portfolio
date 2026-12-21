@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="css/painel-theme.css?v=20261222c">
+<link rel="stylesheet" href="css/painel-theme.css?v=20261222d">
 <link rel="stylesheet" href="css/planner.css?v=20261215a">
 <link rel="stylesheet" href="css/gestao.css?v=20261215a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
@@ -3430,7 +3430,7 @@
 
         <section class="rt-ed-cartao">
           <h4>Enviar</h4>
-          <p class="rt-ed-desc">“Link para aprovação” salva o roteiro e copia o link pra você mandar no WhatsApp. “Gerar novo link” faz o link antigo parar de funcionar.</p>
+          <p class="rt-ed-desc">“Enviar para a marca” salva o roteiro, marca como Enviado (ele aparece no link da marca) e copia o link da marca pra você mandar no WhatsApp. “Gerar novo link” faz o link antigo deste roteiro parar de funcionar.</p>
           <div class="rt-ed-acoes">
             <button type="button" id="ugc-modal-roteiro-compartilhar" class="cal-btn cal-btn-primario" data-i18n="ugc_compartilhar_roteiro">Enviar para a marca</button>
             <button type="button" id="ugc-modal-roteiro-revogar-link" class="cal-btn" data-i18n="ugc_revogar_link">Gerar novo link</button>
@@ -3446,6 +3446,7 @@
           <div class="rt-ed-respostas" id="rt-ed-respostas" hidden>
             <strong>Respostas da marca</strong>
             <p id="rt-ed-respostas-texto"></p>
+            <div class="rt-ed-respostas-extra" id="rt-ed-respostas-extra"></div>
             <button type="button" class="cal-btn" id="rt-ed-zerar-respostas" hidden>Zerar respostas da marca</button>
           </div>
         <div id="ugc-roteiro-comentarios-secao" hidden>
@@ -21880,6 +21881,7 @@ Antes de desistir de [resultado], vê isso.`;
     let ugcRoteiroRespostas = [];
     let ugcRoteiroSituacoes = {}; // id da cena -> 'aprovada' | 'ajuste'
     let ugcRoteiroGanchoEscolhido = null;
+    let ugcRoteiroEnvio = null; // último botão final da marca (roteiro-envio-final.sql)
     let ugcRoteiroGanchosIniciais = '';
     let ugcRoteiroStatusInicial = '';
 
@@ -21908,6 +21910,7 @@ Antes de desistir de [resultado], vê isso.`;
         if (c.status_marca) ugcRoteiroSituacoes[c.id] = c.status_marca;
       });
       ugcRoteiroGanchoEscolhido = dados.roteiro && Number.isInteger(dados.roteiro.gancho_escolhido) ? dados.roteiro.gancho_escolhido : null;
+      ugcRoteiroEnvio = dados.roteiro && dados.roteiro.marca_envio_em ? { em: dados.roteiro.marca_envio_em, tipo: dados.roteiro.marca_envio_tipo, autor: dados.roteiro.marca_envio_autor } : null;
     }
 
     const ugcSeloSituacao = (situacao) =>
@@ -21930,6 +21933,10 @@ Antes de desistir de [resultado], vê isso.`;
             const botoes = r.resolvida_em
               ? '<span class="rt-ed-msg">Resolvido</span>'
               : `${r.tipo === 'sugestao' ? `<button type="button" class="cal-btn" data-aplicar="${escapeHtml(r.id)}">Aplicar sugestão</button>` : ''}<button type="button" class="cal-btn" data-resolver="${escapeHtml(r.id)}">Marcar como resolvido</button>`;
+            if (r.tipo === 'sugestao' && !r.resolvida_em) {
+              const atual = String(b.fala || '').trim();
+              return `<div class="rt-resp"><p><b>${quem}</b></p><div class="rt-resp-comp"><div><small>Texto atual</small><p>${atual ? escapeHtml(atual) : '(sem fala)'}</p></div><div><small>Sugestão da marca</small><p>${escapeHtml(r.texto)}</p></div></div><div class="rt-ed-acoes">${botoes}</div></div>`;
+            }
             return `<div class="rt-resp${r.resolvida_em ? ' resolvida' : ''}"><p><b>${quem}:</b> ${escapeHtml(r.texto)}</p><div class="rt-ed-acoes">${botoes}</div></div>`;
           })
           .join('');
@@ -21946,6 +21953,22 @@ Antes de desistir de [resultado], vê isso.`;
       document.getElementById('rt-ed-respostas-texto').textContent =
         `${aprovadas} ${aprovadas === 1 ? 'cena aprovada' : 'cenas aprovadas'} · ${ajustes} ${ajustes === 1 ? 'pedido de ajuste' : 'pedidos de ajuste'}` +
         (gancho ? ` · Gancho escolhido: “${gancho}”` : '');
+      const sugestoesAbertas = ugcRoteiroRespostas.filter((r) => r.tipo === 'sugestao' && !r.resolvida_em).length;
+      if (sugestoesAbertas) {
+        document.getElementById('rt-ed-respostas-texto').textContent += ` · ${sugestoesAbertas} ${sugestoesAbertas === 1 ? 'sugestão de texto pra resolver' : 'sugestões de texto pra resolver'}`;
+      }
+      const extra = document.getElementById('rt-ed-respostas-extra');
+      if (extra) {
+        let h = '';
+        if (ugcRoteiroEnvio) {
+          const quando = formatarDataHora(new Date(ugcRoteiroEnvio.em));
+          h += `<p><b>${ugcRoteiroEnvio.tipo === 'aprovado' ? 'A marca confirmou a aprovação' : 'A marca enviou a revisão'}</b> em ${escapeHtml(quando)}${ugcRoteiroEnvio.autor ? ' (' + escapeHtml(ugcRoteiroEnvio.autor) + ')' : ''}.</p>`;
+        }
+        ugcRoteiroRespostas.filter((r) => !r.cena_id).forEach((r) => {
+          h += `<p><b>Comentário geral${r.autor ? ' de ' + escapeHtml(r.autor) : ''}:</b> ${escapeHtml(r.texto)}</p>`;
+        });
+        extra.innerHTML = h;
+      }
       document.getElementById('rt-ed-zerar-respostas').hidden = !aprovadas && !ajustes && !ugcRoteiroRespostas.length && ugcRoteiroGanchoEscolhido === null;
       const aviso = document.getElementById('rt-ed-aviso-respostas');
       if (aviso) aviso.hidden = !ugcRoteiroAbertoId || ugcRespostasOk;
@@ -22575,6 +22598,18 @@ Antes de desistir de [resultado], vê isso.`;
       // Com blocos, o texto que o link atual lê é montado a partir deles. Sem blocos, vale o rascunho, mas só se ele foi mexido
       // (senão o texto original, com a formatação antiga, fica como está).
       const rascunho = document.getElementById('ugc-roteiro-rascunho').value;
+      // Roteiro de texto antigo que já foi pra marca (Enviado...) vira cenas separadas sozinho: é isso que deixa a marca
+      // aprovar, comentar e sugerir cena por cena. As fotos acompanham a cena pela posição.
+      if (ugcEditorBlocosOk && !ugcRoteiroBlocos.length && ['Enviado', 'Ajustes pedidos', 'Aprovado'].includes(document.getElementById('ugc-roteiro-status').value)) {
+        const achados = ugcParseRascunhoRoteiro(rascunho);
+        if (achados.length) {
+          achados.forEach((b, i) => {
+            b.fotos = (ugcModalCenasFotos[i] || []).map((f) => ({ ...f }));
+          });
+          ugcRoteiroBlocos = achados;
+          ugcModalCenasFotos = [];
+        }
+      }
       const usaBlocos = !!ugcEditorBlocosOk && ugcRoteiroBlocos.length > 0;
       let conteudo;
       if (usaBlocos) conteudo = ugcTextoParaHtmlRoteiro(ugcBlocosParaTexto(ugcRoteiroBlocos));
@@ -22709,6 +22744,9 @@ Antes de desistir de [resultado], vê isso.`;
       const btn = document.getElementById('ugc-modal-roteiro-compartilhar');
       btn.disabled = true;
       try {
+        // enviar pra marca = status Enviado, já na hora de salvar (é isso que também separa o texto em cenas)
+        const campoStatus = document.getElementById('ugc-roteiro-status');
+        if (campoStatus.value === 'Rascunho') campoStatus.value = 'Enviado';
         // roteiro novo ou com mudanças: salva primeiro, pra marca ver o que está na tela
         if (!ugcRoteiroAbertoId || ugcRoteiroTemAlteracoes()) {
           const id = await salvarModalRoteiro({ semFechar: true });

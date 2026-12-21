@@ -87,7 +87,18 @@ export default {
       .insert({ roteiro_id: id });
     if (erroVisualizacao) console.error("Erro ao registrar visualização do roteiro:", erroVisualizacao.message);
 
+    // quando a marca apertou o botão final (roteiro-envio-final.sql). Sem o SQL, só fica de fora.
+    let envio: unknown = null;
+    {
+      const r = await ctx.supabaseAdmin
+        .from("ugc_roteiros")
+        .select("marca_envio_em, marca_envio_tipo, marca_envio_autor")
+        .eq("id", id)
+        .maybeSingle();
+      if (!r.error && r.data?.marca_envio_em) envio = { em: r.data.marca_envio_em, tipo: r.data.marca_envio_tipo, autor: r.data.marca_envio_autor };
+    }
+
     const { share_token: _descartado, share_expira_em: _tambemDescartado, ...roteiroSeguro } = roteiro;
-    return jsonResponse({ ok: true, roteiro: roteiroSeguro, cenas, respostas, respostas_ativas: respostasAtivas });
+    return jsonResponse({ ok: true, roteiro: roteiroSeguro, cenas, respostas, respostas_ativas: respostasAtivas, envio });
   }),
 };

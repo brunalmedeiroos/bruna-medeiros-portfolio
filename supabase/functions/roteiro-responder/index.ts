@@ -46,7 +46,7 @@ export default {
     const token = String(body?.token || "");
     const tipo = String(body?.tipo || "");
     if (!UUID.test(id) || !UUID.test(token)) return jsonResponse({ ok: false, error: "link inválido" }, 400);
-    if (!["gancho", "aprovar", "desaprovar", "comentario", "sugestao"].includes(tipo)) {
+    if (!["gancho", "aprovar", "desaprovar", "comentario", "sugestao", "finalizar"].includes(tipo)) {
       return jsonResponse({ ok: false, error: "pedido inválido" }, 400);
     }
 
@@ -79,12 +79,58 @@ export default {
       return jsonResponse({ ok: true, gancho: escolha });
     }
 
+    if (tipo === "finalizar") {
+      // deno-lint-ignore no-explicit-any
+      const { data: todas } = await (db.from("ugc_roteiro_cenas") as any).select("id, status_marca").eq("roteiro_id", id);
+      const total = (todas || []).length;
+      if (!total) return jsonResponse({ ok: false, error: "este roteiro ainda não tem cenas" }, 409);
+      // deno-lint-ignore no-explicit-any
+      const aprovadas = todas.filter((c: any) => c.status_marca === "aprovada").length;
+      // deno-lint-ignore no-explicit-any
+      const ajustes = todas.filter((c: any) => c.status_marca === "ajuste").length;
+      const aprovado = aprovadas === total;
+      const textoGeral = String(body.texto || "").trim().slice(0, 2000);
+      const autorGeral = String(body.autor || "").trim().slice(0, 100) || null;
+      const quando = new Date().toISOString();
+
+      // comentário geral (cena_id vazio, precisa do roteiro-envio-final.sql). Se não der, ele ainda vai no aviso.
+      if (textoGeral) {
+        // deno-lint-ignore no-explicit-any
+        const { error: erroTexto } = await (db.from("ugc_roteiro_respostas") as any)
+          .insert({ roteiro_id: id, cena_id: null, tipo: "comentario", texto: textoGeral, autor: autorGeral });
+        if (erroTexto) console.error("Comentário geral não salvo (roteiro-envio-final.sql rodado?):", erroTexto.message);
+      }
+      // registra o envio (também depende do roteiro-envio-final.sql)
+      // deno-lint-ignore no-explicit-any
+      const { error: erroEnvio } = await (db.from("ugc_roteiros") as any)
+        .update({ marca_envio_em: quando, marca_envio_tipo: aprovado ? "aprovado" : "ajustes", marca_envio_autor: autorGeral })
+        .eq("id", id);
+      if (erroEnvio) console.error("Envio final não registrado (roteiro-envio-final.sql rodado?):", erroEnvio.message);
+
+      const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
+      let frase: string;
+      let resumo: string;
+      if (aprovado) {
+        frase = textoGeral ? "confirmou a aprovação e deixou um comentário no" : "confirmou a aprovação do";
+        resumo = `Todas as ${total} cenas aprovadas.`;
+      } else {
+        frase = ajustes > 0 ? `enviou a revisão com ${plural(ajustes, "cena com ajuste", "cenas com ajuste")} no` : "enviou a revisão do";
+        resumo = `${aprovadas} de ${total} cenas aprovadas${ajustes ? `, ${plural(ajustes, "com sugestão de mudança", "com sugestões de mudança")}` : ""}.`;
+      }
+      await avisarNovidadeRoteiro(db, id, aprovado ? "aprovado" : "comentario", {
+        frase,
+        parte: "final",
+        corpo: textoGeral ? `${resumo} “${textoGeral.slice(0, 160)}”` : `${resumo} Toque pra abrir o roteiro.`,
+      });
+      return jsonResponse({ ok: true, envio: aprovado ? "aprovado" : "ajustes", aprovadas, ajustes, total, em: quando });
+    }
+
     const cenaId = String(body.cena_id || "");
     if (!UUID.test(cenaId)) return jsonResponse({ ok: false, error: "cena inválida" }, 400);
     // a cena tem que ser deste roteiro
     // deno-lint-ignore no-explicit-any
     const { data: cena } = await (db.from("ugc_roteiro_cenas") as any)
-      .select("id, status_marca")
+      .select("id, status_marca, ordem")
       .eq("id", cenaId)
       .eq("roteiro_id", id)
       .maybeSingle();
@@ -94,7 +140,17 @@ export default {
     let situacao: string | null = cena.status_marca;
 
     if (tipo === "aprovar") situacao = "aprovada";
-    else if (tipo === "desaprovar") situacao = cena.status_marca === "aprovada" ? null : cena.status_marca;
+    else if (tipo === "desaprovar") {
+      situacao = cena.status_marca;
+      if (cena.status_marca === "aprovada") {
+        // deno-lint-ignore no-explicit-any
+        const { count: pendentes } = await (db.from("ugc_roteiro_respostas") as any)
+          .select("id", { count: "exact", head: true })
+          .eq("cena_id", cenaId)
+          .is("resolvida_em", null);
+        situacao = (pendentes || 0) > 0 ? "ajuste" : null;
+      }
+    }
     else {
       const texto = String(body.texto || "").trim();
       const autor = String(body.autor || "").trim().slice(0, 100) || null;
@@ -128,8 +184,16 @@ export default {
     if (erroStatus) console.error("Erro ao recalcular o status do roteiro:", erroStatus.message);
 
     // avisa ela: comentário/sugestão sempre; aprovação só quando fecha o roteiro inteiro
-    if (resposta) await avisarNovidadeRoteiro(db, id, "comentario");
-    else if (novoStatus === "Aprovado" && roteiro.status !== "Aprovado") await avisarNovidadeRoteiro(db, id, "aprovado");
+    const numeroCena = (cena.ordem ?? 0) + 1;
+    if (resposta) {
+      await avisarNovidadeRoteiro(db, id, "comentario", {
+        frase: `${tipo === "sugestao" ? "sugeriu outro texto na" : "comentou na"} cena ${numeroCena} do`,
+        parte: `c:${cenaId}`,
+        corpo: `“${String(resposta.texto).slice(0, 160)}”`,
+      });
+    } else if (novoStatus === "Aprovado" && roteiro.status !== "Aprovado") {
+      await avisarNovidadeRoteiro(db, id, "aprovado", { frase: "aprovou todas as cenas do" });
+    }
 
     return jsonResponse({ ok: true, situacao, resposta });
   }),

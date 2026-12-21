@@ -6,6 +6,10 @@
 //    que o sininho e o "Precisa da sua atenção" mostram;
 // 2) agenda a notificação no celular (a função push-avisos envia em até 1 min).
 // Nunca derruba a resposta da marca: erros só vão pro log.
+//
+// Cada tipo de acontecimento tem a sua própria "chave" de aviso. Antes todos
+// dividiam a mesma, e o aviso seguinte apagava o anterior (a sugestão de texto
+// sumia quando a marca aprovava logo depois).
 
 export type TipoNovidade = "comentario" | "aprovado" | "gancho";
 
@@ -15,8 +19,17 @@ const FRASES: Record<TipoNovidade, string> = {
   gancho: "escolheu o gancho no",
 };
 
+export interface ExtraAviso {
+  // o trecho entre o nome da marca e a palavra "roteiro" (ex: "sugeriu outro texto na cena 2 do")
+  frase?: string;
+  // separa este aviso dos outros do mesmo roteiro (ex: "c:<id da cena>", "final")
+  parte?: string;
+  // texto de baixo do aviso
+  corpo?: string;
+}
+
 // deno-lint-ignore no-explicit-any
-export async function avisarNovidadeRoteiro(db: any, id: string, tipo: TipoNovidade) {
+export async function avisarNovidadeRoteiro(db: any, id: string, tipo: TipoNovidade, extra: ExtraAviso = {}) {
   try {
     const { data: roteiro } = await db.from("ugc_roteiros").select("marca, produto, trabalho_id").eq("id", id).maybeSingle();
     if (!roteiro) return;
@@ -39,14 +52,14 @@ export async function avisarNovidadeRoteiro(db: any, id: string, tipo: TipoNovid
       campanha = String(trabalho?.campanha || "").trim();
     }
     const produto = String(roteiro.produto || "").trim();
-    const titulo = `${roteiro.marca || "A marca"} ${FRASES[tipo]} roteiro${produto ? ` ${produto}` : ""}` +
+    const titulo = `${roteiro.marca || "A marca"} ${extra.frase || FRASES[tipo]} roteiro${produto ? ` ${produto}` : ""}` +
       (campanha ? ` (campanha ${campanha})` : "");
 
     const { error: erroAviso } = await db.from("painel_avisos").upsert(
       {
-        chave: `roteiro:${id}`,
+        chave: `roteiro:${id}:${extra.parte || tipo}`,
         titulo,
-        corpo: "Toque pra abrir o roteiro.",
+        corpo: extra.corpo || "Toque pra abrir o roteiro.",
         quando: new Date().toISOString(),
         ativo: true,
         enviado_em: null,

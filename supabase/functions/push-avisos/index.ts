@@ -133,7 +133,10 @@ export default {
           corpo: aviso.corpo || `Importante · aviso das ${textoHora(aviso.quando)}`,
           tag: `aviso-${aviso.id}`,
           // aviso de ajuste num roteiro abre direto nele
-          url: String(aviso.chave || "").startsWith("roteiro:") ? `/painel/?roteiro=${String(aviso.chave).slice(8)}` : "/painel/",
+          // (a chave é "roteiro:<id>" ou "roteiro:<id>:<tipo>", por isso só o código do roteiro é usado)
+          url: /^roteiro:[0-9a-f-]{36}/i.test(String(aviso.chave || ""))
+            ? `/painel/?roteiro=${String(aviso.chave).slice(8, 44)}`
+            : String(aviso.chave || "").startsWith("roteiro:") ? `/painel/?roteiro=${String(aviso.chave).slice(8)}` : "/painel/",
         });
         if (r.enviadas > 0) enviados++;
         // Nenhum aparelho recebeu por falha de envio (não por assinatura morta): libera pra tentar no próximo minuto.

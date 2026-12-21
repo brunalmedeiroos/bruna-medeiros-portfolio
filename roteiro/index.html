@@ -792,7 +792,6 @@
   .ficha-barra{ background:#e8ebf0; }
   .ficha-nome{ max-width:360px; }
   .ficha-assinatura{ border-top-color:var(--line); }
-  body.modo-ficha #rt-comentario{ max-width:780px; margin:0 0 20px; }
 
   /* ===== Estilo da página de aprovação: logo no canto, roteiro em linhas, observações em cinza ===== */
   body.modo-ficha, body.modo-marca{ background:#f6f7f9; }
@@ -845,6 +844,17 @@
     .capa{ padding:26px 20px 22px; }
     .capa-assinatura{ font-size:.92rem; }
   }
+  /* caixa final: confirmar aprovação / enviar revisão */
+  .ficha-final{ margin-top:22px; padding:22px 24px; background:#fff; border:1px solid var(--line); border-radius:16px; }
+  .ficha-final h2{ margin:0 0 4px; font-family:var(--font-display); font-size:1.25rem; color:var(--ink); }
+  .ficha-final-resumo{ margin:0 0 6px; font-weight:700; font-size:14px; color:var(--ink); }
+  .ficha-final-dica{ margin:0 0 12px; font-size:13.5px; line-height:1.55; color:var(--ink-45); }
+  .ficha-final textarea{ width:100%; min-height:84px; resize:vertical; font:inherit; font-size:15px; color:inherit; background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .ficha-final .ficha-botoes{ margin-top:12px; }
+  .ficha-final .ficha-botoes button{ padding:10px 22px; font-size:14px; }
+  .ficha-final-ok{ text-align:left; }
+  .ficha-final-ok b{ display:block; font-size:1.05rem; color:#3f7d5c; margin-bottom:4px; }
+  .ficha-final-ok p{ margin:0; font-size:14px; line-height:1.55; color:var(--ink-70); }
 </style>
 </head>
 <body>
@@ -955,16 +965,6 @@
     <div id="rt-notas-cartao" class="cartao" hidden>
       <p class="secao-titulo"><span>Notas de gravação</span></p>
       <ul id="rt-notas" class="notas-lista"></ul>
-    </div>
-
-
-    <div id="rt-comentario" class="cartao">
-      <div class="comentario-titulo">Deixar um comentário</div>
-      <p class="comentario-sub">Alguma observação sobre o roteiro? Escreve aqui que eu recebo.</p>
-      <input type="text" id="cm-autor" class="cm-input" placeholder="Seu nome (opcional)" maxlength="100">
-      <textarea id="cm-mensagem" class="cm-textarea" placeholder="Escreva seu comentário..." maxlength="2000"></textarea>
-      <button type="button" id="cm-enviar" class="cm-botao">Enviar comentário</button>
-      <p id="cm-status" class="cm-status" hidden></p>
     </div>
   </div>
 
@@ -1338,7 +1338,7 @@
       (tem(roteiro.conceito) ? '<p class="ficha-texto ficha-conceito">' + e(roteiro.conceito) + '</p>' : '') +
       (tags.length ? '<div class="ficha-chips tags">' + tags.map(function (t) { return '<span>' + e(t) + '</span>'; }).join('') + '</div>' : '') +
       (interativa
-        ? '<p class="ficha-como"><b>Como revisar:</b> escolha o gancho que mais combina com a marca. Em cada cena, toque em <b>Comentar</b> ou em <b>Sugerir outro texto</b> para pedir uma mudança. Quando a cena estiver certa, toque em <b>Aprovar cena</b>.</p>'
+        ? '<p class="ficha-como"><b>Como revisar:</b> escolha o gancho que mais combina com a marca. Em cada cena, toque em <b>Comentar</b> ou em <b>Sugerir outro texto</b> para pedir uma mudança. Quando a cena estiver certa, toque em <b>Aprovar cena</b>. No fim da página, confirme a aprovação ou envie a revisão.</p>'
         : roteiro.status === 'Entregue' ? '<p class="ficha-como">Este roteiro já foi entregue. Esta página fica só para consulta.</p>' : '') +
       '</header>';
 
@@ -1384,7 +1384,7 @@
         '</div></article>'
       );
     }).join('') + '</div>';
-    if (interativa) principal += '<div class="ficha-progresso"><span id="ficha-contagem"></span><span class="ficha-barra"><i id="ficha-barra"></i></span></div>';
+    if (interativa) principal += '<div class="ficha-progresso"><span id="ficha-contagem"></span><span class="ficha-barra"><i id="ficha-barra"></i></span></div><section class="ficha-final" id="ficha-final"></section>';
     principal += '</section>';
 
     // coluna do lado: direção de cena, moodboard e cores
@@ -1431,7 +1431,7 @@
     // esconde a apresentação antiga: fica só a ficha e a caixa de comentário
     aplicarTemaMarca(roteiro.marca_cor);
     Array.prototype.forEach.call(document.getElementById('conteudo').children, function (el) {
-      if (el !== ficha && el.id !== 'rt-comentario') el.hidden = true;
+      if (el !== ficha) el.hidden = true;
     });
     ficha.hidden = false;
     document.body.classList.add('modo-ficha');
@@ -1440,11 +1440,11 @@
     document.getElementById('conteudo').hidden = false;
     folgaDoQuadro(ficha);
     document.title = (marca ? marca + ' — ' : '') + 'Roteiro para aprovação';
-    if (interativa) ligarRespostas(ficha, roteiro, cenas, (extra && extra.respostas) || []);
+    if (interativa) ligarRespostas(ficha, roteiro, cenas, (extra && extra.respostas) || [], extra);
   }
 
   // Botões da marca: escolher gancho, aprovar cena, comentar e sugerir outro texto.
-  function ligarRespostas(ficha, roteiro, cenas, respostas) {
+  function ligarRespostas(ficha, roteiro, cenas, respostas, extra) {
     var porId = {};
     cenas.forEach(function (c) { porId[c.id] = { fala: c.fala || '', situacao: c.status_marca || null, modo: null, texto: '', enviando: false, erro: '' }; });
     var campoNome = document.getElementById('ficha-nome');
@@ -1466,10 +1466,50 @@
         });
     }
 
+    // botão final: "Confirmar aprovação" (tudo aprovado) ou "Enviar revisão". Os comentários e as sugestões já chegam
+    // pra Bruna na hora; o botão só confirma que a marca terminou.
+    var envio = { enviando: false, comentario: '', erro: '', feito: null, ultimo: (extra && extra.envio) || null };
+
+    function dataHoraCurta(iso) {
+      try {
+        var d = new Date(iso);
+        return d.toLocaleDateString('pt-BR') + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      } catch (err) {
+        return '';
+      }
+    }
+
+    function pintarFinal() {
+      var caixa = document.getElementById('ficha-final');
+      if (!caixa) return;
+      var total = cenas.length;
+      var aprovadas = cenas.filter(function (c) { return porId[c.id].situacao === 'aprovada'; }).length;
+      var ajustes = cenas.filter(function (c) { return porId[c.id].situacao === 'ajuste'; }).length;
+      var tudo = total > 0 && aprovadas === total;
+      var h;
+      if (envio.feito) {
+        h = '<div class="ficha-final-ok"><b>' + (envio.feito.tipo === 'aprovado' ? '✓ Aprovação confirmada' : '✓ Revisão enviada') + '</b>' +
+          '<p>A Bruna já recebeu' + (envio.feito.em ? ' (' + dataHoraCurta(envio.feito.em) + ')' : '') + '. Se mudar de ideia em alguma cena, é só mexer nela e confirmar de novo.</p></div>';
+      } else {
+        h = '<h2>' + (tudo ? 'Tudo certo com o roteiro?' : 'Terminou de revisar?') + '</h2>' +
+          '<p class="ficha-final-resumo">' + aprovadas + ' de ' + total + (total === 1 ? ' cena aprovada' : ' cenas aprovadas') +
+          (ajustes ? ' · ' + ajustes + (ajustes === 1 ? ' com sugestão de mudança' : ' com sugestões de mudança') : '') + '</p>' +
+          '<p class="ficha-final-dica">' + (tudo
+            ? 'Todas as cenas estão aprovadas. Confirme para a Bruna saber que pode gravar.'
+            : 'Seus comentários e sugestões já chegam pra Bruna enquanto você escreve. Este botão só confirma que a revisão terminou.') + '</p>' +
+          '<textarea id="ficha-final-texto" maxlength="2000" aria-label="Comentário geral" placeholder="Quer deixar algum comentário junto? (opcional)">' + escapeHtml(envio.comentario) + '</textarea>' +
+          '<div class="ficha-botoes"><button type="button" data-final class="cheio"' + (envio.enviando ? ' disabled' : '') + '>' + (tudo ? 'Confirmar aprovação' : 'Enviar revisão') + '</button></div>';
+        if (envio.erro) h += '<p class="ficha-erro">' + escapeHtml(envio.erro) + '</p>';
+        if (envio.ultimo && envio.ultimo.em) h += '<p class="ficha-final-dica">Último envio: ' + (envio.ultimo.tipo === 'aprovado' ? 'aprovação' : 'revisão') + ' em ' + dataHoraCurta(envio.ultimo.em) + '.</p>';
+      }
+      caixa.innerHTML = h;
+    }
+
     function pintarContagem() {
       var aprovadas = cenas.filter(function (c) { return porId[c.id].situacao === 'aprovada'; }).length;
       document.getElementById('ficha-contagem').textContent = aprovadas + ' de ' + cenas.length + (cenas.length === 1 ? ' cena aprovada' : ' cenas aprovadas');
       document.getElementById('ficha-barra').style.width = (cenas.length ? Math.round((aprovadas * 100) / cenas.length) : 0) + '%';
+      pintarFinal();
     }
 
     function pintarCena(id) {
@@ -1509,6 +1549,7 @@
       enviar(dados)
         .then(function (resp) {
           s.situacao = resp.situacao;
+          envio.feito = null;
           if (resp.resposta) respostas.push(resp.resposta);
           s.modo = null;
           s.texto = '';
@@ -1526,6 +1567,10 @@
 
     ficha.addEventListener('input', function (ev) {
       if (ev.target.tagName !== 'TEXTAREA') return;
+      if (ev.target.id === 'ficha-final-texto') {
+        envio.comentario = ev.target.value;
+        return;
+      }
       porId[ev.target.closest('.ficha-cena').getAttribute('data-cena')].texto = ev.target.value;
     });
 
@@ -1549,6 +1594,27 @@
           });
         return;
       }
+      if (ev.target.closest('button[data-final]')) {
+        if (envio.enviando) return;
+        envio.enviando = true;
+        envio.erro = '';
+        pintarFinal();
+        enviar({ tipo: 'finalizar', texto: envio.comentario })
+          .then(function (resp) {
+            envio.feito = { tipo: resp.envio, em: resp.em };
+            envio.ultimo = null;
+            envio.comentario = '';
+          })
+          .catch(function (err) {
+            console.error('Erro ao enviar a revisão:', err);
+            envio.erro = 'Não deu pra enviar agora. Tenta de novo em instantes.';
+          })
+          .then(function () {
+            envio.enviando = false;
+            pintarFinal();
+          });
+        return;
+      }
       var botao = ev.target.closest('button[data-acao]');
       if (!botao) return;
       var id = botao.closest('.ficha-cena').getAttribute('data-cena');
@@ -1568,6 +1634,10 @@
     });
 
     cenas.forEach(function (c) { pintarCena(c.id); });
+    if (envio.ultimo && envio.ultimo.tipo === 'aprovado' && cenas.every(function (c) { return porId[c.id].situacao === 'aprovada'; })) {
+      envio.feito = envio.ultimo;
+      envio.ultimo = null;
+    }
     pintarContagem();
   }
 
@@ -1829,43 +1899,6 @@
       console.error('Erro ao carregar roteiro público:', err);
       mostrarErro(err.message === 'expirado' ? 'Esse link expirou. Peça um novo link pra Bruna.' : null);
     });
-
-  document.getElementById('cm-enviar').addEventListener('click', function () {
-    var mensagem = document.getElementById('cm-mensagem').value.trim();
-    var statusEl = document.getElementById('cm-status');
-    if (!mensagem) return;
-
-    var btn = document.getElementById('cm-enviar');
-    btn.disabled = true;
-    statusEl.hidden = true;
-
-    fetch(COMENTAR_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        id: id,
-        token: token,
-        mensagem: mensagem,
-        autor: document.getElementById('cm-autor').value.trim(),
-      }),
-    })
-      .then(function (r) { return r.json(); })
-      .then(function (resp) {
-        if (!resp || !resp.ok) throw new Error('erro');
-        document.getElementById('cm-mensagem').value = '';
-        statusEl.textContent = 'Comentário enviado! Obrigada.';
-        statusEl.className = 'cm-status cm-status-ok';
-        statusEl.hidden = false;
-        btn.disabled = false;
-      })
-      .catch(function (err) {
-        console.error('Erro ao enviar comentário:', err);
-        statusEl.textContent = 'Não deu pra enviar agora. Tenta de novo em instantes.';
-        statusEl.className = 'cm-status cm-status-erro';
-        statusEl.hidden = false;
-        btn.disabled = false;
-      });
-  });
 })();
 </script>
 

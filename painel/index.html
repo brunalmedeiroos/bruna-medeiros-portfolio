@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../painel-admin/css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261221d">
+<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261222a">
 <link rel="stylesheet" href="../painel-admin/css/planner.css?v=20261215a">
 <link rel="stylesheet" href="../painel-admin/css/gestao.css?v=20261215a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
@@ -1400,10 +1400,6 @@
               <div class="cal-filtro-grupo" id="ugc-roteiros-destino">
                 <button class="cal-filtro-btn" data-destino-roteiro="portfolio" type="button" data-i18n="ugc_roteiros_para_portfolio">Roteiros para portfólio</button>
                 <button class="cal-filtro-btn" data-destino-roteiro="marca" type="button" data-i18n="ugc_roteiros_para_marca">Roteiros para marca</button>
-              </div>
-              <div class="cal-filtro-grupo" id="ugc-roteiros-vista">
-                <button class="cal-filtro-btn" data-vista-roteiro="marca" type="button">Tabela por marca</button>
-                <button class="cal-filtro-btn" data-vista-roteiro="nicho" type="button">Por nicho</button>
               </div>
             </div>
             <p class="dash-aviso" id="ugc-roteiros-nicho-aviso" hidden>Falta rodar o arquivo roteiro-nicho.sql no Supabase pra separar os roteiros por nicho.</p>
@@ -3223,14 +3219,15 @@
       </div>
     </div>
 
-    <!-- Modal: roteiro (biblioteca de roteiros UGC) -->
+    <!-- Tela da marca: logo, link e roteiros dela -->
+    <div id="ugc-marca-tela" class="rt-tela" hidden><div class="rt-tela-corpo"></div></div>
+
+    <!-- Tela: roteiro (biblioteca de roteiros UGC) -->
     <div id="ugc-modal-roteiro-overlay" class="pl-modal-overlay" hidden>
       <div class="pl-modal pl-modal-grande pl-modal-xl rt-ed-modal">
         <div class="pl-modal-topo">
+          <button id="ugc-modal-roteiro-fechar" class="cal-btn rt-tela-voltar" type="button" aria-label="Voltar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> Voltar</button>
           <input type="text" id="ugc-roteiro-marca" class="pl-modal-titulo-input" data-i18n-placeholder="ugc_col_marca" placeholder="Marca">
-          <button id="ugc-modal-roteiro-fechar" class="cal-btn cal-btn-icon" type="button" data-i18n-aria="fechar" aria-label="Fechar">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-          </button>
         </div>
 
         <div class="pl-modal-linha">
@@ -4615,8 +4612,7 @@
     let filtroRoteirosDestino = ''; // '' = todos | 'portfolio' | 'marca'
     let filtroRoteirosNicho = ''; // '' = tela dos cards de nicho; '__sem__' ou o código do nicho = nicho aberto
     let filtroRoteirosEntregues = false;
-    let roteirosVista = 'marca'; // 'marca' = tabela por marca | 'nicho' = cards por nicho
-    try { if (localStorage.getItem('painelRoteirosVista') === 'nicho') roteirosVista = 'nicho'; } catch (e) { /* sem armazenamento */ }
+    const roteirosVista = 'marca'; // a vista por nicho foi retirada: fica só a tabela por marca
     const roteirosMarcasAbertas = new Set();
     let ugcRoteiroRespostasTodas = []; // dentro do nicho aberto: false = em andamento, true = aba Entregue
     let ugcTrabalhoAbertoId = null;
@@ -8865,6 +8861,7 @@
       });
       document.getElementById('btn-ugc-novo-roteiro').addEventListener('click', () => abrirModalRoteiro(null));
       ugcMarcaPaginaLigar();
+      ugcTelaMarcaLigar();
       document.getElementById('ugc-roteiros-busca').addEventListener('input', (e) => {
         filtroRoteirosTexto = e.target.value;
         renderizarRoteiros();
@@ -8877,13 +8874,6 @@
         btn.addEventListener('click', () => {
           filtroRoteirosDestino = filtroRoteirosDestino === btn.dataset.destinoRoteiro ? '' : btn.dataset.destinoRoteiro;
           document.querySelectorAll('#ugc-roteiros-destino .cal-filtro-btn').forEach((b) => b.classList.toggle('ativo', b.dataset.destinoRoteiro === filtroRoteirosDestino));
-          renderizarRoteiros();
-        });
-      });
-      document.querySelectorAll('#ugc-roteiros-vista .cal-filtro-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          roteirosVista = btn.dataset.vistaRoteiro;
-          try { localStorage.setItem('painelRoteirosVista', roteirosVista); } catch (e) { /* sem armazenamento */ }
           renderizarRoteiros();
         });
       });
@@ -8912,17 +8902,12 @@
         const abrirMarca = e.target.closest('[data-rtab-abrir-marca]');
         if (abrirMarca) {
           e.stopPropagation();
-          // com um roteiro só, abre direto; com vários, mostra a lista da marca pra escolher
-          const daMarca = ugcRoteirosCache.filter((r) => (ugcChaveMarca(r.marca) || '__sem__') === abrirMarca.dataset.rtabAbrirMarca);
-          if (daMarca.length === 1) abrirModalRoteiro(daMarca[0]);
-          else { roteirosMarcasAbertas.add(abrirMarca.dataset.rtabAbrirMarca); renderizarRoteiros(); }
+          ugcAbrirTelaMarca(abrirMarca.dataset.rtabAbrirMarca);
           return;
         }
         const marcaLinha = e.target.closest('[data-rtab-marca]');
         if (marcaLinha) {
-          const chave = marcaLinha.dataset.rtabMarca;
-          if (roteirosMarcasAbertas.has(chave)) roteirosMarcasAbertas.delete(chave); else roteirosMarcasAbertas.add(chave);
-          renderizarRoteiros();
+          ugcAbrirTelaMarca(marcaLinha.dataset.rtabMarca);
           return;
         }
         const abrirRoteiro = e.target.closest('[data-rtab-abrir]');
@@ -9045,9 +9030,6 @@
         for (const arquivo of arquivos) await ugcAnexarFotoBloco(bloco, arquivo);
         ugcRenderizarFotosBloco(bloco);
         ugcRenderizarFichaRoteiro();
-      });
-      document.getElementById('ugc-modal-roteiro-overlay').addEventListener('click', (e) => {
-        if (e.target.id === 'ugc-modal-roteiro-overlay') fecharModalRoteiro();
       });
       document.getElementById('ugc-copiar-roteiro').addEventListener('click', copiarRoteiroCompleto);
       configurarBarraFormatacaoRoteiro();
@@ -20518,6 +20500,7 @@ Antes de desistir de [resultado], vê isso.`;
     }
 
     function renderizarRoteiros() {
+      if (ugcTelaMarcaChave) ugcRenderizarTelaMarca();
       atualizarDatalistCategoriasRoteiro();
       ugcCarregarNichosRoteiro();
       ugcCarregarFormatos();
@@ -20684,7 +20667,7 @@ Antes de desistir de [resultado], vê isso.`;
       let h = '<div class="rtab-linha rtab-cab"><span>Marca</span><span>Roteiros</span><span>Aprovação</span><span>Marca abriu</span><span>Pendências</span><span></span></div>';
       grupos.forEach((roteiros, chave) => {
         const resumos = roteiros.map(ugcResumoRoteiro);
-        const aberta = roteirosMarcasAbertas.has(chave);
+        const aberta = false;
         const aprov = ugcAprovacaoDaMarca(resumos);
         const aberturas = resumos.reduce((t, s) => t + s.aberturas, 0);
         const ultima = resumos.reduce((m, s) => (s.ultima > m ? s.ultima : m), '');
@@ -20705,23 +20688,6 @@ Antes de desistir de [resultado], vê isso.`;
           '<span class="rtab-pend" data-r="Pendências">' + ((coment ? '<span>' + coment + (coment === 1 ? ' comentário' : ' comentários') + '</span>' : '') + (sug ? '<span class="rtab-sugestao">' + sug + (sug === 1 ? ' sugestão' : ' sugestões') + '</span>' : '') || '<span class="rtab-vazio" style="background:none;padding:0">&ndash;</span>') + '</span>' +
           '<span class="rtab-acoes"><button type="button" class="cal-btn rtab-abrir" data-rtab-abrir-marca="' + escapeHtml(chave) + '">Abrir</button>' +
           '<button type="button" class="cal-btn rtab-abrir" data-rtab-link="' + escapeHtml(chave) + '" data-rtab-nome="' + escapeHtml(nome) + '">Copiar link</button></span></div>';
-        if (aberta) {
-          h += '<div class="rtab-filhos">';
-          roteiros.forEach((r, i) => {
-            const s = resumos[i];
-            const col = ugcColunasRoteiro(s, s.status !== 'Rascunho');
-            const titulo = [r.produto, r.categoria].filter(Boolean).join(' · ') || tr('ugc_sem_detalhes_ainda');
-            h +=
-              '<div class="rtab-linha rtab-filho">' +
-              '<span class="rtab-nome"><span>' + escapeHtml(titulo) + '</span></span>' +
-              '<span class="rtab-quando" data-r="Cenas">' + (s.cenas ? s.cenas + (s.cenas === 1 ? ' cena' : ' cenas') : '') + '</span>' +
-              '<span data-r="Aprovação"><span class="ugc-status-pill ' + col.aprov.classe + '">' + escapeHtml(col.aprov.texto) + '</span></span>' +
-              '<span class="rtab-quando" data-r="Marca abriu">' + (col.abriu ? escapeHtml(col.abriu) : '<span class="rtab-vazio">&ndash;</span>') + '</span>' +
-              '<span class="rtab-pend" data-r="Pendências">' + (col.pend || '<span class="rtab-vazio" style="background:none;padding:0">&ndash;</span>') + '</span>' +
-              '<button type="button" class="cal-btn rtab-abrir" data-rtab-abrir="' + escapeHtml(r.id) + '">Abrir</button></div>';
-          });
-          h += '</div>';
-        }
       });
       lista.innerHTML = h;
     }
@@ -22086,6 +22052,153 @@ Antes de desistir de [resultado], vê isso.`;
       }
     }
 
+    // ---- Tela da marca: logo, link e todos os roteiros dela (abre ao clicar na marca da tabela) ----
+    let ugcTelaMarcaChave = null;
+    const ugcRoteirosDaMarca = (chave) =>
+      ugcRoteirosCache
+        .filter((r) => (ugcChaveMarca(r.marca) || '__sem__') === chave)
+        .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+
+    // as telas ficam do lado do menu (que continua visível); isso acompanha o menu aberto ou fechado
+    function ugcPosicionarTelas() {
+      const menu = document.getElementById('sidebar');
+      const esq = window.innerWidth > 768 && menu ? Math.round(menu.getBoundingClientRect().right) : 0;
+      document.documentElement.style.setProperty('--rt-tela-esq', esq + 'px');
+    }
+
+    function ugcAbrirTelaMarca(chave) {
+      ugcTelaMarcaChave = chave;
+      ugcPosicionarTelas();
+      ugcRenderizarTelaMarca();
+      const tela = document.getElementById('ugc-marca-tela');
+      tela.hidden = false;
+      tela.scrollTop = 0;
+    }
+
+    function ugcFecharTelaMarca() {
+      ugcTelaMarcaChave = null;
+      document.getElementById('ugc-marca-tela').hidden = true;
+    }
+
+    function ugcRenderizarTelaMarca() {
+      const tela = document.getElementById('ugc-marca-tela');
+      if (!ugcTelaMarcaChave) return;
+      const roteiros = ugcRoteirosDaMarca(ugcTelaMarcaChave);
+      const nome = (roteiros[0] && roteiros[0].marca) || (ugcMarcaPaginas.find((p) => p.marca_chave === ugcTelaMarcaChave) || {}).marca || tr('ugc_sem_marca');
+      const pagina = ugcPaginaDaMarca(nome);
+      const semNome = ugcTelaMarcaChave === '__sem__';
+      const desligado = ugcMarcaPaginasOk === false || semNome;
+      const logo = pagina && pagina.logo_url ? pagina.logo_url : '';
+      let h =
+        '<button type="button" class="cal-btn rt-tela-voltar" data-tela-voltar><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> Roteiros</button>' +
+        '<div class="rt-tela-cab"><div><h2 class="rt-tela-titulo">' + escapeHtml(nome) + '</h2>' +
+        '<p class="rt-tela-sub">' + roteiros.length + (roteiros.length === 1 ? ' roteiro' : ' roteiros') + '</p></div>' +
+        '<button type="button" class="cal-btn cal-btn-primario" data-tela-novo>+ Novo roteiro</button></div>' +
+        '<div class="rt-tela-cartao"><h3>Logo e link da marca</h3>' +
+        '<p class="rt-ed-desc">A logo aparece no topo da página que a marca abre. O link é um só, com todos os roteiros desta marca que não estão como Rascunho.</p>' +
+        (ugcMarcaPaginasOk === false ? '<p class="dash-aviso">Falta rodar o arquivo roteiro-pagina-marca.sql no Supabase para guardar a logo e o link da marca.</p>' : '') +
+        '<div class="rt-marca-pg-logo"><div class="rt-marca-pg-previa">' + (logo ? '<img src="' + escapeHtml(logo) + '" alt="Logo da marca">' : '<span>Sem logo</span>') + '</div>' +
+        '<div class="rt-marca-pg-acoes">' +
+        '<button type="button" class="cal-btn" data-tela-logo' + (desligado ? ' disabled' : '') + '>' + (logo ? 'Trocar logo' : 'Subir logo') + '</button>' +
+        (logo ? '<button type="button" class="cal-btn" data-tela-logo-remover>Remover logo</button>' : '') +
+        '<button type="button" class="cal-btn" data-tela-link' + (desligado ? ' disabled' : '') + '>Copiar link da marca</button>' +
+        '<input type="file" accept="image/*" hidden data-tela-logo-arquivo>' +
+        '<span class="rt-ed-desc" id="ugc-marca-tela-msg" aria-live="polite"></span></div></div></div>';
+
+      if (!roteiros.length) {
+        h += '<p class="texto-vazio">Esta marca ainda não tem roteiro. Clique em + Novo roteiro para criar o primeiro.</p>';
+      } else {
+        h += '<div class="rtab"><div class="rtab-linha rtab-cab"><span>Roteiro</span><span>Cenas</span><span>Aprovação</span><span>Marca abriu</span><span>Pendências</span><span></span></div>';
+        roteiros.forEach((r) => {
+          const s = ugcResumoRoteiro(r);
+          const col = ugcColunasRoteiro(s, s.status !== 'Rascunho');
+          const titulo = [r.produto, r.categoria].filter(Boolean).join(' · ') || tr('ugc_sem_detalhes_ainda');
+          h +=
+            '<div class="rtab-linha">' +
+            '<span class="rtab-nome"><span>' + escapeHtml(titulo) + '</span>' + (s.novo ? '<span class="rtab-novo">Novo</span>' : '') + '</span>' +
+            '<span class="rtab-quando" data-r="Cenas">' + (s.cenas ? s.cenas + (s.cenas === 1 ? ' cena' : ' cenas') : '<span class="rtab-vazio">&ndash;</span>') + '</span>' +
+            '<span data-r="Aprovação"><span class="ugc-status-pill ' + col.aprov.classe + '">' + escapeHtml(col.aprov.texto) + '</span></span>' +
+            '<span class="rtab-quando" data-r="Marca abriu">' + (col.abriu ? escapeHtml(col.abriu) : '<span class="rtab-vazio">&ndash;</span>') + '</span>' +
+            '<span class="rtab-pend" data-r="Pendências">' + (col.pend || '<span class="rtab-vazio" style="background:none;padding:0">&ndash;</span>') + '</span>' +
+            '<button type="button" class="cal-btn rtab-abrir" data-rtab-abrir="' + escapeHtml(r.id) + '">Abrir</button></div>';
+        });
+        h += '</div>';
+      }
+      tela.querySelector('.rt-tela-corpo').innerHTML = h;
+    }
+
+    function ugcTelaMarcaMensagem(texto) {
+      const msg = document.getElementById('ugc-marca-tela-msg');
+      if (msg) msg.textContent = texto || '';
+    }
+
+    async function ugcNovoRoteiroDaMarca() {
+      const roteiros = ugcRoteirosDaMarca(ugcTelaMarcaChave);
+      const nome = roteiros[0] ? roteiros[0].marca || '' : '';
+      const cor = roteiros.map((r) => r.marca_cor).find(Boolean);
+      await abrirModalRoteiro(null);
+      document.getElementById('ugc-roteiro-marca').value = nome;
+      if (cor) {
+        document.getElementById('ugc-roteiro-marca-cor-ativa').checked = true;
+        document.getElementById('ugc-roteiro-marca-cor').disabled = false;
+        document.getElementById('ugc-roteiro-marca-cor').value = cor;
+      }
+      document.getElementById('ugc-roteiro-marca').dispatchEvent(new Event('input', { bubbles: true }));
+      ugcMarcaPaginaPreencher();
+      ugcRoteiroSnapshotInicial = capturarEstadoRoteiro(); // o nome já preenchido não conta como alteração
+    }
+
+    function ugcTelaMarcaLigar() {
+      const tela = document.getElementById('ugc-marca-tela');
+      window.addEventListener('resize', ugcPosicionarTelas);
+      tela.addEventListener('click', async (e) => {
+        const nomeDaMarca = () => {
+          const rs = ugcRoteirosDaMarca(ugcTelaMarcaChave);
+          return rs[0] ? rs[0].marca || '' : '';
+        };
+        if (e.target.closest('[data-tela-voltar]')) { ugcFecharTelaMarca(); return; }
+        if (e.target.closest('[data-tela-novo]')) { ugcNovoRoteiroDaMarca(); return; }
+        const abrir = e.target.closest('[data-rtab-abrir]');
+        if (abrir) {
+          const roteiro = ugcRoteirosCache.find((r) => r.id === abrir.dataset.rtabAbrir);
+          if (roteiro) abrirModalRoteiro(roteiro);
+          return;
+        }
+        if (e.target.closest('[data-tela-logo]')) { tela.querySelector('[data-tela-logo-arquivo]').click(); return; }
+        if (e.target.closest('[data-tela-logo-remover]')) {
+          try {
+            await ugcMarcaPaginaGravar(nomeDaMarca(), { logo_url: null });
+            ugcRenderizarTelaMarca();
+            ugcTelaMarcaMensagem('Logo removida.');
+          } catch (err) {
+            console.error('Erro ao remover a logo:', err);
+            ugcTelaMarcaMensagem('Não deu para remover a logo.');
+          }
+          return;
+        }
+        if (e.target.closest('[data-tela-link]')) {
+          try {
+            await ugcCopiarLinkDaMarca(nomeDaMarca());
+            ugcTelaMarcaMensagem('Link da marca copiado.');
+          } catch (err) {
+            console.error('Erro ao copiar o link da marca:', err);
+            ugcTelaMarcaMensagem('Não deu para gerar o link.');
+          }
+        }
+      });
+      tela.addEventListener('change', async (e) => {
+        if (!e.target.matches('[data-tela-logo-arquivo]')) return;
+        const arquivo = e.target.files[0];
+        e.target.value = '';
+        const rs = ugcRoteirosDaMarca(ugcTelaMarcaChave);
+        const ok = await ugcSubirLogoMarca(arquivo, rs[0] ? rs[0].marca || '' : '', ugcTelaMarcaMensagem);
+        if (ok) {
+          ugcRenderizarTelaMarca();
+          ugcTelaMarcaMensagem('Logo salva.');
+        }
+      });
+    }
+
     // ---- Página da marca: logo, briefing e um link só com todos os roteiros da marca ----
     // Uma linha por marca em ugc_marca_paginas (roteiro-pagina-marca.sql). A marca é identificada pelo nome,
     // sem diferenciar maiúscula e espaço nas pontas.
@@ -22182,26 +22295,34 @@ Antes de desistir de [resultado], vê isso.`;
       ugcMarcaPaginaMensagem(!ugcChaveMarca(marca) ? 'Escreva o nome da marca no topo para usar esta parte.' : '');
     }
 
-    async function ugcMarcaPaginaSubirLogo(arquivo) {
-      const marca = document.getElementById('ugc-roteiro-marca').value;
-      if (!arquivo || !ugcChaveMarca(marca)) return;
+    // devolve true quando a logo foi enviada e gravada na marca; "avisar" recebe as mensagens pra mostrar na tela
+    async function ugcSubirLogoMarca(arquivo, marca, avisar) {
+      if (!arquivo || !ugcChaveMarca(marca)) return false;
       if (!arquivo.type.startsWith('image/') || arquivo.size > 5 * 1024 * 1024) {
-        ugcMarcaPaginaMensagem('Use uma imagem de até 5 MB.');
-        return;
+        avisar('Use uma imagem de até 5 MB.');
+        return false;
       }
       try {
-        ugcMarcaPaginaMensagem('Subindo a logo...');
+        avisar('Subindo a logo...');
         const nome = arquivo.name.replace(/[^a-zA-Z0-9._-]/g, '_');
         const caminho = 'logos/' + Date.now() + '-' + nome;
         const { error } = await Auth.sb.storage.from('ugc-roteiro-referencias').upload(caminho, arquivo);
         if (error) throw error;
         const { data } = Auth.sb.storage.from('ugc-roteiro-referencias').getPublicUrl(caminho);
         await ugcMarcaPaginaGravar(marca, { logo_url: data.publicUrl });
-        ugcMarcaPaginaPreencher();
-        ugcMarcaPaginaMensagem('Logo salva.');
+        return true;
       } catch (err) {
         console.error('Erro ao subir a logo da marca:', err);
-        ugcMarcaPaginaMensagem('Não deu para subir a logo. Tente de novo.');
+        avisar('Não deu para subir a logo. Tente de novo.');
+        return false;
+      }
+    }
+
+    async function ugcMarcaPaginaSubirLogo(arquivo) {
+      const ok = await ugcSubirLogoMarca(arquivo, document.getElementById('ugc-roteiro-marca').value, ugcMarcaPaginaMensagem);
+      if (ok) {
+        ugcMarcaPaginaPreencher();
+        ugcMarcaPaginaMensagem('Logo salva.');
       }
     }
 
@@ -22352,7 +22473,9 @@ Antes de desistir de [resultado], vê isso.`;
       document.getElementById('ugc-modal-roteiro-excluir').hidden = !roteiro;
       document.getElementById('ugc-modal-roteiro-compartilhar').hidden = false;
       document.getElementById('ugc-modal-roteiro-revogar-link').hidden = !roteiro;
+      ugcPosicionarTelas();
       document.getElementById('ugc-modal-roteiro-overlay').hidden = false;
+      document.getElementById('ugc-modal-roteiro-overlay').scrollTop = 0;
       ugcAtualizarEditorBlocosUI();
       ugcRenderizarBlocosRoteiro();
       ugcRoteiroSnapshotInicial = capturarEstadoRoteiro();

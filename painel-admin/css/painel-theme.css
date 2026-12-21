@@ -17371,3 +17371,124 @@ body:has(#est-mini) #rt-aviso-ajuste {
 .painel-body .rtab-marca-linha:hover {
   background: rgba(var(--grafite-rgb), 0.035);
 }
+
+/* ---- Telas do roteiro e da marca: abrem como uma aba nova do painel (com setinha pra voltar), não como pop-up ---- */
+.painel-body #ugc-modal-roteiro-overlay,
+.painel-body .rt-tela {
+  position: fixed;
+  inset: 0;
+  display: block;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 26px 30px 56px calc(var(--rt-tela-esq, 0px) + 30px);
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  z-index: 150;
+  isolation: isolate;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(92, 110, 145, 0.3) transparent;
+}
+
+.painel-body #ugc-modal-roteiro-overlay {
+  z-index: 200;
+}
+
+.painel-body #ugc-modal-roteiro-overlay[hidden],
+.painel-body .rt-tela[hidden] {
+  display: none;
+}
+
+/* o vidro da tela ocupa só a área ao lado do menu; o menu fica de fora (e bloqueado até voltar) */
+.painel-body #ugc-modal-roteiro-overlay::before,
+.painel-body .rt-tela::before {
+  content: "";
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  left: var(--rt-tela-esq, 0px);
+  z-index: -1;
+  border-radius: 0 30px 30px 0;
+  background: linear-gradient(rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.5)), url("../img/fundo-vidro.jpg") center / cover fixed;
+}
+
+.painel-body #ugc-modal-roteiro-overlay .pl-modal {
+  max-width: 1100px;
+  max-height: none;
+  margin: 0 auto;
+  overflow: visible;
+}
+
+.painel-body .rt-tela-corpo {
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.painel-body .rt-tela-voltar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  white-space: nowrap;
+}
+
+.painel-body .rt-tela-voltar svg {
+  flex: none;
+}
+
+.painel-body .rt-tela-corpo > .rt-tela-voltar {
+  margin-bottom: 16px;
+}
+
+.painel-body .rt-tela-cab {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.painel-body .rt-tela-titulo {
+  margin: 0;
+  font-family: var(--fonte-titulo);
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--grafite);
+}
+
+.painel-body .rt-tela-sub {
+  margin: 4px 0 0;
+  color: var(--texto-suave);
+  font-size: 13px;
+}
+
+.painel-body .rt-tela-cartao {
+  margin: 0 0 18px;
+  padding: 16px 20px;
+  border: 1px solid var(--vidro-borda, var(--borda));
+  border-radius: var(--raio);
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.painel-body .rt-tela-cartao > h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
+@media (max-width: 768px) {
+  .painel-body #ugc-modal-roteiro-overlay,
+  .painel-body .rt-tela {
+    padding: 16px 12px 48px;
+  }
+
+  .painel-body #ugc-modal-roteiro-overlay::before,
+  .painel-body .rt-tela::before {
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    border-radius: 0;
+  }
+}

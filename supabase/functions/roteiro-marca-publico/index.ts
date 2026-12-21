@@ -7,7 +7,7 @@
 // SEGURANÇA: o acesso é protegido pelo código secreto (token) da linha de
 // ugc_marca_paginas. Só quem tem o link lê. Devolve apenas o que a marca
 // precisa ver: nome, logo, cor, briefing organizado e a lista de roteiros
-// que NÃO estão como "Rascunho" nem "Entregue" (rascunho nunca aparece).
+// que NÃO estão como "Rascunho" (rascunho nunca aparece; "Entregue" aparece só pra consulta).
 // Cada roteiro vem com o próprio código, pra página abrir o roteiro pelo
 // mesmo caminho que já existe (roteiro-publico). Nunca devolve observações
 // internas, valores, trabalho vinculado nem o rascunho.
@@ -52,8 +52,8 @@ export default {
 
     const todos = await ctx.supabaseAdmin
       .from("ugc_roteiros")
-      .select("id, marca, produto, status, marca_cor, share_token, share_expira_em, ganchos, gancho_escolhido, created_at")
-      .not("status", "in", "(Rascunho,Entregue)")
+      .select("id, marca, produto, campanha, status, marca_cor, share_token, share_expira_em, ganchos, gancho_escolhido, created_at")
+      .neq("status", "Rascunho")
       .order("created_at", { ascending: true });
     if (todos.error) return jsonResponse({ ok: false, error: todos.error.message }, 500);
 
@@ -94,6 +94,7 @@ export default {
           token: r.share_token,
           numero: i + 1,
           produto: r.produto,
+          campanha: r.campanha,
           status: r.status,
           cenas: resumo[r.id]?.cenas || 0,
           aprovadas: resumo[r.id]?.aprovadas || 0,

@@ -988,6 +988,9 @@
     document.getElementById('rt-notas').innerHTML = lido.notas.map(function (n) { return '<li>' + escapeHtml(n) + '</li>'; }).join('');
   }
 
+  // A palavra "Hook" aparece como "Gancho" (só na tela).
+  function rotuloCena(t) { return /^\s*hook\s*$/i.test(String(t || '')) ? 'Gancho' : t; }
+
   function montarCenas(cenas) {
     var ultimaFala = '';
     return cenas
@@ -1009,7 +1012,7 @@
           '<span class="cena-numero-fundo">' + String(i + 1).padStart(2, '0') + '</span>' +
           '<span class="cena-numero-label">Cena</span>' +
           '</span>' +
-          (c.funcao_cena ? '<span class="cena-funcao-tag">' + escapeHtml(c.funcao_cena) + '</span>' : '') +
+          (c.funcao_cena ? '<span class="cena-funcao-tag">' + escapeHtml(rotuloCena(c.funcao_cena)) + '</span>' : '') +
           (tipo ? '<span class="cena-tipo-tag' + classeTipo + '">' + escapeHtml(tipo) + '</span>' : '') +
           (tempo ? '<span class="cena-faixa-tempo">' + escapeHtml(tempo) + '</span>' : '') +
           '</div>' +
@@ -1234,7 +1237,7 @@
     h += abrirSecao('Roteiro cena a cena');
     if (interativa) h += '<div class="ficha-nome"><label for="ficha-nome">Seu nome (opcional)</label><input type="text" id="ficha-nome" maxlength="100"></div>';
     h += '<div class="ficha-tempos">' + cenas.map(function (c, i) {
-      return '<span><b>' + (i + 1) + ' · ' + e(c.funcao_cena || 'Cena') + '</b>' + e(c.faixa_tempo || '') + '</span>';
+      return '<span><b>' + (i + 1) + ' · ' + e(rotuloCena(c.funcao_cena) || 'Cena') + '</b>' + e(c.faixa_tempo || '') + '</span>';
     }).join('') + '</div>';
     h += cenas.map(function (c, i) {
       var campos = [
@@ -1245,7 +1248,7 @@
       ].filter(function (par) { return tem(par[1]); });
       return (
         '<article class="ficha-cena" data-cena="' + e(c.id || '') + '">' +
-        '<div class="ficha-cena-topo"><span class="ficha-cena-n">' + String(i + 1).padStart(2, '0') + '</span><h3>' + e(c.funcao_cena || 'Cena ' + (i + 1)) + '</h3>' +
+        '<div class="ficha-cena-topo"><span class="ficha-cena-n">' + String(i + 1).padStart(2, '0') + '</span><h3>' + e(rotuloCena(c.funcao_cena) || 'Cena ' + (i + 1)) + '</h3>' +
         (tem(c.faixa_tempo) ? '<span class="ficha-pilula">' + e(c.faixa_tempo) + '</span>' : '') + '</div>' +
         (tem(c.fala) ? '<p class="ficha-fala">' + e(c.fala) + '</p>' : '') +
         (campos.length ? '<div class="ficha-grade">' + campos.map(function (par) { return '<div><small>' + par[0] + '</small><p>' + e(par[1]) + '</p></div>'; }).join('') + '</div>' : '') +

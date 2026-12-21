@@ -17123,3 +17123,176 @@ body:has(#est-mini) #rt-aviso-ajuste {
   overflow: visible;
   margin-bottom: 14px;
 }
+
+/* ---- Roteiros: tabela por marca (estilo lista, uma linha por marca) ---- */
+.painel-body .rtab {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio);
+  background: var(--branco);
+  overflow: hidden;
+}
+
+.painel-body .rtab-linha {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.6fr) 0.6fr minmax(150px, 1.3fr) minmax(130px, 1.1fr) minmax(130px, 1.2fr) 150px;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 14px 18px;
+  border: 0;
+  border-top: 1px solid var(--borda);
+  background: transparent;
+  color: var(--grafite);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+}
+
+.painel-body .rtab-cab {
+  border-top: 0;
+  padding-top: 12px;
+  padding-bottom: 12px;
+  background: rgba(var(--grafite-rgb), 0.04);
+  color: var(--texto-suave);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.painel-body button.rtab-marca-linha {
+  cursor: pointer;
+}
+
+.painel-body button.rtab-marca-linha:hover {
+  background: rgba(var(--grafite-rgb), 0.035);
+}
+
+.painel-body .rtab-nome {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-weight: 700;
+}
+
+.painel-body .rtab-nome > span:not(.rtab-bolinha):not(.rtab-novo) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.painel-body .rtab-bolinha {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--azul, #9cbbd8);
+}
+
+.painel-body .rtab-seta {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--texto-suave);
+  transition: transform 0.15s ease;
+}
+
+.painel-body .rtab-aberta .rtab-seta {
+  transform: rotate(90deg);
+}
+
+.painel-body .rtab-novo {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(var(--grafite-rgb), 0.9);
+  color: var(--branco);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.painel-body .rtab-quando {
+  color: var(--texto-suave);
+  font-size: 13px;
+}
+
+.painel-body .rtab-pend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.painel-body .rtab-pend span {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(var(--grafite-rgb), 0.07);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.painel-body .rtab-pend .rtab-sugestao {
+  background: rgba(156, 187, 216, 0.28);
+}
+
+.painel-body .rtab-vazio {
+  color: var(--texto-suave);
+}
+
+.painel-body .rtab-filhos {
+  background: rgba(var(--grafite-rgb), 0.025);
+}
+
+.painel-body .rtab-filho {
+  padding-top: 11px;
+  padding-bottom: 11px;
+}
+
+.painel-body .rtab-filho .rtab-nome {
+  padding-left: 24px;
+  font-weight: 600;
+}
+
+.painel-body .rtab-abrir {
+  justify-self: end;
+}
+
+@media (max-width: 860px) {
+  .painel-body .rtab-cab {
+    display: none;
+  }
+
+  .painel-body .rtab-linha {
+    grid-template-columns: 1fr auto;
+    gap: 8px 12px;
+    padding: 14px 16px;
+  }
+
+  .painel-body .rtab-linha > .rtab-nome {
+    grid-column: 1 / -1;
+  }
+
+  .painel-body .rtab-linha > .rtab-abrir {
+    grid-column: 2;
+    grid-row: 2;
+  }
+
+  .painel-body .rtab-linha > [data-r] {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .painel-body .rtab-linha > [data-r]::before {
+    content: attr(data-r);
+    flex: none;
+    min-width: 92px;
+    color: var(--texto-suave);
+    font-size: 12px;
+  }
+}

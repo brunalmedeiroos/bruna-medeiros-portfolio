@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="css/painel-theme.css?v=20261218c">
+<link rel="stylesheet" href="css/painel-theme.css?v=20261221b">
 <link rel="stylesheet" href="css/planner.css?v=20261215a">
 <link rel="stylesheet" href="css/gestao.css?v=20261215a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
@@ -1400,6 +1400,10 @@
               <div class="cal-filtro-grupo" id="ugc-roteiros-destino">
                 <button class="cal-filtro-btn" data-destino-roteiro="portfolio" type="button" data-i18n="ugc_roteiros_para_portfolio">Roteiros para portfólio</button>
                 <button class="cal-filtro-btn" data-destino-roteiro="marca" type="button" data-i18n="ugc_roteiros_para_marca">Roteiros para marca</button>
+              </div>
+              <div class="cal-filtro-grupo" id="ugc-roteiros-vista">
+                <button class="cal-filtro-btn" data-vista-roteiro="marca" type="button">Tabela por marca</button>
+                <button class="cal-filtro-btn" data-vista-roteiro="nicho" type="button">Por nicho</button>
               </div>
             </div>
             <p class="dash-aviso" id="ugc-roteiros-nicho-aviso" hidden>Falta rodar o arquivo roteiro-nicho.sql no Supabase pra separar os roteiros por nicho.</p>
@@ -3393,7 +3397,7 @@
           <label data-i18n="ugc_fotos_por_cena_titulo">Fotos de referência por cena</label>
           <span class="ugc-roteiro-destaque-nota" data-i18n="ugc_fotos_por_cena_nota">Reconhecido direto do texto do roteiro (linhas que começam com "Cena N —"). Anexa uma ou mais fotos de referência pra cada cena.</span>
           <div id="ugc-roteiro-cenas-fotos-lista"></div>
-          <p id="ugc-roteiro-cenas-fotos-vazio" class="ugc-roteiro-destaque-nota" hidden data-i18n="ugc_fotos_por_cena_vazio">Nenhuma cena reconhecida ainda — escreva no roteiro acima no formato "Cena 1 — Hook", "Fala:" e "Detalhes:".</p>
+          <p id="ugc-roteiro-cenas-fotos-vazio" class="ugc-roteiro-destaque-nota" hidden data-i18n="ugc_fotos_por_cena_vazio">Nenhuma cena reconhecida ainda — escreva no roteiro acima no formato "Cena 1 — Gancho", "Fala:" e "Detalhes:".</p>
         </div>
 
           </div>
@@ -4583,7 +4587,11 @@
     let filtroRoteirosStatus = '';
     let filtroRoteirosDestino = ''; // '' = todos | 'portfolio' | 'marca'
     let filtroRoteirosNicho = ''; // '' = tela dos cards de nicho; '__sem__' ou o código do nicho = nicho aberto
-    let filtroRoteirosEntregues = false; // dentro do nicho aberto: false = em andamento, true = aba Entregue
+    let filtroRoteirosEntregues = false;
+    let roteirosVista = 'marca'; // 'marca' = tabela por marca | 'nicho' = cards por nicho
+    try { if (localStorage.getItem('painelRoteirosVista') === 'nicho') roteirosVista = 'nicho'; } catch (e) { /* sem armazenamento */ }
+    const roteirosMarcasAbertas = new Set();
+    let ugcRoteiroRespostasTodas = []; // dentro do nicho aberto: false = em andamento, true = aba Entregue
     let ugcTrabalhoAbertoId = null;
     let ugcTrabalhoSnapshotInicial = '';
     let filtroTrabalhos = 'ativas'; // 'todas' | 'ativas' | 'finalizadas'
@@ -6041,7 +6049,7 @@
         ugc_fotos_por_cena_nota: 'Reconhecido direto do texto do roteiro (linhas que começam com "Cena N —"). Anexa uma ou mais fotos de referência pra cada cena.',
         ugc_modelo_cena: '+ Modelo de cena',
         ugc_modelo_cena_nota: 'Tudo é opcional. Tipo: voz em off, ao vivo, mesma fala ou CTA. Antes da primeira cena, "Referência: link do vídeo". No fim, "Notas de gravação:".',
-        ugc_fotos_por_cena_vazio: 'Nenhuma cena reconhecida ainda — escreva no roteiro acima no formato "Cena 1 — Hook", "Fala:" e "Detalhes:".',
+        ugc_fotos_por_cena_vazio: 'Nenhuma cena reconhecida ainda — escreva no roteiro acima no formato "Cena 1 — Gancho", "Fala:" e "Detalhes:".',
         ugc_adicionar_cor: '+ Adicionar cor',
         ugc_sem_detalhes_ainda: 'Sem detalhes ainda',
         ugc_referencia_rotulo_placeholder: 'Cenário, roupa, item...',
@@ -7681,7 +7689,7 @@
         ugc_fotos_por_cena_nota: 'Recognized straight from the script text (lines starting with "Cena N —"). Attach one or more reference photos to each scene.',
         ugc_modelo_cena: '+ Scene template',
         ugc_modelo_cena_nota: 'All optional. Keep the Portuguese labels. Tipo: voz em off, ao vivo, mesma fala or CTA. Before the first scene, "Referência: video link". At the end, "Notas de gravação:".',
-        ugc_fotos_por_cena_vazio: 'No scene recognized yet — write in the script above using the format "Cena 1 — Hook", "Fala:" and "Detalhes:".',
+        ugc_fotos_por_cena_vazio: 'No scene recognized yet — write in the script above using the format "Cena 1 — Gancho", "Fala:" and "Detalhes:".',
         ugc_adicionar_cor: '+ Add color',
         ugc_sem_detalhes_ainda: 'No details yet',
         ugc_referencia_rotulo_placeholder: 'Setting, outfit, prop...',
@@ -8843,6 +8851,28 @@
           document.querySelectorAll('#ugc-roteiros-destino .cal-filtro-btn').forEach((b) => b.classList.toggle('ativo', b.dataset.destinoRoteiro === filtroRoteirosDestino));
           renderizarRoteiros();
         });
+      });
+      document.querySelectorAll('#ugc-roteiros-vista .cal-filtro-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          roteirosVista = btn.dataset.vistaRoteiro;
+          try { localStorage.setItem('painelRoteirosVista', roteirosVista); } catch (e) { /* sem armazenamento */ }
+          renderizarRoteiros();
+        });
+      });
+      document.getElementById('ugc-roteiros-grade').addEventListener('click', (e) => {
+        const marcaLinha = e.target.closest('[data-rtab-marca]');
+        if (marcaLinha) {
+          const chave = marcaLinha.dataset.rtabMarca;
+          if (roteirosMarcasAbertas.has(chave)) roteirosMarcasAbertas.delete(chave); else roteirosMarcasAbertas.add(chave);
+          renderizarRoteiros();
+          return;
+        }
+        const abrirRoteiro = e.target.closest('[data-rtab-abrir]');
+        if (abrirRoteiro) {
+          const roteiro = ugcRoteirosCache.find((r) => r.id === abrirRoteiro.dataset.rtabAbrir);
+          if (roteiro) abrirModalRoteiro(roteiro);
+          return;
+        }
       });
       document.getElementById('ugc-roteiros-grade').addEventListener('click', (e) => {
         const abrir = e.target.closest('[data-abrir-nicho]');
@@ -11665,6 +11695,7 @@
         if (chegouNovidade) {
           const comentarios = await Auth.sb.from('ugc_roteiro_comentarios').select('*');
           if (!comentarios.error) ugcRoteiroComentariosCache = comentarios.data;
+          await ugcCarregarRespostasTodas();
         }
         renderizarRoteiros();
         renderizarAtencaoDashboard();
@@ -18848,6 +18879,7 @@ Antes de desistir de [resultado], vê isso.`;
         ugcOrcPagina = orcamento.find((o) => !o.tipo || o.tipo === 'padrao') || null;
         ugcOrcPaginaBF = orcamento.find((o) => o.tipo === 'blackfriday') || null;
         renderizarUGC();
+        ugcCarregarRespostasTodas();
       } catch (err) {
         console.error('Erro ao carregar UGC/Publi:', err);
       }
@@ -20432,11 +20464,12 @@ Antes de desistir de [resultado], vê isso.`;
       ugcCarregarFormatos();
       ugcCarregarEditorBlocos();
       const lista = document.getElementById('ugc-roteiros-grade');
+      document.querySelectorAll('#ugc-roteiros-vista .cal-filtro-btn').forEach((b) => b.classList.toggle('ativo', b.dataset.vistaRoteiro === roteirosVista));
       const termo = filtroRoteirosTexto.trim().toLowerCase();
       const filtrados = ugcRoteirosCache.filter((r) => {
         if (filtroRoteirosStatus && (r.status || 'Rascunho') !== filtroRoteirosStatus) return false;
         if (filtroRoteirosDestino && destinoDoRoteiro(r) !== filtroRoteirosDestino) return false;
-        if (ugcRoteiroNichoOk && filtroRoteirosNicho && (filtroRoteirosNicho === '__sem__' ? !!r.nicho : r.nicho !== filtroRoteirosNicho)) return false;
+        if (roteirosVista === 'nicho' && ugcRoteiroNichoOk && filtroRoteirosNicho && (filtroRoteirosNicho === '__sem__' ? !!r.nicho : r.nicho !== filtroRoteirosNicho)) return false;
         if (!termo) return true;
         return [r.marca, r.produto, r.campanha].some((v) => (v || '').toLowerCase().includes(termo));
       });
@@ -20447,9 +20480,13 @@ Antes de desistir de [resultado], vê isso.`;
           ? tr(semNadaAinda ? 'ugc_nenhum_roteiro' : 'ugc_nenhum_roteiro_filtro')
           : `${filtrados.length} ${tr(filtrados.length === 1 ? 'ugc_roteiro_singular' : 'ugc_roteiro_plural')}.`;
 
-      if (filtrados.length === 0 && !(ugcRoteiroNichoOk && filtroRoteirosNicho)) {
+      if (filtrados.length === 0 && (roteirosVista === 'marca' || !(ugcRoteiroNichoOk && filtroRoteirosNicho))) {
         lista.className = 'ugc-roteiros-grade';
         lista.innerHTML = `<p class="texto-vazio">${tr(semNadaAinda ? 'ugc_nenhum_roteiro' : 'ugc_nenhum_roteiro_filtro')}</p>`;
+        return;
+      }
+      if (roteirosVista === 'marca') {
+        renderizarRoteirosTabela(lista, filtrados);
         return;
       }
       lista.innerHTML = '';
@@ -20512,6 +20549,121 @@ Antes de desistir de [resultado], vê isso.`;
           (entregues ? `<span class="ugc-nicho-card-entregues">${entregues} ${entregues === 1 ? 'entregue' : 'entregues'}</span>` : '');
         lista.appendChild(card);
       });
+    }
+
+    // Rótulo da cena: a palavra "Hook" aparece como "Gancho" (só na tela; o resto do texto fica como está).
+    const ugcRotuloCena = (t) => (/^\s*hook\s*$/i.test(String(t || '')) ? 'Gancho' : t);
+
+    // ---- Roteiros em tabela por marca (uma linha por marca; clicar abre os roteiros dela) ----
+    // O que a marca fez em cada roteiro vem do que o painel já guarda: cenas aprovadas, aberturas do link,
+    // comentários e sugestões ainda sem resolver.
+    async function ugcCarregarRespostasTodas() {
+      try {
+        const [respostas, cenas] = await Promise.all([
+          Auth.sb.from('ugc_roteiro_respostas').select('*'),
+          Auth.sb.from('ugc_roteiro_cenas').select('*'),
+        ]);
+        if (!respostas.error) ugcRoteiroRespostasTodas = respostas.data || [];
+        if (!cenas.error && cenas.data) ugcRoteiroCenasCache = cenas.data;
+      } catch (err) {
+        console.error('Erro ao carregar as respostas das marcas:', err);
+      }
+      renderizarRoteiros();
+    }
+
+    function ugcResumoRoteiro(r) {
+      const cenas = ugcRoteiroCenasCache.filter((c) => c.roteiro_id === r.id);
+      const aprovadas = cenas.filter((c) => c.status_marca === 'aprovada').length;
+      const aberturas = ugcRoteiroVisualizacoesCache.filter((v) => v.roteiro_id === r.id);
+      const ultima = aberturas.reduce((m, v) => (v.created_at > m ? v.created_at : m), '');
+      const pendentes = ugcRoteiroRespostasTodas.filter((p) => p.roteiro_id === r.id && !p.resolvida_em);
+      const comentarios = pendentes.filter((p) => p.tipo === 'comentario').length + ugcRoteiroComentariosCache.filter((c) => c.roteiro_id === r.id).length;
+      const sugestoes = pendentes.filter((p) => p.tipo === 'sugestao').length;
+      return { status: r.status || 'Rascunho', cenas: cenas.length, aprovadas, aberturas: aberturas.length, ultima, comentarios, sugestoes, novo: !!ugcTipoNovidade(r) };
+    }
+
+    function ugcDataHoraCurta(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ', ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function ugcAprovacaoDoRoteiro(s) {
+      if (s.status === 'Aprovado' || s.status === 'Entregue' || s.status === 'Ajustes pedidos' || s.status === 'Rascunho') return { texto: traduzirStatusRoteiro(s.status), classe: classeStatusRoteiro(s.status) };
+      if (s.aprovadas > 0 && s.cenas > 0) return { texto: s.aprovadas + ' de ' + s.cenas + (s.cenas === 1 ? ' cena aprovada' : ' cenas aprovadas'), classe: 'ugc-status-producao' };
+      return { texto: traduzirStatusRoteiro(s.status), classe: classeStatusRoteiro(s.status) };
+    }
+
+    function ugcAprovacaoDaMarca(resumos) {
+      const n = resumos.length;
+      const aprovados = resumos.filter((s) => s.status === 'Aprovado' || s.status === 'Entregue').length;
+      if (resumos.some((s) => s.status === 'Ajustes pedidos')) return { texto: 'Ajustes pedidos', classe: 'ugc-status-cancelado' };
+      if (aprovados === n) return { texto: n === 1 ? 'Aprovado' : 'Todos aprovados', classe: 'ugc-status-pago' };
+      if (aprovados > 0) return { texto: aprovados + ' de ' + n + ' aprovados', classe: 'ugc-status-producao' };
+      if (resumos.some((s) => s.status === 'Enviado')) return { texto: 'Enviado', classe: 'ugc-status-producao' };
+      return { texto: 'Rascunho', classe: 'ugc-status-inicial' };
+    }
+
+    function ugcColunasRoteiro(s, enviadoAlgum) {
+      const aprov = ugcAprovacaoDoRoteiro(s);
+      const abriu = s.aberturas ? s.aberturas + 'x · ' + ugcDataHoraCurta(s.ultima) : enviadoAlgum ? 'Ainda não abriu' : '';
+      const pend = [
+        s.comentarios ? '<span>' + s.comentarios + (s.comentarios === 1 ? ' comentário' : ' comentários') + '</span>' : '',
+        s.sugestoes ? '<span class="rtab-sugestao">' + s.sugestoes + (s.sugestoes === 1 ? ' sugestão' : ' sugestões') + '</span>' : '',
+      ].join('');
+      return { aprov, abriu, pend };
+    }
+
+    function renderizarRoteirosTabela(lista, filtrados) {
+      lista.className = 'rtab';
+      const grupos = new Map();
+      [...filtrados].sort((a, b) => b.created_at.localeCompare(a.created_at)).forEach((r) => {
+        const chave = String(r.marca || '').trim().toLowerCase() || '__sem__';
+        if (!grupos.has(chave)) grupos.set(chave, []);
+        grupos.get(chave).push(r);
+      });
+      let h = '<div class="rtab-linha rtab-cab"><span>Marca</span><span>Roteiros</span><span>Aprovação</span><span>Marca abriu</span><span>Pendências</span><span></span></div>';
+      grupos.forEach((roteiros, chave) => {
+        const resumos = roteiros.map(ugcResumoRoteiro);
+        const aberta = roteirosMarcasAbertas.has(chave);
+        const aprov = ugcAprovacaoDaMarca(resumos);
+        const aberturas = resumos.reduce((t, s) => t + s.aberturas, 0);
+        const ultima = resumos.reduce((m, s) => (s.ultima > m ? s.ultima : m), '');
+        const coment = resumos.reduce((t, s) => t + s.comentarios, 0);
+        const sug = resumos.reduce((t, s) => t + s.sugestoes, 0);
+        const enviado = resumos.some((s) => s.status !== 'Rascunho');
+        const abriu = aberturas ? aberturas + 'x · ' + ugcDataHoraCurta(ultima) : enviado ? 'Ainda não abriu' : '';
+        const rgb = roteiros.map((r) => hexParaRgb(r.marca_cor)).find(Boolean);
+        const nome = roteiros[0].marca || tr('ugc_sem_marca');
+        h +=
+          '<button type="button" class="rtab-linha rtab-marca-linha' + (aberta ? ' rtab-aberta' : '') + '" data-rtab-marca="' + escapeHtml(chave) + '" aria-expanded="' + aberta + '">' +
+          '<span class="rtab-nome"><svg class="rtab-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>' +
+          '<span class="rtab-bolinha"' + (rgb ? ' style="background:rgb(' + rgb + ')"' : '') + '></span><span>' + escapeHtml(nome) + '</span>' +
+          (resumos.some((s) => s.novo) ? '<span class="rtab-novo">Novo</span>' : '') + '</span>' +
+          '<span data-r="Roteiros">' + roteiros.length + '</span>' +
+          '<span data-r="Aprovação"><span class="ugc-status-pill ' + aprov.classe + '">' + escapeHtml(aprov.texto) + '</span></span>' +
+          '<span class="rtab-quando" data-r="Marca abriu">' + (abriu ? escapeHtml(abriu) : '<span class="rtab-vazio">&ndash;</span>') + '</span>' +
+          '<span class="rtab-pend" data-r="Pendências">' + ((coment ? '<span>' + coment + (coment === 1 ? ' comentário' : ' comentários') + '</span>' : '') + (sug ? '<span class="rtab-sugestao">' + sug + (sug === 1 ? ' sugestão' : ' sugestões') + '</span>' : '') || '<span class="rtab-vazio" style="background:none;padding:0">&ndash;</span>') + '</span>' +
+          '<span></span></button>';
+        if (aberta) {
+          h += '<div class="rtab-filhos">';
+          roteiros.forEach((r, i) => {
+            const s = resumos[i];
+            const col = ugcColunasRoteiro(s, s.status !== 'Rascunho');
+            const titulo = [r.produto, r.categoria].filter(Boolean).join(' · ') || tr('ugc_sem_detalhes_ainda');
+            h +=
+              '<div class="rtab-linha rtab-filho">' +
+              '<span class="rtab-nome"><span>' + escapeHtml(titulo) + '</span></span>' +
+              '<span class="rtab-quando" data-r="Cenas">' + (s.cenas ? s.cenas + (s.cenas === 1 ? ' cena' : ' cenas') : '') + '</span>' +
+              '<span data-r="Aprovação"><span class="ugc-status-pill ' + col.aprov.classe + '">' + escapeHtml(col.aprov.texto) + '</span></span>' +
+              '<span class="rtab-quando" data-r="Marca abriu">' + (col.abriu ? escapeHtml(col.abriu) : '<span class="rtab-vazio">&ndash;</span>') + '</span>' +
+              '<span class="rtab-pend" data-r="Pendências">' + (col.pend || '<span class="rtab-vazio" style="background:none;padding:0">&ndash;</span>') + '</span>' +
+              '<button type="button" class="cal-btn rtab-abrir" data-rtab-abrir="' + escapeHtml(r.id) + '">Abrir</button></div>';
+          });
+          h += '</div>';
+        }
+      });
+      lista.innerHTML = h;
     }
 
     function criarCardRoteiro(roteiro) {
@@ -21116,7 +21268,7 @@ Antes de desistir de [resultado], vê isso.`;
             <div class="ugc-roteiro-cena-fotos-item">
               <div class="ugc-roteiro-cena-fotos-cabecalho">
                 <span class="ugc-roteiro-cena-fotos-numero">Cena ${i + 1}</span>
-                ${c.funcao_cena ? `<span class="ugc-roteiro-cena-fotos-funcao">${escapeHtml(c.funcao_cena)}</span>` : ''}
+                ${c.funcao_cena ? `<span class="ugc-roteiro-cena-fotos-funcao">${escapeHtml(ugcRotuloCena(c.funcao_cena))}</span>` : ''}
               </div>
               <div class="ugc-moodboard-canvas" id="ugc-cena-fotos-canvas-${i}"></div>
               <div class="ugc-moodboard-controles" id="ugc-cena-fotos-lista-${i}"></div>
@@ -21315,7 +21467,7 @@ Antes de desistir de [resultado], vê isso.`;
         .map((c) =>
           ugcNovoBloco({
             id: c.id,
-            titulo: c.funcao_cena || '',
+            titulo: ugcRotuloCena(c.funcao_cena) || '',
             tempo: c.faixa_tempo || '',
             fala: c.fala || '',
             acao: c.descricao_cena || '',
@@ -21389,7 +21541,7 @@ Antes de desistir de [resultado], vê isso.`;
     function ugcBlocosParaTexto(blocos) {
       return blocos
         .map((b, i) => {
-          const linhas = [`Cena ${i + 1} — ${b.titulo.trim() || 'Cena ' + (i + 1)}`];
+          const linhas = [`Cena ${i + 1} — ${ugcRotuloCena(b.titulo.trim()) || 'Cena ' + (i + 1)}`];
           if (b.tempo.trim()) linhas.push(`Tempo: ${b.tempo.trim()}`);
           if (b.fala.trim()) linhas.push(`Fala: ${b.fala.trim()}`);
           const detalhes = [b.acao.trim(), b.broll.trim() && `B-roll: ${b.broll.trim()}`, b.texto.trim() && `Texto na tela: ${b.texto.trim()}`].filter(Boolean);
@@ -21620,7 +21772,7 @@ Antes de desistir de [resultado], vê isso.`;
 
       if (ugcRoteiroBlocos.length) {
         h += `<div class="rt-f-sec"><h5><i>${num()}</i> Roteiro cena a cena</h5>`;
-        h += `<div class="rt-f-tempos">${ugcRoteiroBlocos.map((b, i) => `<span><b>${i + 1} · ${escapeHtml(b.titulo || 'Cena')}</b>${escapeHtml(b.tempo || '')}</span>`).join('')}</div>`;
+        h += `<div class="rt-f-tempos">${ugcRoteiroBlocos.map((b, i) => `<span><b>${i + 1} · ${escapeHtml(ugcRotuloCena(b.titulo) || 'Cena')}</b>${escapeHtml(b.tempo || '')}</span>`).join('')}</div>`;
         h += ugcRoteiroBlocos
           .map((b, i) => {
             const tempo = conta(b.tempo);
@@ -21628,7 +21780,7 @@ Antes de desistir de [resultado], vê isso.`;
             conta(b.acao);
             conta(b.enquadramento);
             return (
-              `<div class="rt-f-cena"><div class="rt-f-cena-topo"><span class="rt-f-cena-n">${String(i + 1).padStart(2, '0')}</span><span class="rt-f-cena-t">${escapeHtml(b.titulo || 'Cena ' + (i + 1))}</span>${tempo ? `<span class="rt-f-pilula">${escapeHtml(tempo)}</span>` : ''}${ugcRoteiroSituacoes[b.id] ? ugcSeloSituacao(ugcRoteiroSituacoes[b.id]) : ''}</div>` +
+              `<div class="rt-f-cena"><div class="rt-f-cena-topo"><span class="rt-f-cena-n">${String(i + 1).padStart(2, '0')}</span><span class="rt-f-cena-t">${escapeHtml(ugcRotuloCena(b.titulo) || 'Cena ' + (i + 1))}</span>${tempo ? `<span class="rt-f-pilula">${escapeHtml(tempo)}</span>` : ''}${ugcRoteiroSituacoes[b.id] ? ugcSeloSituacao(ugcRoteiroSituacoes[b.id]) : ''}</div>` +
               (fala ? `<div class="rt-f-fala">${escapeHtml(fala)}</div>` : '') +
               grade([['Ação da criadora', b.acao], ['Enquadramento', b.enquadramento], ['B-roll', b.broll], ['Texto na tela', b.texto]]) +
               (b.fotos && b.fotos.length ? `<div class="rt-f-fotos${b.fotos.length === 1 ? ' uma' : ''}">${b.fotos.map((f) => `<figure><img src="${escapeHtml(f.url)}" alt="">${f.rotulo ? `<figcaption>${escapeHtml(f.rotulo)}</figcaption>` : ''}</figure>`).join('')}</div>` : '') +
@@ -22061,6 +22213,7 @@ Antes de desistir de [resultado], vê isso.`;
     function fecharModalRoteiroForcado() {
       ugcRoteiroAbertoId = null;
       document.getElementById('ugc-modal-roteiro-overlay').hidden = true;
+      ugcCarregarRespostasTodas();
     }
 
     async function salvarModalRoteiro(opcoes) {
@@ -22122,7 +22275,7 @@ Antes de desistir de [resultado], vê isso.`;
             p_cenas: ugcRoteiroBlocos.map((b, i) => ({
               id: b.id,
               ordem: i,
-              funcao_cena: b.titulo.trim() || null,
+              funcao_cena: ugcRotuloCena(b.titulo.trim()) || null,
               faixa_tempo: b.tempo.trim() || null,
               fala: b.fala.trim() || null,
               descricao_cena: b.acao.trim() || null,

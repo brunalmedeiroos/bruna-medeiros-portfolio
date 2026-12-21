@@ -69,7 +69,7 @@ h3{font-family:var(--display);font-weight:700;font-size:16px;line-height:1.25}
 .pill.ok{background:#DDF0E8;color:#1F6B4E} .pill.warn{background:#F7EBD2;color:#85570F} .pill.bad{background:#F6DEDB;color:#8E332C}
 .hero .pill{background:rgba(255,255,255,.6);color:var(--ink)}
 label.lbl{font-size:11.5px;font-weight:700;display:block;margin-bottom:4px}
-input[type=text],input[type=number],input[type=date],input[type=time],select,textarea{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.7);font-size:14px;font-weight:500}
+input[type=text],input[type=email],input[type=password],input[type=number],input[type=date],input[type=time],select,textarea{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.7);font-size:14px;font-weight:500}
 textarea{min-height:90px;resize:vertical}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .list{display:flex;flex-direction:column}
@@ -127,11 +127,45 @@ details[open] summary{margin-bottom:10px}
 .avt{display:flex;align-items:center;gap:10px;font-weight:700}
 .avt input{width:22px;height:22px;accent-color:#4A9BBB}
 input[type=checkbox]{min-height:0}
+body.checking .app,body.checking .tabbar,body.locked .app,body.locked .tabbar{display:none}
+#lock{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--cream);z-index:80;overflow:auto}
+#lock[hidden]{display:none}
+.lk-card{width:100%;max-width:400px;background:var(--white);border:1px solid rgba(4,70,93,.06);border-radius:22px;box-shadow:0 20px 45px rgba(4,70,93,.16);padding:40px 28px;display:flex;flex-direction:column;gap:14px}
+.lk-card .logo{text-align:center}
+.lk-card h1{font-family:var(--body);font-weight:700;font-size:20px;text-align:center}
+.lk-card .subtitle{text-align:center;color:var(--ink70);font-size:13px;margin-top:-6px}
+.lk-card form{display:flex;flex-direction:column;gap:12px}
+.lk-card form[hidden],.lk-card [hidden]{display:none}
+.lk-pass{position:relative}
+.lk-pass input{padding-right:48px}
+.lk-eye{position:absolute;top:50%;right:6px;transform:translateY(-50%);width:36px;height:36px;display:grid;place-items:center;color:var(--ink70);border-radius:10px}
+.lk-eye svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.lk-link{align-self:center;font-size:12.5px;font-weight:600;text-decoration:underline;color:var(--ink70)}
 a{color:var(--ink);font-weight:700}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
-<body>
+<body class="checking locked">
+<div id="lock" hidden>
+  <div class="lk-card">
+    <div class="logo">GLUP<small>by LECALISTO</small></div>
+    <h1>Acesso restrito</h1>
+    <p class="subtitle">Faça login para abrir o seu GLUP.</p>
+    <div id="lk-erro" class="badbox" role="alert" hidden></div>
+    <div id="lk-ok" class="warnbox" role="status" hidden></div>
+    <form id="lk-form">
+      <div><label class="lbl" for="lk-email">E-mail</label><input type="email" id="lk-email" autocomplete="username" required placeholder="voce@email.com"></div>
+      <div><label class="lbl" for="lk-senha">Senha</label><div class="lk-pass"><input type="password" id="lk-senha" autocomplete="current-password" required placeholder="Sua senha"><button type="button" class="lk-eye" id="lk-eye" aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
+      <button type="submit" class="btn block" id="lk-entrar">Entrar</button>
+      <a href="#" class="lk-link" id="lk-esqueci">Esqueci minha senha</a>
+    </form>
+    <form id="lk-rec" hidden>
+      <div><label class="lbl" for="lk-email-rec">E-mail</label><input type="email" id="lk-email-rec" required placeholder="voce@email.com"></div>
+      <button type="submit" class="btn block" id="lk-enviar">Enviar link de recuperação</button>
+      <a href="#" class="lk-link" id="lk-voltar">Voltar para o login</a>
+    </form>
+  </div>
+</div>
 <div class="app">
   <header>
     <div class="logo">GLUP<small>by LECALISTO</small></div>
@@ -559,7 +593,7 @@ function renderModal(){
      '<div><label class="lbl" for="ssh">Shampoo base (dias leves)</label><select id="ssh">'+Object.keys(SHAMP).map(k=>'<option value="'+k+'" '+(s.shampoo===k?'selected':'')+'>'+SHAMP[k]+'</option>').join('')+'</select><p class="tiny muted" style="margin-top:4px">Escolhi o Metal Detox por ser para cabelo com química. Troque se preferir.</p></div>'+
      '<div class="row"><button class="btn sec grow" data-act="closeModal">Fechar</button><button class="btn grow" data-act="saveSettings">Salvar</button></div><div class="divider"></div>'+
      '<div><label class="lbl">Backup dos dados</label><button class="btn sec block" data-act="exportData">Copiar meus dados</button></div><div><label class="lbl" for="simp">Restaurar de um backup</label><textarea id="simp" placeholder="Cole aqui o texto copiado"></textarea><button class="btn sec block" style="margin-top:8px" data-act="importData">Restaurar</button></div>'+
-     '<button class="btn danger block" data-act="wipe">Apagar tudo</button>';
+     '<button class="btn sec block" data-act="avLogout">Sair do GLUP</button><button class="btn danger block" data-act="wipe">Apagar tudo</button>';
   } else if(m.type==='avisos'){
     body=avisosBody(m);
   } else if(m.type==='wipe'){
@@ -766,7 +800,7 @@ function avisosBody(m){
     linhaCfg('av-ag','Água, em horários sorteados',c.agua,'<span class="small muted">Quantas?</span><input type="number" id="av-ag-q" value="'+c.agua.qtd+'" min="1" max="12" style="width:70px"><span class="small muted">entre</span>'+hh('av-ag-i',c.agua.inicio)+'<span class="small muted">e</span>'+hh('av-ag-f',c.agua.fim))+
     '</div><p class="tiny muted">Os horários são de Brasília (Fortaleza). Os horários de água mudam todo dia, mas ficam dentro desse intervalo.</p>'+
     '<div class="row"><button class="btn sec grow" data-act="closeModal">Fechar</button><button class="btn grow" data-act="avSalvar">Salvar horários</button></div>'+
-    '<button class="btn ghost" data-act="avLogout">Sair da conta ('+esc(st.email||'')+')</button>';
+    '<button class="btn ghost" data-act="avLogout">Sair do GLUP ('+esc(st.email||'')+')</button>';
   return b;
 }
 function lerCfg(){
@@ -788,7 +822,7 @@ Object.assign(ACT,{
     if(r.error){ ui.modal.st.msg={t:'erro',x:r.error.message==='Invalid login credentials'?'E-mail ou senha incorretos.':'Não consegui entrar. Tente de novo.'}; renderModal(); return; }
     abrirAvisos({t:'ok',x:'Você entrou. Agora toque em Ativar avisos.'});
   },
-  async avLogout(){ try{await sb.auth.signOut();}catch(e){} abrirAvisos({t:'ok',x:'Você saiu da conta. Os avisos já ativados continuam chegando.'}); },
+  avLogout(){ sair(); },
   async avAtivar(){
     if(ehIOS()&&!ehApp()){ ui.modal.st.msg={t:'erro',x:'Instale o GLUP na Tela de Início e abra por lá para ativar.'}; renderModal(); return; }
     if(!pushOk()){ ui.modal.st.msg={t:'erro',x:'Este navegador não suporta notificações.'}; renderModal(); return; }
@@ -832,10 +866,59 @@ Object.assign(ACT,{
 /* ================= Início ================= */
 if(S.settings.lavagem!=='todo-dia'&&!S.settings.anchor){S.settings.anchor=todayK();}
 
-const qa=new URLSearchParams(location.search).get('aba');
-if(qa&&TABS.some(t=>t[0]===qa)) ui.tab=qa;
-render();
-registerSW();
+/* ================= Login (só a dona do painel entra) ================= */
+const DONO_UID='a2323d3f-e342-458d-b7f9-7b8ef0f1025f';
+let iniciado=false;
+function iniciar(){
+  if(iniciado) return; iniciado=true;
+  const qa=new URLSearchParams(location.search).get('aba');
+  if(qa&&TABS.some(t=>t[0]===qa)) ui.tab=qa;
+  render(); registerSW();
+}
+const L=id=>document.getElementById(id);
+function lkMsg(tipo,txt){ L('lk-erro').hidden=true; L('lk-ok').hidden=true; if(!txt) return; const el=L(tipo==='erro'?'lk-erro':'lk-ok'); el.textContent=txt; el.hidden=false; }
+function mostrarLogin(msg){
+  document.body.classList.remove('checking'); document.body.classList.add('locked');
+  L('lock').hidden=false; L('lk-senha').value=''; L('lk-form').hidden=false; L('lk-rec').hidden=true; lkMsg('erro',msg||'');
+}
+function liberar(){ document.body.classList.remove('checking','locked'); L('lock').hidden=true; iniciar(); }
+async function sair(){ try{ if(sb) await sb.auth.signOut(); }catch(e){} ui.modal=null; renderModal(); mostrarLogin(''); }
+async function gate(){
+  let ok=false;
+  try{
+    if(sb){
+      const {data}=await sb.auth.getSession();
+      if(data&&data.session){ ok=data.session.user.id===DONO_UID; if(!ok) await sb.auth.signOut(); }
+    }
+  }catch(e){}
+  if(ok) liberar(); else mostrarLogin(sb?'':'Não consegui carregar o login. Confira a internet e abra de novo.');
+}
+L('lk-form').addEventListener('submit',async e=>{
+  e.preventDefault(); lkMsg('');
+  if(!sb){ lkMsg('erro','Não consegui carregar o login. Confira a internet e tente de novo.'); return; }
+  const btn=L('lk-entrar'); btn.disabled=true; btn.textContent='Entrando...';
+  try{
+    const r=await sb.auth.signInWithPassword({email:L('lk-email').value.trim(),password:L('lk-senha').value});
+    if(r.error) lkMsg('erro',r.error.message==='Invalid login credentials'?'E-mail ou senha incorretos.':'Não foi possível entrar. Tente novamente.');
+    else if(r.data.user.id!==DONO_UID){ await sb.auth.signOut(); lkMsg('erro','Esta conta não tem acesso ao GLUP.'); }
+    else { L('lk-senha').value=''; liberar(); }
+  }catch(err){ lkMsg('erro','Não foi possível entrar. Confira a internet e tente novamente.'); }
+  btn.disabled=false; btn.textContent='Entrar';
+});
+L('lk-rec').addEventListener('submit',async e=>{
+  e.preventDefault(); lkMsg('');
+  const btn=L('lk-enviar'); btn.disabled=true; btn.textContent='Enviando...';
+  try{
+    const r=await sb.auth.resetPasswordForEmail(L('lk-email-rec').value.trim());
+    if(r.error) throw r.error; lkMsg('ok','Enviamos um link de recuperação para o seu e-mail.');
+  }catch(err){ lkMsg('erro','Não foi possível enviar o link. Verifique o e-mail informado.'); }
+  btn.disabled=false; btn.textContent='Enviar link de recuperação';
+});
+L('lk-esqueci').addEventListener('click',e=>{ e.preventDefault(); lkMsg(''); L('lk-form').hidden=true; L('lk-rec').hidden=false; });
+L('lk-voltar').addEventListener('click',e=>{ e.preventDefault(); lkMsg(''); L('lk-rec').hidden=true; L('lk-form').hidden=false; });
+L('lk-eye').addEventListener('click',()=>{ const i=L('lk-senha'),on=i.type==='password'; i.type=on?'text':'password'; L('lk-eye').setAttribute('aria-pressed',on); L('lk-eye').setAttribute('aria-label',on?'Ocultar senha':'Mostrar senha'); });
+if(sb) sb.auth.onAuthStateChange(ev=>{ if(ev==='SIGNED_OUT'&&iniciado) mostrarLogin(''); });
+gate();
 </script>
 </body>
 </html>

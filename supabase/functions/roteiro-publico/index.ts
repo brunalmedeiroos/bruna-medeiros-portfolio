@@ -98,7 +98,14 @@ export default {
       if (!r.error && r.data?.marca_envio_em) envio = { em: r.data.marca_envio_em, tipo: r.data.marca_envio_tipo, autor: r.data.marca_envio_autor };
     }
 
+    // briefing próprio do roteiro (roteiro-briefing.sql). Sem o SQL, a página usa o briefing da marca.
+    let briefing: string | null = null;
+    {
+      const r = await ctx.supabaseAdmin.from("ugc_roteiros").select("briefing").eq("id", id).maybeSingle();
+      if (!r.error && typeof r.data?.briefing === "string" && r.data.briefing.trim()) briefing = r.data.briefing;
+    }
+
     const { share_token: _descartado, share_expira_em: _tambemDescartado, ...roteiroSeguro } = roteiro;
-    return jsonResponse({ ok: true, roteiro: roteiroSeguro, cenas, respostas, respostas_ativas: respostasAtivas, envio });
+    return jsonResponse({ ok: true, roteiro: roteiroSeguro, cenas, respostas, respostas_ativas: respostasAtivas, envio, briefing });
   }),
 };

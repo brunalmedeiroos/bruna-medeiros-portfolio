@@ -1785,9 +1785,16 @@
     return '<li>' + escapeHtml(texto) + '</li>';
   }
 
-  function pintarBriefing(b, onde) {
+  var briefingDoRoteiro = false;
+
+  function pintarBriefing(b, proprio) {
+    // o briefing do próprio roteiro tem prioridade sobre o geral da marca, mesmo que o geral chegue depois
+    if (proprio) briefingDoRoteiro = true;
+    else if (briefingDoRoteiro) return;
     var obs = document.getElementById('marca-obs');
     var ref = document.getElementById('marca-ref');
+    obs.hidden = true; obs.innerHTML = '';
+    ref.hidden = true; ref.innerHTML = '';
     var l = lerBriefing(b);
     if (l.obs || l.solto) {
       obs.innerHTML = '<div class="marca-cartao"><h2>Observação principal do briefing</h2><p>' + escapeHtml(l.obs || l.solto) + '</p></div>';
@@ -1888,6 +1895,7 @@
     .then(function (r) { return r.json(); })
     .then(function (resp) {
       if (!resp || !resp.ok) throw new Error(resp && resp.error === 'link expirado' ? 'expirado' : 'invalido');
+      if (resp.briefing) pintarBriefing(resp.briefing, true);
       var lido = extrairRoteiroDoConteudo(resp.roteiro.conteudo);
       var cenasJuntas = resp.roteiro.modelo_blocos ? resp.cenas || [] : juntarCenas(lido.cenas, resp.cenas);
       if (cenasJuntas.length) {

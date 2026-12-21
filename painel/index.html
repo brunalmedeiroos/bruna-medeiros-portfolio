@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../painel-admin/css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261222d">
+<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261222e">
 <link rel="stylesheet" href="../painel-admin/css/planner.css?v=20261215a">
 <link rel="stylesheet" href="../painel-admin/css/gestao.css?v=20261215a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
@@ -3263,9 +3263,24 @@
         </div>
 
         <p class="rt-ed-desc" id="rt-status-dica">Rascunho: só você vê. Enviado: o roteiro aparece no link da marca, sem precisar mandar o link dele.</p>
+        <details class="rt-marca-pg" id="rt-briefing-roteiro">
+          <summary>Briefing deste roteiro</summary>
+          <p class="rt-ed-desc">Cada roteiro pode ter o seu. A marca vê este briefing junto com o roteiro. Se ficar vazio, vale o briefing geral da marca.</p>
+          <p class="dash-aviso" id="rt-briefing-aviso" hidden>Falta rodar o arquivo roteiro-briefing.sql no Supabase para guardar o briefing de cada roteiro.</p>
+          <div class="cal-form-campo">
+            <label for="ugc-roteiro-briefing">Briefing deste roteiro</label>
+            <textarea id="ugc-roteiro-briefing" rows="9" placeholder="Cole aqui o que o Claude devolver: observação principal, o que pode e não pode falar e as referências."></textarea>
+            <div class="rt-marca-pg-acoes">
+              <button type="button" class="cal-btn" id="rt-briefing-prompt">Copiar prompt</button>
+              <button type="button" class="cal-btn" id="rt-briefing-da-marca">Usar o briefing geral da marca</button>
+              <span class="rt-ed-desc" id="rt-briefing-msg" aria-live="polite"></span>
+            </div>
+          </div>
+        </details>
+
         <details class="rt-marca-pg" id="rt-marca-pg">
-          <summary>Página da marca: logo, briefing e link</summary>
-          <p class="rt-ed-desc">Vale para todos os roteiros desta marca. A marca vê só os roteiros que não estão como Rascunho.</p>
+          <summary>Página da marca: logo, briefing geral e link</summary>
+          <p class="rt-ed-desc">Vale para todos os roteiros desta marca. O briefing geral aparece na página da marca e nos roteiros que não têm briefing próprio. A marca vê só os roteiros que não estão como Rascunho.</p>
           <p class="dash-aviso" id="rt-marca-pg-aviso" hidden>Falta rodar o arquivo roteiro-pagina-marca.sql no Supabase para guardar a logo, o briefing e o link da marca.</p>
           <div class="rt-marca-pg-logo">
             <div class="rt-marca-pg-previa" id="rt-marca-pg-previa"><span>Sem logo</span></div>
@@ -3276,7 +3291,7 @@
             </div>
           </div>
           <div class="cal-form-campo">
-            <label for="rt-marca-pg-briefing">Briefing da marca</label>
+            <label for="rt-marca-pg-briefing">Briefing geral da marca</label>
             <textarea id="rt-marca-pg-briefing" rows="9" placeholder="Cole aqui o que o Claude devolver: observação principal, o que pode e não pode falar e as referências."></textarea>
             <div class="rt-marca-pg-acoes">
               <button type="button" class="cal-btn" id="rt-marca-pg-prompt">Copiar prompt</button>
@@ -22299,6 +22314,9 @@ Antes de desistir de [resultado], vê isso.`;
       return true;
     }
 
+    // a coluna briefing do roteiro só existe depois do roteiro-briefing.sql
+    const ugcBriefingRoteiroOk = () => (ugcRoteirosCache.length ? 'briefing' in ugcRoteirosCache[0] : null);
+
     function ugcMarcaPaginaMensagem(texto) {
       const msg = document.getElementById('rt-marca-pg-msg');
       if (msg) msg.textContent = texto || '';
@@ -22378,6 +22396,28 @@ Antes de desistir de [resultado], vê isso.`;
           window.prompt('Copie o prompt:', UGC_PROMPT_BRIEFING);
         }
       });
+      document.getElementById('rt-briefing-prompt').addEventListener('click', async () => {
+        const msg = document.getElementById('rt-briefing-msg');
+        try {
+          await navigator.clipboard.writeText(UGC_PROMPT_BRIEFING);
+          msg.textContent = 'Prompt copiado. Cole no Claude junto com o briefing deste roteiro.';
+        } catch (err) {
+          console.error('Não consegui copiar o prompt:', err);
+          window.prompt('Copie o prompt:', UGC_PROMPT_BRIEFING);
+        }
+      });
+      document.getElementById('rt-briefing-da-marca').addEventListener('click', () => {
+        const msg = document.getElementById('rt-briefing-msg');
+        const pagina = ugcPaginaDaMarca(document.getElementById('ugc-roteiro-marca').value);
+        if (!pagina || !pagina.briefing) {
+          msg.textContent = 'A marca ainda não tem briefing geral.';
+          return;
+        }
+        const campo = document.getElementById('ugc-roteiro-briefing');
+        campo.value = pagina.briefing;
+        campo.dispatchEvent(new Event('input', { bubbles: true }));
+        msg.textContent = 'Briefing da marca copiado para este roteiro. Ajuste o que for diferente e salve o roteiro.';
+      });
       document.getElementById('rt-marca-pg-salvar').addEventListener('click', async () => {
         try {
           const texto = document.getElementById('rt-marca-pg-briefing').value.trim();
@@ -22445,6 +22485,11 @@ Antes de desistir de [resultado], vê isso.`;
       document.getElementById('ugc-roteiro-produto').value = roteiro ? roteiro.produto || '' : '';
       document.getElementById('ugc-roteiro-categoria').value = roteiro ? roteiro.categoria || '' : '';
       document.getElementById('ugc-roteiro-conceito').value = roteiro ? roteiro.conceito || '' : '';
+      document.getElementById('ugc-roteiro-briefing').value = roteiro ? roteiro.briefing || '' : '';
+      document.getElementById('rt-briefing-roteiro').open = !!(roteiro && roteiro.briefing);
+      document.getElementById('rt-briefing-aviso').hidden = ugcBriefingRoteiroOk() !== false;
+      document.getElementById('ugc-roteiro-briefing').disabled = ugcBriefingRoteiroOk() === false;
+      document.getElementById('rt-briefing-msg').textContent = '';
       document.getElementById('ugc-roteiro-direcao-cenario').value = roteiro ? roteiro.direcao_cenario || '' : '';
       document.getElementById('ugc-roteiro-direcao-luz').value = roteiro ? roteiro.direcao_luz || '' : '';
       document.getElementById('ugc-roteiro-direcao-figurino').value = roteiro ? roteiro.direcao_figurino || '' : '';
@@ -22515,6 +22560,7 @@ Antes de desistir de [resultado], vê isso.`;
         trabalho: document.getElementById('ugc-roteiro-trabalho').value,
         categoria: document.getElementById('ugc-roteiro-categoria').value,
         conceito: document.getElementById('ugc-roteiro-conceito').value,
+        briefing: document.getElementById('ugc-roteiro-briefing').value,
         direcao_cenario: document.getElementById('ugc-roteiro-direcao-cenario').value,
         direcao_luz: document.getElementById('ugc-roteiro-direcao-luz').value,
         direcao_figurino: document.getElementById('ugc-roteiro-direcao-figurino').value,
@@ -22621,6 +22667,7 @@ Antes de desistir de [resultado], vê isso.`;
         trabalho_id: document.getElementById('ugc-roteiro-trabalho').value || null,
         categoria: document.getElementById('ugc-roteiro-categoria').value.trim() || null,
         conceito: document.getElementById('ugc-roteiro-conceito').value.trim() || null,
+        ...(ugcBriefingRoteiroOk() === true ? { briefing: document.getElementById('ugc-roteiro-briefing').value.trim() || null } : {}),
         direcao_cenario: document.getElementById('ugc-roteiro-direcao-cenario').value.trim() || null,
         direcao_luz: document.getElementById('ugc-roteiro-direcao-luz').value.trim() || null,
         direcao_figurino: document.getElementById('ugc-roteiro-direcao-figurino').value.trim() || null,

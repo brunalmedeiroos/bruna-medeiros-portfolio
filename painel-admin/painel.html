@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="css/painel-theme.css?v=20261221b">
+<link rel="stylesheet" href="css/painel-theme.css?v=20261221c">
 <link rel="stylesheet" href="css/planner.css?v=20261215a">
 <link rel="stylesheet" href="css/gestao.css?v=20261215a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
@@ -3264,6 +3264,33 @@
             </div>
           </div>
         </div>
+
+        <details class="rt-marca-pg" id="rt-marca-pg">
+          <summary>Página da marca: logo, briefing e link</summary>
+          <p class="rt-ed-desc">Vale para todos os roteiros desta marca. A marca vê só os roteiros que não estão como Rascunho.</p>
+          <p class="dash-aviso" id="rt-marca-pg-aviso" hidden>Falta rodar o arquivo roteiro-pagina-marca.sql no Supabase para guardar a logo, o briefing e o link da marca.</p>
+          <div class="rt-marca-pg-logo">
+            <div class="rt-marca-pg-previa" id="rt-marca-pg-previa"><span>Sem logo</span></div>
+            <div class="rt-marca-pg-acoes">
+              <button type="button" class="cal-btn" id="rt-marca-pg-logo-subir">Subir logo</button>
+              <button type="button" class="cal-btn" id="rt-marca-pg-logo-remover" hidden>Remover logo</button>
+              <input type="file" id="rt-marca-pg-logo-arquivo" accept="image/*" hidden>
+            </div>
+          </div>
+          <div class="cal-form-campo">
+            <label for="rt-marca-pg-briefing">Briefing da marca</label>
+            <textarea id="rt-marca-pg-briefing" rows="9" placeholder="Cole aqui o que o Claude devolver: observação principal, o que pode e não pode falar e as referências."></textarea>
+            <div class="rt-marca-pg-acoes">
+              <button type="button" class="cal-btn" id="rt-marca-pg-prompt">Copiar prompt</button>
+              <span class="rt-ed-desc">Copie o prompt, envie no Claude junto com o briefing da marca e cole aqui o que ele devolver.</span>
+            </div>
+          </div>
+          <div class="rt-marca-pg-acoes">
+            <button type="button" class="cal-btn cal-btn-primario" id="rt-marca-pg-salvar">Salvar página da marca</button>
+            <button type="button" class="cal-btn" id="rt-marca-pg-link">Copiar link da marca</button>
+            <span class="rt-ed-desc" id="rt-marca-pg-msg" aria-live="polite"></span>
+          </div>
+        </details>
 
         <p class="dash-aviso" id="rt-ed-aviso-sql" hidden>Falta rodar o arquivo roteiro-editor-blocos.sql no Supabase pra guardar o rascunho, as tags, os vários formatos e as cenas em blocos. Enquanto isso, o editor só guarda o texto do roteiro.</p>
         <div class="rt-ed-abas" role="group" aria-label="Escolher lado">
@@ -8837,6 +8864,7 @@
         if (arquivo) anexarBriefingArquivo(arquivo);
       });
       document.getElementById('btn-ugc-novo-roteiro').addEventListener('click', () => abrirModalRoteiro(null));
+      ugcMarcaPaginaLigar();
       document.getElementById('ugc-roteiros-busca').addEventListener('input', (e) => {
         filtroRoteirosTexto = e.target.value;
         renderizarRoteiros();
@@ -8859,7 +8887,28 @@
           renderizarRoteiros();
         });
       });
-      document.getElementById('ugc-roteiros-grade').addEventListener('click', (e) => {
+      document.getElementById('ugc-roteiros-grade').addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-rtab-marca]')) {
+          e.preventDefault();
+          e.target.click();
+        }
+      });
+      document.getElementById('ugc-roteiros-grade').addEventListener('click', async (e) => {
+        const copiarLink = e.target.closest('[data-rtab-link]');
+        if (copiarLink) {
+          e.stopPropagation();
+          const antes = copiarLink.textContent;
+          try {
+            if (ugcMarcaPaginasOk === false) throw new Error('falta o SQL');
+            await ugcCopiarLinkDaMarca(copiarLink.dataset.rtabNome);
+            copiarLink.textContent = 'Link copiado';
+          } catch (err) {
+            console.error('Erro ao copiar o link da marca:', err);
+            copiarLink.textContent = ugcMarcaPaginasOk === false ? 'Falta rodar o SQL' : 'Não deu';
+          }
+          setTimeout(() => { copiarLink.textContent = antes; }, 2200);
+          return;
+        }
         const marcaLinha = e.target.closest('[data-rtab-marca]');
         if (marcaLinha) {
           const chave = marcaLinha.dataset.rtabMarca;
@@ -18880,6 +18929,7 @@ Antes de desistir de [resultado], vê isso.`;
         ugcOrcPaginaBF = orcamento.find((o) => o.tipo === 'blackfriday') || null;
         renderizarUGC();
         ugcCarregarRespostasTodas();
+        ugcCarregarMarcaPaginas();
       } catch (err) {
         console.error('Erro ao carregar UGC/Publi:', err);
       }
@@ -20636,7 +20686,7 @@ Antes de desistir de [resultado], vê isso.`;
         const rgb = roteiros.map((r) => hexParaRgb(r.marca_cor)).find(Boolean);
         const nome = roteiros[0].marca || tr('ugc_sem_marca');
         h +=
-          '<button type="button" class="rtab-linha rtab-marca-linha' + (aberta ? ' rtab-aberta' : '') + '" data-rtab-marca="' + escapeHtml(chave) + '" aria-expanded="' + aberta + '">' +
+          '<div role="button" tabindex="0" class="rtab-linha rtab-marca-linha' + (aberta ? ' rtab-aberta' : '') + '" data-rtab-marca="' + escapeHtml(chave) + '" aria-expanded="' + aberta + '">' +
           '<span class="rtab-nome"><svg class="rtab-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>' +
           '<span class="rtab-bolinha"' + (rgb ? ' style="background:rgb(' + rgb + ')"' : '') + '></span><span>' + escapeHtml(nome) + '</span>' +
           (resumos.some((s) => s.novo) ? '<span class="rtab-novo">Novo</span>' : '') + '</span>' +
@@ -20644,7 +20694,7 @@ Antes de desistir de [resultado], vê isso.`;
           '<span data-r="Aprovação"><span class="ugc-status-pill ' + aprov.classe + '">' + escapeHtml(aprov.texto) + '</span></span>' +
           '<span class="rtab-quando" data-r="Marca abriu">' + (abriu ? escapeHtml(abriu) : '<span class="rtab-vazio">&ndash;</span>') + '</span>' +
           '<span class="rtab-pend" data-r="Pendências">' + ((coment ? '<span>' + coment + (coment === 1 ? ' comentário' : ' comentários') + '</span>' : '') + (sug ? '<span class="rtab-sugestao">' + sug + (sug === 1 ? ' sugestão' : ' sugestões') + '</span>' : '') || '<span class="rtab-vazio" style="background:none;padding:0">&ndash;</span>') + '</span>' +
-          '<span></span></button>';
+          '<button type="button" class="cal-btn rtab-abrir" data-rtab-link="' + escapeHtml(chave) + '" data-rtab-nome="' + escapeHtml(nome) + '">Copiar link</button></div>';
         if (aberta) {
           h += '<div class="rtab-filhos">';
           roteiros.forEach((r, i) => {
@@ -22026,6 +22076,174 @@ Antes de desistir de [resultado], vê isso.`;
       }
     }
 
+    // ---- Página da marca: logo, briefing e um link só com todos os roteiros da marca ----
+    // Uma linha por marca em ugc_marca_paginas (roteiro-pagina-marca.sql). A marca é identificada pelo nome,
+    // sem diferenciar maiúscula e espaço nas pontas.
+    const UGC_PROMPT_BRIEFING = [
+      'Vou te enviar o briefing de uma marca (PDF, texto ou prints). Leia tudo e organize SÓ o que está escrito nele, sem inventar nada.',
+      'Responda neste formato exato, em português simples, sem enfeites e sem travessão:',
+      '',
+      'OBSERVAÇÃO PRINCIPAL:',
+      '(2 a 4 frases com o ponto mais importante do briefing: o que a marca mais quer que o vídeo transmita)',
+      '',
+      'PODE FALAR:',
+      '- (um item por linha: mensagens, benefícios, palavras e frases que a marca quer)',
+      '',
+      'NÃO PODE FALAR:',
+      '- (um item por linha: palavras, promessas, comparações e assuntos proibidos)',
+      '',
+      'REFERÊNCIAS:',
+      '- Nome da referência | link (um item por linha; se não tiver link, escreva só o nome)',
+      '',
+      'Regras: se o briefing não trouxer alguma parte, escreva "não informado" no lugar. Frases obrigatórias, hashtags, @ e avisos legais entram em PODE FALAR com a palavra OBRIGATÓRIO no começo. Não resuma o que é regra, copie a regra.',
+    ].join('\n');
+    let ugcMarcaPaginas = [];
+    let ugcMarcaPaginasOk = null;
+    const ugcChaveMarca = (m) => String(m || '').trim().toLowerCase();
+    const ugcPaginaDaMarca = (marca) => ugcMarcaPaginas.find((p) => p.marca_chave === ugcChaveMarca(marca)) || null;
+    const ugcLinkDaMarca = (pagina) => 'https://brunamedeiros.com/roteiro/?m=' + pagina.token;
+
+    async function ugcCarregarMarcaPaginas() {
+      try {
+        const { data, error } = await Auth.sb.from('ugc_marca_paginas').select('*');
+        if (error) throw error;
+        ugcMarcaPaginas = data || [];
+        ugcMarcaPaginasOk = true;
+      } catch (err) {
+        console.error('Páginas de marca ainda não disponíveis (roteiro-pagina-marca.sql):', err);
+        ugcMarcaPaginas = [];
+        ugcMarcaPaginasOk = false;
+      }
+      renderizarRoteiros();
+      if (!document.getElementById('ugc-modal-roteiro-overlay').hidden) ugcMarcaPaginaPreencher();
+    }
+
+    // cria a linha da marca se ainda não existir (é aí que nasce o código secreto do link)
+    async function ugcMarcaPaginaGarantir(marca) {
+      const chave = ugcChaveMarca(marca);
+      if (!chave) return null;
+      const existente = ugcPaginaDaMarca(marca);
+      if (existente) return existente;
+      const { data, error } = await Auth.sb.from('ugc_marca_paginas').insert({ marca_chave: chave, marca: String(marca).trim() }).select().single();
+      if (error) throw error;
+      ugcMarcaPaginas.push(data);
+      return data;
+    }
+
+    async function ugcMarcaPaginaGravar(marca, campos) {
+      const pagina = await ugcMarcaPaginaGarantir(marca);
+      if (!pagina) return null;
+      const { error } = await Auth.sb.from('ugc_marca_paginas').update(campos).eq('id', pagina.id);
+      if (error) throw error;
+      Object.assign(pagina, campos);
+      return pagina;
+    }
+
+    async function ugcCopiarLinkDaMarca(marca) {
+      const pagina = await ugcMarcaPaginaGarantir(marca);
+      if (!pagina) return false;
+      const link = ugcLinkDaMarca(pagina);
+      try {
+        await navigator.clipboard.writeText(link);
+      } catch (err) {
+        console.error('Não consegui copiar o link sozinho:', err);
+        window.prompt('Copie o link da marca:', link);
+      }
+      return true;
+    }
+
+    function ugcMarcaPaginaMensagem(texto) {
+      const msg = document.getElementById('rt-marca-pg-msg');
+      if (msg) msg.textContent = texto || '';
+    }
+
+    function ugcMarcaPaginaPreencher() {
+      const marca = document.getElementById('ugc-roteiro-marca').value;
+      const pagina = ugcPaginaDaMarca(marca);
+      const desligado = ugcMarcaPaginasOk === false || !ugcChaveMarca(marca);
+      document.getElementById('rt-marca-pg-aviso').hidden = ugcMarcaPaginasOk !== false;
+      ['rt-marca-pg-logo-subir', 'rt-marca-pg-logo-remover', 'rt-marca-pg-briefing', 'rt-marca-pg-prompt', 'rt-marca-pg-salvar', 'rt-marca-pg-link'].forEach((id) => {
+        document.getElementById(id).disabled = desligado && id !== 'rt-marca-pg-prompt';
+      });
+      document.getElementById('rt-marca-pg-briefing').value = pagina && pagina.briefing ? pagina.briefing : '';
+      const logo = pagina && pagina.logo_url ? pagina.logo_url : '';
+      document.getElementById('rt-marca-pg-previa').innerHTML = logo ? '<img src="' + escapeHtml(logo) + '" alt="Logo da marca">' : '<span>Sem logo</span>';
+      document.getElementById('rt-marca-pg-logo-remover').hidden = !logo;
+      ugcMarcaPaginaMensagem(!ugcChaveMarca(marca) ? 'Escreva o nome da marca no topo para usar esta parte.' : '');
+    }
+
+    async function ugcMarcaPaginaSubirLogo(arquivo) {
+      const marca = document.getElementById('ugc-roteiro-marca').value;
+      if (!arquivo || !ugcChaveMarca(marca)) return;
+      if (!arquivo.type.startsWith('image/') || arquivo.size > 5 * 1024 * 1024) {
+        ugcMarcaPaginaMensagem('Use uma imagem de até 5 MB.');
+        return;
+      }
+      try {
+        ugcMarcaPaginaMensagem('Subindo a logo...');
+        const nome = arquivo.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const caminho = 'logos/' + Date.now() + '-' + nome;
+        const { error } = await Auth.sb.storage.from('ugc-roteiro-referencias').upload(caminho, arquivo);
+        if (error) throw error;
+        const { data } = Auth.sb.storage.from('ugc-roteiro-referencias').getPublicUrl(caminho);
+        await ugcMarcaPaginaGravar(marca, { logo_url: data.publicUrl });
+        ugcMarcaPaginaPreencher();
+        ugcMarcaPaginaMensagem('Logo salva.');
+      } catch (err) {
+        console.error('Erro ao subir a logo da marca:', err);
+        ugcMarcaPaginaMensagem('Não deu para subir a logo. Tente de novo.');
+      }
+    }
+
+    function ugcMarcaPaginaLigar() {
+      const marcaCampo = () => document.getElementById('ugc-roteiro-marca').value;
+      document.getElementById('ugc-roteiro-marca').addEventListener('change', ugcMarcaPaginaPreencher);
+      document.getElementById('rt-marca-pg-logo-subir').addEventListener('click', () => document.getElementById('rt-marca-pg-logo-arquivo').click());
+      document.getElementById('rt-marca-pg-logo-arquivo').addEventListener('change', (e) => {
+        const arquivo = e.target.files[0];
+        e.target.value = '';
+        ugcMarcaPaginaSubirLogo(arquivo);
+      });
+      document.getElementById('rt-marca-pg-logo-remover').addEventListener('click', async () => {
+        try {
+          await ugcMarcaPaginaGravar(marcaCampo(), { logo_url: null });
+          ugcMarcaPaginaPreencher();
+          ugcMarcaPaginaMensagem('Logo removida.');
+        } catch (err) {
+          console.error('Erro ao remover a logo:', err);
+          ugcMarcaPaginaMensagem('Não deu para remover a logo.');
+        }
+      });
+      document.getElementById('rt-marca-pg-prompt').addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(UGC_PROMPT_BRIEFING);
+          ugcMarcaPaginaMensagem('Prompt copiado. Cole no Claude junto com o briefing da marca.');
+        } catch (err) {
+          console.error('Não consegui copiar o prompt:', err);
+          window.prompt('Copie o prompt:', UGC_PROMPT_BRIEFING);
+        }
+      });
+      document.getElementById('rt-marca-pg-salvar').addEventListener('click', async () => {
+        try {
+          const texto = document.getElementById('rt-marca-pg-briefing').value.trim();
+          await ugcMarcaPaginaGravar(marcaCampo(), { briefing: texto || null });
+          ugcMarcaPaginaMensagem('Página da marca salva.');
+        } catch (err) {
+          console.error('Erro ao salvar a página da marca:', err);
+          ugcMarcaPaginaMensagem('Não deu para salvar. Tente de novo.');
+        }
+      });
+      document.getElementById('rt-marca-pg-link').addEventListener('click', async () => {
+        try {
+          const ok = await ugcCopiarLinkDaMarca(marcaCampo());
+          if (ok) ugcMarcaPaginaMensagem('Link da marca copiado.');
+        } catch (err) {
+          console.error('Erro ao copiar o link da marca:', err);
+          ugcMarcaPaginaMensagem('Não deu para gerar o link.');
+        }
+      });
+    }
+
     async function abrirModalRoteiro(roteiro) {
       await ugcCarregarEditorBlocos();
       const frescos = await ugcBuscarRespostasRoteiro(roteiro ? roteiro.id : null);
@@ -22067,6 +22285,8 @@ Antes de desistir de [resultado], vê isso.`;
       ugcMarcarNovidadeVista(roteiro);
 
       document.getElementById('ugc-roteiro-marca').value = roteiro ? roteiro.marca || '' : '';
+      document.getElementById('rt-marca-pg').open = false;
+      ugcMarcaPaginaPreencher();
       document.getElementById('ugc-roteiro-produto').value = roteiro ? roteiro.produto || '' : '';
       document.getElementById('ugc-roteiro-categoria').value = roteiro ? roteiro.categoria || '' : '';
       document.getElementById('ugc-roteiro-conceito').value = roteiro ? roteiro.conceito || '' : '';

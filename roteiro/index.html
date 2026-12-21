@@ -53,6 +53,38 @@
   }
   .pagina{ max-width:640px; margin:0 auto; }
 
+  /* ---------- página única da marca (?m=) ---------- */
+  .marca-topo{ text-align:center; margin-bottom:26px; }
+  .mt-logo{ display:flex; justify-content:center; margin-bottom:16px; }
+  .mt-logo img{ max-height:72px; max-width:70%; object-fit:contain; }
+  .mt-logo .mt-nome{ font-family:var(--font-display); font-size:1.9rem; font-weight:600; }
+  .mt-instr{ font-size:15px; line-height:1.6; color:var(--ink-70); max-width:520px; margin:0 auto; }
+  .mt-voltar{ display:inline-block; margin-top:6px; font-weight:700; font-size:14px; color:var(--marca-texto-sobre-branco); text-decoration:none; }
+  .mt-voltar:hover{ text-decoration:underline; }
+  .marca-cartao{ background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px 20px; margin-bottom:18px; }
+  .marca-cartao h2{ font-family:var(--font-display); font-size:1.1rem; font-weight:600; margin:0 0 10px; }
+  .marca-cartao p{ font-size:15px; line-height:1.6; white-space:pre-wrap; }
+  .marca-lista{ display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:12px; margin-bottom:22px; }
+  .marca-quadro{ display:block; padding:18px; background:var(--card); border:1px solid var(--line); border-top:4px solid var(--marca); border-radius:16px; text-decoration:none; color:inherit; transition:box-shadow .15s ease, transform .15s ease; }
+  .marca-quadro:hover, .marca-quadro:focus-visible{ box-shadow:var(--shadow); transform:translateY(-2px); outline:none; }
+  .marca-quadro small{ display:block; color:var(--ink-45); font-size:12px; letter-spacing:.04em; }
+  .marca-quadro b{ display:block; margin:4px 0 12px; font-family:var(--font-display); font-size:1.15rem; font-weight:600; }
+  .marca-selo{ display:inline-block; padding:3px 11px; border-radius:999px; background:var(--marca-08); font-size:12px; font-weight:700; }
+  .marca-selo.ok{ background:#e3f1e8; color:#2D7A4F; }
+  .marca-selo.adj{ background:#fbe9e7; color:#C4453C; }
+  .marca-gancho{ margin-top:10px; font-size:13px; line-height:1.45; color:var(--ink-70); font-style:italic; }
+  .marca-pnp{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:0 0 18px; }
+  .marca-pnp > div{ background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px 18px; }
+  .marca-pnp .pode{ border-left:4px solid #2D7A4F; }
+  .marca-pnp .nao{ border-left:4px solid #C4453C; }
+  .marca-pnp h3{ font-size:13px; letter-spacing:.06em; text-transform:uppercase; margin:0 0 8px; }
+  .marca-pnp ul, .marca-refs ul{ margin:0; padding-left:18px; font-size:14.5px; line-height:1.55; }
+  .marca-pnp li{ margin-bottom:4px; }
+  .marca-refs a{ color:var(--marca-texto-sobre-branco); font-weight:600; word-break:break-word; }
+  .marca-refs li{ margin-bottom:6px; }
+  .marca-refs img{ display:block; max-width:100%; border-radius:12px; margin:6px 0; }
+  @media (max-width:560px){ .marca-pnp{ grid-template-columns:1fr; } }
+
   .topo{ text-align:center; margin-bottom:36px; }
   .topo .assinatura{
     font-family: var(--font-display);
@@ -718,6 +750,14 @@
     <span class="selo">Roteiro para aprovação</span>
   </div>
 
+  <div id="marca-topo" class="marca-topo" hidden>
+    <div class="mt-logo" id="mt-logo"></div>
+    <p class="mt-instr" id="mt-instr">Escolha uma opção pra cada vídeo. Toque em qualquer texto pra sugerir uma mudança ou comentar. Quando estiver tudo certo, aprove no fim de cada roteiro.</p>
+    <a id="mt-voltar" class="mt-voltar" hidden>&larr; Todos os roteiros</a>
+  </div>
+  <div id="marca-obs" hidden></div>
+  <div id="marca-lista" class="marca-lista" hidden></div>
+
   <div id="estado-carregando" class="estado">
     <div class="estado-icone">
       <svg width="28" height="28" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8" opacity="0.3"/><path d="M21 12a9 9 0 0 0-9-9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
@@ -821,6 +861,8 @@
     </div>
   </div>
 
+  <div id="marca-ref" hidden></div>
+
   <div class="rodape">
     <p><span class="assinatura-mini">Bruna Medeiros</span></p>
     <p>Dúvidas ou ajustes? É só responder a mensagem que te mandou esse link.</p>
@@ -832,6 +874,7 @@
   var FUNCTION_URL = 'https://trfoymytrvdbslwizfqs.supabase.co/functions/v1/roteiro-publico';
   var COMENTAR_URL = 'https://trfoymytrvdbslwizfqs.supabase.co/functions/v1/roteiro-comentar';
   var RESPONDER_URL = 'https://trfoymytrvdbslwizfqs.supabase.co/functions/v1/roteiro-responder';
+  var MARCA_URL = 'https://trfoymytrvdbslwizfqs.supabase.co/functions/v1/roteiro-marca-publico';
 
   function texto(el, valor) {
     el.textContent = valor || '';
@@ -1507,13 +1550,149 @@
     document.title = (roteiro.marca ? roteiro.marca + ' — ' : '') + 'Roteiro para aprovação';
   }
 
+  // ---------- página única da marca ----------
+  // O briefing vem colado pela Bruna num texto com quatro partes (observação principal, pode falar,
+  // não pode falar e referências). Aqui ele é separado pra ficar bonito; o que não for reconhecido
+  // aparece como texto simples.
+  function semAcento(t) { return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
+
+  function lerBriefing(texto) {
+    var saida = { obs: '', pode: [], nao: [], refs: [], solto: '' };
+    if (!texto) return saida;
+    var secao = null;
+    var cab = /^\s*(observa[cç][aã]o principal|pode falar|n[aã]o pode falar|refer[eê]ncias)\s*:?\s*(.*)$/i;
+    var nomes = { 'observacao principal': 'obs', 'pode falar': 'pode', 'nao pode falar': 'nao', 'referencias': 'refs' };
+    function adicionar(chave, linha) {
+      var item = linha.replace(/^[-•*]\s*/, '').trim();
+      if (!item || /^n[aã]o informado\.?$/i.test(item) || /^\(.*\)$/.test(item)) return;
+      if (chave === 'obs') saida.obs += (saida.obs ? '\n' : '') + item;
+      else if (chave === 'pode' || chave === 'nao') saida[chave].push(item);
+      else if (chave === 'refs') saida.refs.push(item);
+      else saida.solto += (saida.solto ? '\n' : '') + linha;
+    }
+    texto.split('\n').forEach(function (bruta) {
+      var linha = bruta.replace(/\*\*/g, '').replace(/^#+\s*/, '').trim();
+      if (!linha) return;
+      var m = linha.match(cab);
+      if (m) {
+        secao = nomes[semAcento(m[1])];
+        if (m[2].trim()) adicionar(secao, m[2].trim());
+        return;
+      }
+      adicionar(secao, linha);
+    });
+    return saida;
+  }
+
+  function itemReferencia(texto) {
+    var url = (texto.match(/https?:\/\/[^\s|)]+/) || [''])[0];
+    var titulo = texto.replace(url, '').replace(/[|:()\s]+$/g, '').replace(/^[|:()\s]+/g, '').trim();
+    if (!url) return '<li>' + escapeHtml(titulo) + '</li>';
+    if (/\.(jpe?g|png|webp|gif)(\?|$)/i.test(url)) return '<li>' + (titulo ? escapeHtml(titulo) : '') + '<a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer"><img src="' + escapeHtml(url) + '" alt="' + escapeHtml(titulo) + '" loading="lazy"></a></li>';
+    return '<li><a href="' + escapeHtml(url) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(titulo || url) + '</a></li>';
+  }
+
+  function itemRegra(texto) {
+    var obrigatorio = /^obrigat[oó]rio\s*:?\s*/i;
+    if (obrigatorio.test(texto)) return '<li><b>Obrigatório:</b> ' + escapeHtml(texto.replace(obrigatorio, '')) + '</li>';
+    return '<li>' + escapeHtml(texto) + '</li>';
+  }
+
+  function pintarBriefing(b, onde) {
+    var obs = document.getElementById('marca-obs');
+    var ref = document.getElementById('marca-ref');
+    var l = lerBriefing(b);
+    if (l.obs || l.solto) {
+      obs.innerHTML = '<div class="marca-cartao"><h2>Observação principal do briefing</h2><p>' + escapeHtml(l.obs || l.solto) + '</p></div>';
+      obs.hidden = false;
+    }
+    var h = '';
+    if (l.pode.length || l.nao.length) {
+      h += '<div class="marca-pnp">' +
+        (l.pode.length ? '<div class="pode"><h3>Pode falar</h3><ul>' + l.pode.map(itemRegra).join('') + '</ul></div>' : '') +
+        (l.nao.length ? '<div class="nao"><h3>Não pode falar</h3><ul>' + l.nao.map(itemRegra).join('') + '</ul></div>' : '') + '</div>';
+    }
+    if (l.refs.length) h += '<div class="marca-cartao marca-refs"><h2>Referências pra ver antes de aprovar</h2><ul>' + l.refs.map(itemReferencia).join('') + '</ul></div>';
+    if (h) { ref.innerHTML = h; ref.hidden = false; }
+  }
+
+  function pintarTopoMarca(m, voltarHref) {
+    aplicarTemaMarca(m.cor);
+    var logo = document.getElementById('mt-logo');
+    logo.innerHTML = m.logo_url ? '<img src="' + escapeHtml(m.logo_url) + '" alt="' + escapeHtml(m.marca || '') + '">' : '<span class="mt-nome">' + escapeHtml(m.marca || '') + '</span>';
+    document.getElementById('topo').hidden = true;
+    var voltar = document.getElementById('mt-voltar');
+    if (voltarHref) {
+      voltar.href = voltarHref;
+      voltar.hidden = false;
+      document.getElementById('mt-instr').hidden = true;
+    }
+    document.getElementById('marca-topo').hidden = false;
+    document.title = (m.marca ? m.marca + ' — ' : '') + 'Roteiros para aprovação';
+  }
+
+  function pintarListaMarca(m, codigo) {
+    var lista = document.getElementById('marca-lista');
+    if (!m.roteiros || !m.roteiros.length) {
+      lista.innerHTML = '<div class="marca-cartao"><p>Ainda não tem roteiro pra aprovar aqui. Assim que a Bruna enviar, ele aparece nesta página.</p></div>';
+      lista.hidden = false;
+      return;
+    }
+    lista.innerHTML = m.roteiros.map(function (r) {
+      var texto, classe = '';
+      if (r.status === 'Aprovado') { texto = 'Aprovado'; classe = ' ok'; }
+      else if (r.status === 'Ajustes pedidos') { texto = 'Ajustes pedidos'; classe = ' adj'; }
+      else if (r.aprovadas > 0 && r.cenas > 0) texto = r.aprovadas + ' de ' + r.cenas + (r.cenas === 1 ? ' cena aprovada' : ' cenas aprovadas');
+      else texto = 'Aguardando sua resposta';
+      var href = '?id=' + encodeURIComponent(r.id) + '&token=' + encodeURIComponent(r.token) + '&m=' + encodeURIComponent(codigo);
+      return '<a class="marca-quadro" href="' + href + '"><small>ROTEIRO ' + String(r.numero).padStart(2, '0') + '</small><b>' + escapeHtml(r.produto || 'Roteiro') + '</b>' +
+        '<span class="marca-selo' + classe + '">' + escapeHtml(texto) + '</span>' +
+        (r.gancho_escolhido ? '<div class="marca-gancho">Gancho escolhido: “' + escapeHtml(r.gancho_escolhido) + '”</div>' : '') + '</a>';
+    }).join('');
+    lista.hidden = false;
+  }
+
+  function buscarMarca(codigo) {
+    return fetch(MARCA_URL + '?m=' + encodeURIComponent(codigo)).then(function (r) { return r.json(); }).then(function (resp) {
+      if (!resp || !resp.ok) throw new Error('invalido');
+      return resp;
+    });
+  }
+
   var params = new URLSearchParams(window.location.search);
   var id = params.get('id');
   var token = params.get('token');
+  var codigoMarca = params.get('m');
+
+  // só o código da marca: a página com todos os roteiros dela
+  if (codigoMarca && !id && !token) {
+    buscarMarca(codigoMarca)
+      .then(function (m) {
+        pintarTopoMarca(m, null);
+        pintarBriefing(m.briefing);
+        pintarListaMarca(m, codigoMarca);
+        document.getElementById('estado-carregando').hidden = true;
+      })
+      .catch(function (err) {
+        console.error('Erro ao carregar a página da marca:', err);
+        mostrarErro('Esse link não é válido ou foi desativado. Peça um novo link pra Bruna.');
+      });
+    return;
+  }
 
   if (!id || !token) {
     mostrarErro();
     return;
+  }
+
+  // roteiro aberto a partir da página da marca: mostra a logo, o voltar e o briefing em volta
+  if (codigoMarca) {
+    buscarMarca(codigoMarca)
+      .then(function (m) {
+        pintarTopoMarca(m, '?m=' + encodeURIComponent(codigoMarca));
+        pintarBriefing(m.briefing);
+      })
+      .catch(function (err) { console.error('Erro ao carregar a página da marca:', err); });
   }
 
   fetch(FUNCTION_URL + '?id=' + encodeURIComponent(id) + '&token=' + encodeURIComponent(token))

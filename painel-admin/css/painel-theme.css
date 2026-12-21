@@ -17374,6 +17374,7 @@ body:has(#est-mini) #rt-aviso-ajuste {
 
 /* ---- Telas do roteiro e da marca: abrem como uma aba nova do painel (com setinha pra voltar), não como pop-up ---- */
 .painel-body #ugc-modal-roteiro-overlay,
+.painel-body #rt-modal-overlay,
 .painel-body .rt-tela {
   position: fixed;
   inset: 0;
@@ -17390,17 +17391,20 @@ body:has(#est-mini) #rt-aviso-ajuste {
   scrollbar-color: rgba(92, 110, 145, 0.3) transparent;
 }
 
-.painel-body #ugc-modal-roteiro-overlay {
+.painel-body #ugc-modal-roteiro-overlay,
+.painel-body #rt-modal-overlay {
   z-index: 200;
 }
 
 .painel-body #ugc-modal-roteiro-overlay[hidden],
+.painel-body #rt-modal-overlay[hidden],
 .painel-body .rt-tela[hidden] {
   display: none;
 }
 
 /* o vidro da tela ocupa só a área ao lado do menu; o menu fica de fora (e bloqueado até voltar) */
 .painel-body #ugc-modal-roteiro-overlay::before,
+.painel-body #rt-modal-overlay::before,
 .painel-body .rt-tela::before {
   content: "";
   position: fixed;
@@ -17479,11 +17483,13 @@ body:has(#est-mini) #rt-aviso-ajuste {
 
 @media (max-width: 768px) {
   .painel-body #ugc-modal-roteiro-overlay,
+  .painel-body #rt-modal-overlay,
   .painel-body .rt-tela {
     padding: 16px 12px 48px;
   }
 
   .painel-body #ugc-modal-roteiro-overlay::before,
+  .painel-body #rt-modal-overlay::before,
   .painel-body .rt-tela::before {
     top: 0;
     right: 0;
@@ -17534,4 +17540,23 @@ body:has(#est-mini) #rt-aviso-ajuste {
 .painel-body .rt-f-gancho {
   background: #ffffff;
   border-color: var(--borda);
+}
+
+.painel-body #rt-modal-overlay .pl-modal.rt-modal-largo {
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  overflow: visible;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.painel-body #rt-modal-overlay .rt-m-topo {
+  padding: 0 0 14px;
+  align-items: center;
+  gap: 14px;
+  justify-content: flex-start;
 }

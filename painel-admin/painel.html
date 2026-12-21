@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="css/painel-theme.css?v=20261221c">
+<link rel="stylesheet" href="css/painel-theme.css?v=20261221d">
 <link rel="stylesheet" href="css/planner.css?v=20261215a">
 <link rel="stylesheet" href="css/gestao.css?v=20261215a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
@@ -8907,6 +8907,15 @@
             copiarLink.textContent = ugcMarcaPaginasOk === false ? 'Falta rodar o SQL' : 'Não deu';
           }
           setTimeout(() => { copiarLink.textContent = antes; }, 2200);
+          return;
+        }
+        const abrirMarca = e.target.closest('[data-rtab-abrir-marca]');
+        if (abrirMarca) {
+          e.stopPropagation();
+          // com um roteiro só, abre direto; com vários, mostra a lista da marca pra escolher
+          const daMarca = ugcRoteirosCache.filter((r) => (ugcChaveMarca(r.marca) || '__sem__') === abrirMarca.dataset.rtabAbrirMarca);
+          if (daMarca.length === 1) abrirModalRoteiro(daMarca[0]);
+          else { roteirosMarcasAbertas.add(abrirMarca.dataset.rtabAbrirMarca); renderizarRoteiros(); }
           return;
         }
         const marcaLinha = e.target.closest('[data-rtab-marca]');
@@ -20694,7 +20703,8 @@ Antes de desistir de [resultado], vê isso.`;
           '<span data-r="Aprovação"><span class="ugc-status-pill ' + aprov.classe + '">' + escapeHtml(aprov.texto) + '</span></span>' +
           '<span class="rtab-quando" data-r="Marca abriu">' + (abriu ? escapeHtml(abriu) : '<span class="rtab-vazio">&ndash;</span>') + '</span>' +
           '<span class="rtab-pend" data-r="Pendências">' + ((coment ? '<span>' + coment + (coment === 1 ? ' comentário' : ' comentários') + '</span>' : '') + (sug ? '<span class="rtab-sugestao">' + sug + (sug === 1 ? ' sugestão' : ' sugestões') + '</span>' : '') || '<span class="rtab-vazio" style="background:none;padding:0">&ndash;</span>') + '</span>' +
-          '<button type="button" class="cal-btn rtab-abrir" data-rtab-link="' + escapeHtml(chave) + '" data-rtab-nome="' + escapeHtml(nome) + '">Copiar link</button></div>';
+          '<span class="rtab-acoes"><button type="button" class="cal-btn rtab-abrir" data-rtab-abrir-marca="' + escapeHtml(chave) + '">Abrir</button>' +
+          '<button type="button" class="cal-btn rtab-abrir" data-rtab-link="' + escapeHtml(chave) + '" data-rtab-nome="' + escapeHtml(nome) + '">Copiar link</button></span></div>';
         if (aberta) {
           h += '<div class="rtab-filhos">';
           roteiros.forEach((r, i) => {

@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="css/painel-theme.css?v=20261222e">
+<link rel="stylesheet" href="css/painel-theme.css?v=20261222f">
 <link rel="stylesheet" href="css/planner.css?v=20261215a">
 <link rel="stylesheet" href="css/gestao.css?v=20261215a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
@@ -21897,6 +21897,7 @@ Antes de desistir de [resultado], vê isso.`;
     let ugcRoteiroSituacoes = {}; // id da cena -> 'aprovada' | 'ajuste'
     let ugcRoteiroGanchoEscolhido = null;
     let ugcRoteiroEnvio = null; // último botão final da marca (roteiro-envio-final.sql)
+    let ugcRoteiroGanchoExtra = null; // quando a marca pediu um gancho extra (roteiro-etapa3.sql)
     let ugcRoteiroGanchosIniciais = '';
     let ugcRoteiroStatusInicial = '';
 
@@ -21925,7 +21926,8 @@ Antes de desistir de [resultado], vê isso.`;
         if (c.status_marca) ugcRoteiroSituacoes[c.id] = c.status_marca;
       });
       ugcRoteiroGanchoEscolhido = dados.roteiro && Number.isInteger(dados.roteiro.gancho_escolhido) ? dados.roteiro.gancho_escolhido : null;
-      ugcRoteiroEnvio = dados.roteiro && dados.roteiro.marca_envio_em ? { em: dados.roteiro.marca_envio_em, tipo: dados.roteiro.marca_envio_tipo, autor: dados.roteiro.marca_envio_autor } : null;
+      ugcRoteiroEnvio = dados.roteiro && dados.roteiro.marca_envio_em ? { em: dados.roteiro.marca_envio_em, tipo: dados.roteiro.marca_envio_tipo, autor: dados.roteiro.marca_envio_autor, gancho: dados.roteiro.marca_envio_gancho } : null;
+      ugcRoteiroGanchoExtra = dados.roteiro && dados.roteiro.gancho_extra_em ? dados.roteiro.gancho_extra_em : null;
     }
 
     const ugcSeloSituacao = (situacao) =>
@@ -21977,7 +21979,10 @@ Antes de desistir de [resultado], vê isso.`;
         let h = '';
         if (ugcRoteiroEnvio) {
           const quando = formatarDataHora(new Date(ugcRoteiroEnvio.em));
-          h += `<p><b>${ugcRoteiroEnvio.tipo === 'aprovado' ? 'A marca confirmou a aprovação' : 'A marca enviou a revisão'}</b> em ${escapeHtml(quando)}${ugcRoteiroEnvio.autor ? ' (' + escapeHtml(ugcRoteiroEnvio.autor) + ')' : ''}.</p>`;
+          h += `<p><b>${ugcRoteiroEnvio.tipo === 'aprovado' ? 'A marca confirmou a aprovação' : 'A marca enviou a revisão'}</b> em ${escapeHtml(quando)}${ugcRoteiroEnvio.autor ? ' (' + escapeHtml(ugcRoteiroEnvio.autor) + ')' : ''}.${ugcRoteiroEnvio.gancho ? ' Gancho escolhido: “' + escapeHtml(ugcRoteiroEnvio.gancho) + '”.' : ''}</p>`;
+        }
+        if (ugcRoteiroGanchoExtra) {
+          h += `<p><b>A marca pediu um gancho extra (teste A/B)</b> em ${escapeHtml(formatarDataHora(new Date(ugcRoteiroGanchoExtra)))}. Serviço à parte, combine o valor com ela. <button type="button" class="cal-btn" id="rt-ed-gancho-extra-ok">Pedido atendido</button></p>`;
         }
         ugcRoteiroRespostas.filter((r) => !r.cena_id).forEach((r) => {
           h += `<p><b>Comentário geral${r.autor ? ' de ' + escapeHtml(r.autor) : ''}:</b> ${escapeHtml(r.texto)}</p>`;
@@ -22394,6 +22399,18 @@ Antes de desistir de [resultado], vê isso.`;
         } catch (err) {
           console.error('Não consegui copiar o prompt:', err);
           window.prompt('Copie o prompt:', UGC_PROMPT_BRIEFING);
+        }
+      });
+      document.getElementById('rt-ed-respostas-extra').addEventListener('click', async (ev) => {
+        if (!ev.target.closest('#rt-ed-gancho-extra-ok') || !ugcRoteiroAbertoId) return;
+        try {
+          const { error } = await Auth.sb.from('ugc_roteiros').update({ gancho_extra_em: null }).eq('id', ugcRoteiroAbertoId);
+          if (error) throw error;
+          ugcRoteiroGanchoExtra = null;
+          ugcRenderizarResumoRespostas();
+        } catch (err) {
+          console.error('Erro ao marcar o gancho extra como atendido:', err);
+          alert(tr('erro_salvar_generico'));
         }
       });
       document.getElementById('rt-briefing-prompt').addEventListener('click', async () => {

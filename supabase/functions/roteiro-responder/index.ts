@@ -46,7 +46,7 @@ export default {
     const token = String(body?.token || "");
     const tipo = String(body?.tipo || "");
     if (!UUID.test(id) || !UUID.test(token)) return jsonResponse({ ok: false, error: "link inválido" }, 400);
-    if (!["gancho", "aprovar", "desaprovar", "comentario", "sugestao", "finalizar"].includes(tipo)) {
+    if (!["gancho", "aprovar", "desaprovar", "comentario", "sugestao", "finalizar", "gancho_extra"].includes(tipo)) {
       return jsonResponse({ ok: false, error: "pedido inválido" }, 400);
     }
 
@@ -79,6 +79,28 @@ export default {
       return jsonResponse({ ok: true, gancho: escolha });
     }
 
+    // pedido de gancho extra (teste A/B, serviço à parte): só registra e avisa a Bruna
+    if (tipo === "gancho_extra") {
+      // deno-lint-ignore no-explicit-any
+      const { data: atualExtra, error: erroLer } = await (db.from("ugc_roteiros") as any).select("gancho_extra_em").eq("id", id).maybeSingle();
+      if (erroLer) return jsonResponse({ ok: false, error: "não deu pra salvar" }, 500);
+      if (atualExtra?.gancho_extra_em) return jsonResponse({ ok: true, ja_pedido: true, em: atualExtra.gancho_extra_em });
+      const quandoExtra = new Date().toISOString();
+      // deno-lint-ignore no-explicit-any
+      const { error: erroExtra } = await (db.from("ugc_roteiros") as any).update({ gancho_extra_em: quandoExtra }).eq("id", id);
+      if (erroExtra) {
+        console.error("Pedido de gancho extra não salvo (roteiro-etapa3.sql rodado?):", erroExtra.message);
+        return jsonResponse({ ok: false, error: "não deu pra salvar" }, 500);
+      }
+      const autorExtra = String(body.autor || "").trim().slice(0, 100);
+      await avisarNovidadeRoteiro(db, id, "comentario", {
+        frase: "pediu um gancho extra (teste A/B) no",
+        parte: "gancho-extra",
+        corpo: `${autorExtra ? autorExtra + ": " : ""}serviço à parte, combine o valor com a marca.`,
+      });
+      return jsonResponse({ ok: true, em: quandoExtra });
+    }
+
     if (tipo === "finalizar") {
       // deno-lint-ignore no-explicit-any
       const { data: todas } = await (db.from("ugc_roteiro_cenas") as any).select("id, status_marca").eq("roteiro_id", id);
@@ -102,9 +124,17 @@ export default {
       }
       // registra o envio (também depende do roteiro-envio-final.sql)
       // deno-lint-ignore no-explicit-any
-      const { error: erroEnvio } = await (db.from("ugc_roteiros") as any)
-        .update({ marca_envio_em: quando, marca_envio_tipo: aprovado ? "aprovado" : "ajustes", marca_envio_autor: autorGeral })
+      const ganchoTexto = Number.isInteger(roteiro.gancho_escolhido) ? String((roteiro.ganchos || [])[roteiro.gancho_escolhido] || "").trim() : "";
+      const dadosEnvio = { marca_envio_em: quando, marca_envio_tipo: aprovado ? "aprovado" : "ajustes", marca_envio_autor: autorGeral };
+      // deno-lint-ignore no-explicit-any
+      let { error: erroEnvio } = await (db.from("ugc_roteiros") as any)
+        .update({ ...dadosEnvio, marca_envio_gancho: ganchoTexto || null })
         .eq("id", id);
+      if (erroEnvio) {
+        // sem o roteiro-etapa3.sql a coluna do gancho não existe: grava o resto
+        // deno-lint-ignore no-explicit-any
+        ({ error: erroEnvio } = await (db.from("ugc_roteiros") as any).update(dadosEnvio).eq("id", id));
+      }
       if (erroEnvio) console.error("Envio final não registrado (roteiro-envio-final.sql rodado?):", erroEnvio.message);
 
       const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
@@ -120,7 +150,7 @@ export default {
       await avisarNovidadeRoteiro(db, id, aprovado ? "aprovado" : "comentario", {
         frase,
         parte: "final",
-        corpo: textoGeral ? `${resumo} “${textoGeral.slice(0, 160)}”` : `${resumo} Toque pra abrir o roteiro.`,
+        corpo: (ganchoTexto ? `Gancho: “${ganchoTexto.slice(0, 80)}”. ` : "") + (textoGeral ? `${resumo} “${textoGeral.slice(0, 160)}”` : `${resumo} Toque pra abrir o roteiro.`),
       });
       return jsonResponse({ ok: true, envio: aprovado ? "aprovado" : "ajustes", aprovadas, ajustes, total, em: quando });
     }

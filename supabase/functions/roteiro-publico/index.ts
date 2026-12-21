@@ -98,6 +98,16 @@ export default {
       if (!r.error && r.data?.marca_envio_em) envio = { em: r.data.marca_envio_em, tipo: r.data.marca_envio_tipo, autor: r.data.marca_envio_autor };
     }
 
+    // gancho escolhido no envio e pedido de gancho extra (roteiro-etapa3.sql). Sem o SQL, só ficam de fora.
+    let gancho_extra_em: string | null = null;
+    {
+      const r = await ctx.supabaseAdmin.from("ugc_roteiros").select("marca_envio_gancho, gancho_extra_em").eq("id", id).maybeSingle();
+      if (!r.error && r.data) {
+        gancho_extra_em = r.data.gancho_extra_em || null;
+        if (envio && typeof envio === "object") (envio as Record<string, unknown>).gancho = r.data.marca_envio_gancho || null;
+      }
+    }
+
     // briefing próprio do roteiro (roteiro-briefing.sql). Sem o SQL, a página usa o briefing da marca.
     let briefing: string | null = null;
     {
@@ -106,6 +116,6 @@ export default {
     }
 
     const { share_token: _descartado, share_expira_em: _tambemDescartado, ...roteiroSeguro } = roteiro;
-    return jsonResponse({ ok: true, roteiro: roteiroSeguro, cenas, respostas, respostas_ativas: respostasAtivas, envio, briefing });
+    return jsonResponse({ ok: true, roteiro: roteiroSeguro, cenas, respostas, respostas_ativas: respostasAtivas, envio, briefing, gancho_extra_em });
   }),
 };

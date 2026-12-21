@@ -852,6 +852,12 @@
   .ficha-final textarea{ width:100%; min-height:84px; resize:vertical; font:inherit; font-size:15px; color:inherit; background:#fff; border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
   .ficha-final .ficha-botoes{ margin-top:12px; }
   .ficha-final .ficha-botoes button{ padding:10px 22px; font-size:14px; }
+  .ficha-final-gancho{ margin:0 0 10px; font-size:14px; font-weight:600; color:var(--ink); }
+  .ficha-gancho-extra{ margin-top:12px; padding:14px 16px; border:1px dashed var(--line); border-radius:12px; background:#fff; }
+  .ficha-gancho-extra p{ margin:0 0 10px; font-size:13.5px; line-height:1.55; color:var(--ink-70); }
+  .ficha-gancho-extra button{ font:inherit; font-size:13px; font-weight:700; cursor:pointer; border-radius:99px; border:1px solid rgba(var(--marca-rgb),.55); background:#fff; color:var(--marca-texto-sobre-branco); padding:7px 16px; }
+  .ficha-gancho-extra button:disabled{ opacity:.5; cursor:default; }
+  .ficha-gancho-extra .ficha-extra-ok{ margin:0; font-weight:600; color:#3f7d5c; }
   .ficha-final-ok{ text-align:left; }
   .ficha-final-ok b{ display:block; font-size:1.05rem; color:#3f7d5c; margin-bottom:4px; }
   .ficha-final-ok p{ margin:0; font-size:14px; line-height:1.55; color:var(--ink-70); }
@@ -1354,7 +1360,7 @@
             ? '<button type="button" class="ficha-gancho" data-letra="' + letra + '" data-gancho="' + g.i + '" aria-pressed="' + (roteiro.gancho_escolhido === g.i) + '">“' + e(g.t) + '”</button>'
             : '<div class="ficha-gancho" data-letra="' + letra + '">“' + e(g.t) + '”</div>';
         }).join('') +
-        (interativa ? '<p class="ficha-erro" id="ficha-erro-gancho" hidden></p>' : '') +
+        (interativa ? '<p class="ficha-erro" id="ficha-erro-gancho" hidden></p><div class="ficha-gancho-extra" id="ficha-gancho-extra"></div>' : '') +
         '</section>';
     }
 
@@ -1469,6 +1475,23 @@
     // botão final: "Confirmar aprovação" (tudo aprovado) ou "Enviar revisão". Os comentários e as sugestões já chegam
     // pra Bruna na hora; o botão só confirma que a marca terminou.
     var envio = { enviando: false, comentario: '', erro: '', feito: null, ultimo: (extra && extra.envio) || null };
+    var escolhido = Number.isInteger(roteiro.gancho_escolhido) ? roteiro.gancho_escolhido : null;
+    var textosGanchos = (roteiro.ganchos || []).map(function (g) { return String(g || '').trim(); });
+    var temGanchos = textosGanchos.some(Boolean);
+    var pedidoExtra = { feito: !!(extra && extra.gancho_extra_em), enviando: false, erro: '' };
+
+    // pedido de um gancho extra para teste A/B: serviço à parte, a Bruna combina os detalhes
+    function pintarGanchoExtra() {
+      var caixa = document.getElementById('ficha-gancho-extra');
+      if (!caixa) return;
+      if (pedidoExtra.feito) {
+        caixa.innerHTML = '<p class="ficha-extra-ok">✓ Pedido de gancho extra enviado. A Bruna vai falar com você sobre os detalhes.</p>';
+        return;
+      }
+      caixa.innerHTML = '<p>Quer testar outro gancho? Dá pra pedir um extra para comparar (serviço à parte, a Bruna combina os detalhes com você).</p>' +
+        '<button type="button" data-gancho-extra' + (pedidoExtra.enviando ? ' disabled' : '') + '>Pedir gancho extra</button>' +
+        (pedidoExtra.erro ? '<p class="ficha-erro">' + escapeHtml(pedidoExtra.erro) + '</p>' : '');
+    }
 
     function dataHoraCurta(iso) {
       try {
@@ -1488,8 +1511,11 @@
       var tudo = total > 0 && aprovadas === total;
       var h;
       if (envio.feito) {
+        var quemQuando = [envio.feito.em ? dataHoraCurta(envio.feito.em) : '', envio.feito.autor || ''].filter(Boolean).join(', ');
+        var gancho = envio.feito.gancho || (escolhido !== null ? textosGanchos[escolhido] : '');
         h = '<div class="ficha-final-ok"><b>' + (envio.feito.tipo === 'aprovado' ? '✓ Aprovação confirmada' : '✓ Revisão enviada') + '</b>' +
-          '<p>A Bruna já recebeu' + (envio.feito.em ? ' (' + dataHoraCurta(envio.feito.em) + ')' : '') + '. Se mudar de ideia em alguma cena, é só mexer nela e confirmar de novo.</p></div>';
+          (gancho ? '<p class="ficha-final-gancho">Gancho escolhido: “' + escapeHtml(gancho) + '”</p>' : '') +
+          '<p>A Bruna já recebeu' + (quemQuando ? ' (' + escapeHtml(quemQuando) + ')' : '') + '. Se mudar de ideia em alguma cena, é só mexer nela e confirmar de novo.</p></div>';
       } else {
         h = '<h2>' + (tudo ? 'Tudo certo com o roteiro?' : 'Terminou de revisar?') + '</h2>' +
           '<p class="ficha-final-resumo">' + aprovadas + ' de ' + total + (total === 1 ? ' cena aprovada' : ' cenas aprovadas') +
@@ -1497,10 +1523,11 @@
           '<p class="ficha-final-dica">' + (tudo
             ? 'Todas as cenas estão aprovadas. Confirme para a Bruna saber que pode gravar.'
             : 'Seus comentários e sugestões já chegam pra Bruna enquanto você escreve. Este botão só confirma que a revisão terminou.') + '</p>' +
+          (temGanchos ? '<p class="ficha-final-gancho">' + (escolhido !== null && textosGanchos[escolhido] ? 'Gancho escolhido: “' + escapeHtml(textosGanchos[escolhido]) + '”' : 'Você ainda não escolheu um gancho (lá em cima, nas opções A, B e C).') + '</p>' : '') +
           '<textarea id="ficha-final-texto" maxlength="2000" aria-label="Comentário geral" placeholder="Quer deixar algum comentário junto? (opcional)">' + escapeHtml(envio.comentario) + '</textarea>' +
           '<div class="ficha-botoes"><button type="button" data-final class="cheio"' + (envio.enviando ? ' disabled' : '') + '>' + (tudo ? 'Confirmar aprovação' : 'Enviar revisão') + '</button></div>';
         if (envio.erro) h += '<p class="ficha-erro">' + escapeHtml(envio.erro) + '</p>';
-        if (envio.ultimo && envio.ultimo.em) h += '<p class="ficha-final-dica">Último envio: ' + (envio.ultimo.tipo === 'aprovado' ? 'aprovação' : 'revisão') + ' em ' + dataHoraCurta(envio.ultimo.em) + '.</p>';
+        if (envio.ultimo && envio.ultimo.em) h += '<p class="ficha-final-dica">Último envio: ' + (envio.ultimo.tipo === 'aprovado' ? 'aprovação' : 'revisão') + ' em ' + dataHoraCurta(envio.ultimo.em) + (envio.ultimo.autor ? ', ' + escapeHtml(envio.ultimo.autor) : '') + '.</p>';
       }
       caixa.innerHTML = h;
     }
@@ -1577,8 +1604,8 @@
     ficha.addEventListener('click', function (ev) {
       var gancho = ev.target.closest('button[data-gancho]');
       if (gancho) {
-        var escolhido = Number(gancho.getAttribute('data-gancho'));
-        var novo = gancho.getAttribute('aria-pressed') === 'true' ? null : escolhido;
+        var qual = Number(gancho.getAttribute('data-gancho'));
+        var novo = gancho.getAttribute('aria-pressed') === 'true' ? null : qual;
         var aviso = document.getElementById('ficha-erro-gancho');
         aviso.hidden = true;
         enviar({ tipo: 'gancho', gancho: novo })
@@ -1586,11 +1613,31 @@
             ficha.querySelectorAll('button[data-gancho]').forEach(function (b) {
               b.setAttribute('aria-pressed', String(Number(b.getAttribute('data-gancho')) === novo));
             });
+            escolhido = novo;
+            envio.feito = null;
+            pintarFinal();
           })
           .catch(function (err) {
             console.error('Erro ao escolher o gancho:', err);
             aviso.textContent = 'Não deu pra salvar a escolha. Tenta de novo.';
             aviso.hidden = false;
+          });
+        return;
+      }
+      if (ev.target.closest('button[data-gancho-extra]')) {
+        if (pedidoExtra.enviando) return;
+        pedidoExtra.enviando = true;
+        pedidoExtra.erro = '';
+        pintarGanchoExtra();
+        enviar({ tipo: 'gancho_extra' })
+          .then(function () { pedidoExtra.feito = true; })
+          .catch(function (err) {
+            console.error('Erro ao pedir o gancho extra:', err);
+            pedidoExtra.erro = 'Não deu pra enviar agora. Tenta de novo em instantes.';
+          })
+          .then(function () {
+            pedidoExtra.enviando = false;
+            pintarGanchoExtra();
           });
         return;
       }
@@ -1601,7 +1648,7 @@
         pintarFinal();
         enviar({ tipo: 'finalizar', texto: envio.comentario })
           .then(function (resp) {
-            envio.feito = { tipo: resp.envio, em: resp.em };
+            envio.feito = { tipo: resp.envio, em: resp.em, autor: campoNome.value.trim(), gancho: escolhido !== null ? textosGanchos[escolhido] : '' };
             envio.ultimo = null;
             envio.comentario = '';
           })
@@ -1634,6 +1681,7 @@
     });
 
     cenas.forEach(function (c) { pintarCena(c.id); });
+    pintarGanchoExtra();
     if (envio.ultimo && envio.ultimo.tipo === 'aprovado' && cenas.every(function (c) { return porId[c.id].situacao === 'aprovada'; })) {
       envio.feito = envio.ultimo;
       envio.ultimo = null;

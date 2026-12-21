@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>GLUP</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#B9DCEA">
@@ -28,7 +28,7 @@
   color-scheme:light;
 }
 *{box-sizing:border-box;margin:0}
-html,body{height:100%}
+html,body{height:100%;touch-action:manipulation}
 body{background:var(--cream);color:var(--ink);font-family:var(--body);font-size:14px;line-height:1.5;-webkit-text-size-adjust:100%}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0}
@@ -69,7 +69,7 @@ h3{font-family:var(--display);font-weight:700;font-size:16px;line-height:1.25}
 .pill.ok{background:#DDF0E8;color:#1F6B4E} .pill.warn{background:#F7EBD2;color:#85570F} .pill.bad{background:#F6DEDB;color:#8E332C}
 .hero .pill{background:rgba(255,255,255,.6);color:var(--ink)}
 label.lbl{font-size:11.5px;font-weight:700;display:block;margin-bottom:4px}
-input[type=text],input[type=email],input[type=password],input[type=number],input[type=date],input[type=time],select,textarea{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.7);font-size:14px;font-weight:500}
+input[type=text],input[type=email],input[type=password],input[type=number],input[type=date],input[type=time],select,textarea{width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.7);font-size:16px;font-weight:500}
 textarea{min-height:90px;resize:vertical}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .list{display:flex;flex-direction:column}
@@ -140,7 +140,6 @@ body.checking .app,body.checking .tabbar,body.locked .app,body.locked .tabbar{di
 .lk-pass input{padding-right:48px}
 .lk-eye{position:absolute;top:50%;right:6px;transform:translateY(-50%);width:36px;height:36px;display:grid;place-items:center;color:var(--ink70);border-radius:10px}
 .lk-eye svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.lk-link{align-self:center;font-size:12.5px;font-weight:600;text-decoration:underline;color:var(--ink70)}
 a{color:var(--ink);font-weight:700}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -157,12 +156,6 @@ a{color:var(--ink);font-weight:700}
       <div><label class="lbl" for="lk-email">E-mail</label><input type="email" id="lk-email" autocomplete="username" required placeholder="voce@email.com"></div>
       <div><label class="lbl" for="lk-senha">Senha</label><div class="lk-pass"><input type="password" id="lk-senha" autocomplete="current-password" required placeholder="Sua senha"><button type="button" class="lk-eye" id="lk-eye" aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div></div>
       <button type="submit" class="btn block" id="lk-entrar">Entrar</button>
-      <a href="#" class="lk-link" id="lk-esqueci">Esqueci minha senha</a>
-    </form>
-    <form id="lk-rec" hidden>
-      <div><label class="lbl" for="lk-email-rec">E-mail</label><input type="email" id="lk-email-rec" required placeholder="voce@email.com"></div>
-      <button type="submit" class="btn block" id="lk-enviar">Enviar link de recuperação</button>
-      <a href="#" class="lk-link" id="lk-voltar">Voltar para o login</a>
     </form>
   </div>
 </div>
@@ -301,7 +294,7 @@ function fill(d,o){for(const k in o){ if(isObj(o[k])&&isObj(d[k])) fill(d[k],o[k
 function load(){ try{const r=localStorage.getItem(KEY); if(r) return fill(clone(DEF),JSON.parse(r));}catch(e){} return clone(DEF); }
 let S=load();
 function persistLocal(){ try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){} }
-function save(){ S.updatedAt=Date.now(); persistLocal(); }
+function save(){ S.updatedAt=Date.now(); persistLocal(); if(typeof agendarSync==='function') agendarSync(); }
 
 /* ================= Utilidades ================= */
 const $=s=>document.querySelector(s);
@@ -735,7 +728,7 @@ const SB_URL='https://trfoymytrvdbslwizfqs.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InRyZm95bXl0cnZkYnNsd2l6ZnFzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQyNzg1MjksImV4cCI6MjA5OTg1NDUyOX0.fG-ACsRsLw_QeACvgSkrY1qWpctIBq5_LYonJ6hMBKE';
 const VAPID='BCKPjX3kXRY8Eylh3WFQ5z3WLhpuYfup0u48xO203W3P_eHIWxsKHYEQVM-eUQk6oLldHU9o3KBWYG3ELUKkl6c';
 const SW_URL='sw.js', SW_ESCOPO='/glupbruna/';
-const CFG_PADRAO={skinManha:{on:true,hora:'08:00'},skinNoite:{on:true,hora:'19:30'},remedio:{on:true,hora:'12:00'},agua:{on:true,qtd:5,inicio:'09:00',fim:'21:00'}};
+const CFG_PADRAO={skinManha:{on:true,hora:'08:00'},skinNoite:{on:true,hora:'19:30'},remedio:{on:true,hora:'12:00'},agua:{on:true,qtd:5,inicio:'09:00',fim:'21:00'},cabelo:{on:true,hora:'09:00',plano:{}},treino:{on:true,hora:'18:00',plano:{}},custom:[]};
 let sb=null; try{ if(window.supabase) sb=window.supabase.createClient(SB_URL,SB_KEY); }catch(e){}
 const ehIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const ehApp=()=>!!(navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches));
@@ -750,7 +743,7 @@ async function swPronto(){
 }
 function registerSW(){ if('serviceWorker' in navigator){ navigator.serviceWorker.register(SW_URL,{scope:SW_ESCOPO}).catch(()=>{}); navigator.serviceWorker.addEventListener('message',e=>{ if(e.data&&e.data.aba&&TABS.some(t=>t[0]===e.data.aba)){ui.tab=e.data.aba;render();} }); } }
 async function subAtual(){ try{ const reg=await navigator.serviceWorker.getRegistration(SW_ESCOPO); return reg?await reg.pushManager.getSubscription():null; }catch(e){return null;} }
-function mergeCfg(c){const o=JSON.parse(JSON.stringify(CFG_PADRAO));for(const k in (c||{})){ if(o[k]) Object.assign(o[k],c[k]); }return o;}
+function mergeCfg(c){const o=JSON.parse(JSON.stringify(CFG_PADRAO));c=c||{};for(const k in c){ if(k==='custom'){ if(Array.isArray(c.custom)) o.custom=JSON.parse(JSON.stringify(c.custom)); } else if(o[k]&&c[k]&&typeof c[k]==='object') Object.assign(o[k],JSON.parse(JSON.stringify(c[k]))); }return o;}
 
 async function carregarAvisos(msg){
   const st={logado:false,ativo:false,cfg:mergeCfg(),msg:msg||null,carregando:false};
@@ -786,7 +779,7 @@ function avisosBody(m){
   if(!st.logado){
     b+='<p class="small muted">Para ativar, entre com o mesmo e-mail e senha do seu painel. Só você consegue ligar os avisos.</p>'+
       '<div><label class="lbl" for="av-email">E-mail</label><input type="text" inputmode="email" autocomplete="username" id="av-email" placeholder="voce@email.com"></div>'+
-      '<div><label class="lbl" for="av-senha">Senha</label><input type="password" autocomplete="current-password" id="av-senha" placeholder="Sua senha" style="width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.7);font-size:14px"></div>'+
+      '<div><label class="lbl" for="av-senha">Senha</label><input type="password" autocomplete="current-password" id="av-senha" placeholder="Sua senha" style="width:100%;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.7);font-size:16px"></div>'+
       '<div class="row"><button class="btn sec grow" data-act="closeModal">Fechar</button><button class="btn grow" data-act="avLogin">Entrar</button></div>';
     return b;
   }
@@ -798,20 +791,67 @@ function avisosBody(m){
     linhaCfg('av-skn','Skincare da noite',c.skinNoite,hh('av-skn-h',c.skinNoite.hora))+
     linhaCfg('av-rem','Remédio',c.remedio,hh('av-rem-h',c.remedio.hora))+
     linhaCfg('av-ag','Água, em horários sorteados',c.agua,'<span class="small muted">Quantas?</span><input type="number" id="av-ag-q" value="'+c.agua.qtd+'" min="1" max="12" style="width:70px"><span class="small muted">entre</span>'+hh('av-ag-i',c.agua.inicio)+'<span class="small muted">e</span>'+hh('av-ag-f',c.agua.fim))+
-    '</div><p class="tiny muted">Os horários são de Brasília (Fortaleza). Os horários de água mudam todo dia, mas ficam dentro desse intervalo.</p>'+
+    linhaCfg('av-cab','Cabelo: lavagem do dia',c.cabelo,hh('av-cab-h',c.cabelo.hora))+
+    linhaCfg('av-tre','Treino ('+S.settings.treinoDias.slice().sort((a,b)=>a-b).map(d=>DOW[d]).join(' e ')+')',c.treino,hh('av-tre-h',c.treino.hora))+
+    '</div><p class="tiny muted">O aviso do cabelo diz qual é a lavagem do dia e não toca se você já registrou a lavagem. O do treino só toca nos dias de treino. Os horários são de Brasília (Fortaleza). Os horários de água mudam todo dia, mas ficam dentro desse intervalo.</p>'+
+    customHtml(c)+
     '<div class="row"><button class="btn sec grow" data-act="closeModal">Fechar</button><button class="btn grow" data-act="avSalvar">Salvar horários</button></div>'+
     '<button class="btn ghost" data-act="avLogout">Sair do GLUP ('+esc(st.email||'')+')</button>';
   return b;
 }
-function lerCfg(){
-  const v=id=>document.getElementById(id);
-  const ok=(id,pad)=>/^\d{2}:\d{2}$/.test(v(id).value)?v(id).value:pad;
-  return {
-    skinManha:{on:v('av-skm-on').checked,hora:ok('av-skm-h','08:00')},
-    skinNoite:{on:v('av-skn-on').checked,hora:ok('av-skn-h','19:30')},
-    remedio:{on:v('av-rem-on').checked,hora:ok('av-rem-h','12:00')},
-    agua:{on:v('av-ag-on').checked,qtd:Math.max(1,Math.min(12,parseInt(v('av-ag-q').value)||5)),inicio:ok('av-ag-i','09:00'),fim:ok('av-ag-f','21:00')}
-  };
+ui.novo={t:'',c:'',h:'10:00',aba:'hoje',dias:[0,1,2,3,4,5,6]};
+function diasChips(sel,act,idx){return '<div class="chips">'+DOW.map((d,k)=>'<button type="button" class="chip '+(sel.includes(k)?'on':'')+'" data-act="'+act+'" data-i="'+idx+'" data-d="'+k+'" style="min-height:32px;padding:4px 10px">'+d+'</button>').join('')+'</div>';}
+function customHtml(c){
+  const lista=c.custom.map((n,i)=>'<div class="avl"><label class="avt"><input type="checkbox" id="cu'+i+'-on" '+(n.on?'checked':'')+'><span>'+esc(n.titulo)+'</span></label>'+(n.corpo?'<div class="small muted">'+esc(n.corpo)+'</div>':'')+'<div class="row wrap" style="gap:8px">'+hh('cu'+i+'-h',n.hora)+'<button class="btn sec sm" data-act="avDel" data-i="'+i+'">Excluir</button></div>'+diasChips(n.dias,'avDia',i)+'</div>').join('');
+  const nv=ui.novo;
+  return '<div><label class="lbl">Minhas notificações</label>'+(lista||'<p class="small muted">Você ainda não criou nenhuma.</p>')+'</div>'+
+   '<div class="card soft"><b>Nova notificação</b>'+
+   '<div><label class="lbl" for="nv-t">Título</label><input type="text" id="nv-t" maxlength="40" placeholder="Ex.: Tomar vitamina" value="'+esc(nv.t)+'"></div>'+
+   '<div><label class="lbl" for="nv-c">Mensagem (opcional)</label><input type="text" id="nv-c" maxlength="100" placeholder="Ex.: Depois do almoço" value="'+esc(nv.c)+'"></div>'+
+   '<div class="row wrap" style="gap:8px"><div><label class="lbl" for="nv-h">Hora</label>'+hh('nv-h',nv.h)+'</div><div class="grow"><label class="lbl" for="nv-a">Ao tocar, abrir</label><select id="nv-a">'+TABS.map(t=>'<option value="'+t[0]+'" '+(nv.aba===t[0]?'selected':'')+'>'+t[1]+'</option>').join('')+'</select></div></div>'+
+   '<div><label class="lbl">Dias</label>'+diasChips(nv.dias,'avNDia',0)+'</div>'+
+   '<button class="btn sm" data-act="avAdd">Adicionar notificação</button></div>';
+}
+const okH=(id,pad)=>{const e=document.getElementById(id);return e&&/^\d{2}:\d{2}$/.test(e.value)?e.value:pad;};
+function guardarNovo(){ const v=id=>document.getElementById(id); if(!v('nv-t')) return; ui.novo.t=v('nv-t').value; ui.novo.c=v('nv-c').value; ui.novo.h=okH('nv-h','10:00'); ui.novo.aba=v('nv-a').value; }
+function coletar(){
+  const st=ui.modal.st, v=id=>document.getElementById(id);
+  const cfg=mergeCfg(st.cfg);
+  cfg.skinManha={on:v('av-skm-on').checked,hora:okH('av-skm-h','08:00')};
+  cfg.skinNoite={on:v('av-skn-on').checked,hora:okH('av-skn-h','19:30')};
+  cfg.remedio={on:v('av-rem-on').checked,hora:okH('av-rem-h','12:00')};
+  cfg.agua={on:v('av-ag-on').checked,qtd:Math.max(1,Math.min(12,parseInt(v('av-ag-q').value)||5)),inicio:okH('av-ag-i','09:00'),fim:okH('av-ag-f','21:00')};
+  cfg.cabelo.on=v('av-cab-on').checked; cfg.cabelo.hora=okH('av-cab-h','09:00');
+  cfg.treino.on=v('av-tre-on').checked; cfg.treino.hora=okH('av-tre-h','18:00');
+  cfg.custom.forEach((n,i)=>{ n.on=v('cu'+i+'-on').checked; n.hora=okH('cu'+i+'-h',n.hora); });
+  return cfg;
+}
+async function gravarCfg(cfg){ const r=await sb.from('glup_config').upsert({id:1,config:cfg,atualizado_em:new Date().toISOString()}); if(!r.error) agendarSync(); return !r.error; }
+
+/* Planos que o servidor lê: qual é a lavagem do dia e quando tem treino (próximos 14 dias). */
+function planoCabelo(){
+  const t=todayK(), h=hairInfo(), mapa={}, out={};
+  upcoming(h,12).forEach(u=>{mapa[u.date]=TREATS[u.id].nome;});
+  const feitoHoje=h.todayLogs.some(l=>l.type==='treat'||l.type==='maint');
+  for(let i=0;i<14;i++){ const k=addDays(t,i); out[k]=(!isWash(k)||(i===0&&feitoHoje))?null:(mapa[k]||'Lavagem leve'); }
+  return out;
+}
+function planoTreino(){
+  const t=todayK(), out={}, feito=S.train.sessions.some(x=>x.date===t);
+  for(let i=0;i<14;i++){ const k=addDays(t,i), tp=treinoTipo(pd(k).getDay()); out[k]=(!tp||(i===0&&feito))?null:{n:TREINOS[tp].nome,f:TREINOS[tp].foco,m:estMin(TREINOS[tp])}; }
+  return out;
+}
+let syncT=null;
+function agendarSync(){ clearTimeout(syncT); syncT=setTimeout(syncPlanos,2500); }
+async function syncPlanos(){
+  try{
+    if(!sb||!iniciado) return;
+    const {data}=await sb.auth.getSession(); if(!data||!data.session) return;
+    const r=await sb.from('glup_config').select('config').eq('id',1).maybeSingle(); if(r.error) return;
+    const cfg=mergeCfg(r.data?r.data.config:null);
+    cfg.cabelo.plano=planoCabelo(); cfg.treino.plano=planoTreino();
+    await sb.from('glup_config').upsert({id:1,config:cfg,atualizado_em:new Date().toISOString()});
+  }catch(e){}
 }
 Object.assign(ACT,{
   openAvisos(){abrirAvisos();},
@@ -857,9 +897,21 @@ Object.assign(ACT,{
     abrirAvisos({t:'ok',x:'Avisos desativados neste aparelho.'});
   },
   async avSalvar(){
-    const cfg=lerCfg();
-    const r=await sb.from('glup_config').upsert({id:1,config:cfg,atualizado_em:new Date().toISOString()});
-    abrirAvisos(r.error?{t:'erro',x:'Não consegui salvar. Tente de novo.'}:{t:'ok',x:'Horários salvos.'});
+    const ok=await gravarCfg(coletar());
+    abrirAvisos(ok?{t:'ok',x:'Horários salvos.'}:{t:'erro',x:'Não consegui salvar. Tente de novo.'});
+  },
+  avDia(d){ const st=ui.modal.st; st.cfg=coletar(); guardarNovo(); const n=st.cfg.custom[+d.i], k=+d.d; n.dias=n.dias.includes(k)?n.dias.filter(x=>x!==k):[...n.dias,k].sort(); renderModal(); },
+  avNDia(d){ const st=ui.modal.st; st.cfg=coletar(); guardarNovo(); const k=+d.d; ui.novo.dias=ui.novo.dias.includes(k)?ui.novo.dias.filter(x=>x!==k):[...ui.novo.dias,k].sort(); renderModal(); },
+  async avDel(d){ const st=ui.modal.st; const cfg=coletar(); cfg.custom.splice(+d.i,1); const ok=await gravarCfg(cfg); abrirAvisos(ok?{t:'ok',x:'Notificação excluída.'}:{t:'erro',x:'Não consegui excluir. Tente de novo.'}); },
+  async avAdd(){
+    const st=ui.modal.st; guardarNovo(); const nv=ui.novo;
+    if(!nv.t.trim()){ st.msg={t:'erro',x:'Dê um título para a notificação.'}; renderModal(); return; }
+    if(!nv.dias.length){ st.msg={t:'erro',x:'Escolha pelo menos um dia.'}; renderModal(); return; }
+    const cfg=coletar();
+    cfg.custom.push({id:uid().replace(/[^a-z0-9]/g,''),titulo:nv.t.trim(),corpo:nv.c.trim(),hora:nv.h,dias:[...nv.dias],on:true,aba:nv.aba});
+    const ok=await gravarCfg(cfg);
+    if(ok) ui.novo={t:'',c:'',h:'10:00',aba:'hoje',dias:[0,1,2,3,4,5,6]};
+    abrirAvisos(ok?{t:'ok',x:'Notificação adicionada.'}:{t:'erro',x:'Não consegui salvar. Tente de novo.'});
   }
 });
 
@@ -873,13 +925,13 @@ function iniciar(){
   if(iniciado) return; iniciado=true;
   const qa=new URLSearchParams(location.search).get('aba');
   if(qa&&TABS.some(t=>t[0]===qa)) ui.tab=qa;
-  render(); registerSW();
+  render(); registerSW(); agendarSync();
 }
 const L=id=>document.getElementById(id);
 function lkMsg(tipo,txt){ L('lk-erro').hidden=true; L('lk-ok').hidden=true; if(!txt) return; const el=L(tipo==='erro'?'lk-erro':'lk-ok'); el.textContent=txt; el.hidden=false; }
 function mostrarLogin(msg){
   document.body.classList.remove('checking'); document.body.classList.add('locked');
-  L('lock').hidden=false; L('lk-senha').value=''; L('lk-form').hidden=false; L('lk-rec').hidden=true; lkMsg('erro',msg||'');
+  L('lock').hidden=false; L('lk-senha').value=''; lkMsg('erro',msg||'');
 }
 function liberar(){ document.body.classList.remove('checking','locked'); L('lock').hidden=true; iniciar(); }
 async function sair(){ try{ if(sb) await sb.auth.signOut(); }catch(e){} ui.modal=null; renderModal(); mostrarLogin(''); }
@@ -905,19 +957,10 @@ L('lk-form').addEventListener('submit',async e=>{
   }catch(err){ lkMsg('erro','Não foi possível entrar. Confira a internet e tente novamente.'); }
   btn.disabled=false; btn.textContent='Entrar';
 });
-L('lk-rec').addEventListener('submit',async e=>{
-  e.preventDefault(); lkMsg('');
-  const btn=L('lk-enviar'); btn.disabled=true; btn.textContent='Enviando...';
-  try{
-    const r=await sb.auth.resetPasswordForEmail(L('lk-email-rec').value.trim());
-    if(r.error) throw r.error; lkMsg('ok','Enviamos um link de recuperação para o seu e-mail.');
-  }catch(err){ lkMsg('erro','Não foi possível enviar o link. Verifique o e-mail informado.'); }
-  btn.disabled=false; btn.textContent='Enviar link de recuperação';
-});
-L('lk-esqueci').addEventListener('click',e=>{ e.preventDefault(); lkMsg(''); L('lk-form').hidden=true; L('lk-rec').hidden=false; });
-L('lk-voltar').addEventListener('click',e=>{ e.preventDefault(); lkMsg(''); L('lk-rec').hidden=true; L('lk-form').hidden=false; });
 L('lk-eye').addEventListener('click',()=>{ const i=L('lk-senha'),on=i.type==='password'; i.type=on?'text':'password'; L('lk-eye').setAttribute('aria-pressed',on); L('lk-eye').setAttribute('aria-label',on?'Ocultar senha':'Mostrar senha'); });
 if(sb) sb.auth.onAuthStateChange(ev=>{ if(ev==='SIGNED_OUT'&&iniciado) mostrarLogin(''); });
+['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&iniciado) agendarSync(); });
 gate();
 </script>
 </body>

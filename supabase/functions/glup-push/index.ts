@@ -37,6 +37,8 @@ const PADRAO = {
   skinNoite: { on: true, hora: "19:30" },
   remedio: { on: true, hora: "12:00" },
   agua: { on: true, qtd: 5, inicio: "09:00", fim: "21:00" },
+  cabelo: { on: true, hora: "09:00" },
+  treino: { on: true, hora: "18:00" },
 };
 
 const TEXTOS_AGUA = [
@@ -164,6 +166,51 @@ function montarAvisos(dia: string, cfg: any): Aviso[] {
       aba: "hoje",
       minuto: paraMinutos(c.remedio.hora, "12:00"),
     });
+  }
+  // Cabelo: o GLUP grava em c.cabelo.plano o que é a lavagem de cada dia (null = sem aviso, ex.: já lavou).
+  if (c.cabelo?.on) {
+    const p = c.cabelo.plano?.[dia];
+    if (p !== null) {
+      avisos.push({
+        chave: "cabelo",
+        titulo: "Lavagem do dia",
+        corpo: typeof p === "string"
+          ? `Hoje é dia de ${p}. Abra o GLUP para ver os produtos e o passo a passo.`
+          : "Hora de cuidar do cabelo. Veja a lavagem do dia no GLUP.",
+        aba: "cabelo",
+        minuto: paraMinutos(c.cabelo.hora, "09:00"),
+      });
+    }
+  }
+  // Treino: só nos dias que o GLUP gravou em c.treino.plano.
+  if (c.treino?.on) {
+    const t = c.treino.plano?.[dia];
+    if (t && typeof t === "object") {
+      avisos.push({
+        chave: "treino",
+        titulo: "Hora do treino",
+        corpo: `Hoje é o ${t.n}: ${String(t.f || "").toLowerCase()}, cerca de ${Number(t.m) || 20} min. No seu ritmo, e pare se cansar.`,
+        aba: "treino",
+        minuto: paraMinutos(c.treino.hora, "18:00"),
+      });
+    }
+  }
+  // Notificações criadas por ela no GLUP (título, mensagem, hora e dias da semana).
+  const dow = new Date(`${dia}T12:00:00Z`).getUTCDay();
+  const ABAS = ["hoje", "cabelo", "pele", "agua", "sono", "treino"];
+  if (Array.isArray(c.custom)) {
+    for (const n of c.custom.slice(0, 30)) {
+      if (!n || !n.on || !Array.isArray(n.dias) || !n.dias.includes(dow)) continue;
+      const id = String(n.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 24);
+      if (!id) continue;
+      avisos.push({
+        chave: `custom-${id}`,
+        titulo: String(n.titulo || "GLUP").slice(0, 60),
+        corpo: String(n.corpo || "Lembrete do GLUP").slice(0, 140),
+        aba: ABAS.includes(n.aba) ? n.aba : "hoje",
+        minuto: paraMinutos(n.hora, "10:00"),
+      });
+    }
   }
   if (c.agua?.on) {
     const qtd = Math.max(1, Math.min(12, Math.round(Number(c.agua.qtd) || 5)));

@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="css/painel-theme.css?v=20261222a">
+<link rel="stylesheet" href="css/painel-theme.css?v=20261222b">
 <link rel="stylesheet" href="css/planner.css?v=20261215a">
 <link rel="stylesheet" href="css/gestao.css?v=20261215a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
@@ -3262,6 +3262,7 @@
           </div>
         </div>
 
+        <p class="rt-ed-desc" id="rt-status-dica">Rascunho: só você vê. Enviado: o roteiro aparece no link da marca, sem precisar mandar o link dele.</p>
         <details class="rt-marca-pg" id="rt-marca-pg">
           <summary>Página da marca: logo, briefing e link</summary>
           <p class="rt-ed-desc">Vale para todos os roteiros desta marca. A marca vê só os roteiros que não estão como Rascunho.</p>
@@ -3431,7 +3432,7 @@
           <h4>Enviar</h4>
           <p class="rt-ed-desc">“Link para aprovação” salva o roteiro e copia o link pra você mandar no WhatsApp. “Gerar novo link” faz o link antigo parar de funcionar.</p>
           <div class="rt-ed-acoes">
-            <button type="button" id="ugc-modal-roteiro-compartilhar" class="cal-btn cal-btn-primario" data-i18n="ugc_compartilhar_roteiro">Link para aprovação</button>
+            <button type="button" id="ugc-modal-roteiro-compartilhar" class="cal-btn cal-btn-primario" data-i18n="ugc_compartilhar_roteiro">Enviar para a marca</button>
             <button type="button" id="ugc-modal-roteiro-revogar-link" class="cal-btn" data-i18n="ugc_revogar_link">Gerar novo link</button>
             <button type="button" id="ugc-copiar-roteiro" class="cal-btn" data-i18n="ugc_copiar_roteiro">Copiar roteiro completo</button>
             <button type="button" id="ugc-pdf-roteiro" class="cal-btn" data-i18n="ugc_gerar_pdf">📄 Gerar PDF</button>
@@ -6081,8 +6082,8 @@
         ugc_excluir_roteiro_confirmar: 'Excluir este roteiro? As cenas também serão apagadas.',
         ugc_fechar_roteiro_sem_salvar: 'Você tem alterações não salvas nesse roteiro. Sair sem salvar?',
         ugc_fechar_roteiro_sem_salvar_botao: 'Sair sem salvar',
-        ugc_compartilhar_roteiro: 'Link para aprovação',
-        ugc_link_roteiro_copiado: 'Link copiado! É só mandar pra marca aprovar o roteiro.',
+        ugc_compartilhar_roteiro: 'Enviar para a marca',
+        ugc_link_roteiro_copiado: 'Roteiro enviado! O link da marca foi copiado: é só mandar. Todos os roteiros enviados dela aparecem nele.',
         ugc_roteiro_status_label: 'Status',
         ugc_roteiro_status_rascunho: 'Rascunho',
         ugc_roteiro_status_enviado: 'Enviado',
@@ -7721,8 +7722,8 @@
         ugc_excluir_roteiro_confirmar: 'Delete this script? The scenes will also be deleted.',
         ugc_fechar_roteiro_sem_salvar: 'You have unsaved changes in this script. Leave without saving?',
         ugc_fechar_roteiro_sem_salvar_botao: 'Leave without saving',
-        ugc_compartilhar_roteiro: 'Link for approval',
-        ugc_link_roteiro_copiado: 'Link copied! Send it to the brand to approve the script.',
+        ugc_compartilhar_roteiro: 'Send to the brand',
+        ugc_link_roteiro_copiado: 'Script sent! The brand link was copied: just send it. All of its sent scripts show up there.',
         ugc_roteiro_status_label: 'Status',
         ugc_roteiro_status_rascunho: 'Draft',
         ugc_roteiro_status_enviado: 'Sent',
@@ -22721,7 +22722,16 @@ Antes de desistir de [resultado], vê isso.`;
           .eq('id', ugcRoteiroAbertoId)
           .single();
         if (error) throw error;
-        const link = `https://brunamedeiros.com/roteiro/?id=${ugcRoteiroAbertoId}&token=${data.share_token}`;
+        // a marca recebe o link da MARCA (um só, com todos os roteiros dela); o link do roteiro fica de reserva
+        let link = `https://brunamedeiros.com/roteiro/?id=${ugcRoteiroAbertoId}&token=${data.share_token}`;
+        if (ugcMarcaPaginasOk !== false) {
+          try {
+            const pagina = await ugcMarcaPaginaGarantir(document.getElementById('ugc-roteiro-marca').value);
+            if (pagina) link = ugcLinkDaMarca(pagina);
+          } catch (err) {
+            console.error('Não consegui gerar o link da marca, usando o do roteiro:', err);
+          }
+        }
         const copiou = await ugcMostrarLink(link);
 
         // Cada vez que o link é (re)compartilhado, a validade é renovada pra

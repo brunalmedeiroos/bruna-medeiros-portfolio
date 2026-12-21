@@ -793,6 +793,42 @@
   .ficha-nome{ max-width:360px; }
   .ficha-assinatura{ border-top-color:var(--line); }
   body.modo-ficha #rt-comentario{ max-width:780px; margin:0 0 20px; }
+
+  /* ===== Estilo da página de aprovação: logo no canto, roteiro em linhas, observações em cinza ===== */
+  body.modo-ficha, body.modo-marca{ background:#f6f7f9; }
+  .marca-topo{ text-align:left; margin-bottom:24px; }
+  .mt-linha{ display:flex; align-items:center; justify-content:space-between; gap:16px; }
+  .mt-logo{ justify-content:flex-start; margin-bottom:0; }
+  .mt-logo img{ max-height:58px; max-width:240px; }
+  .mt-logo .mt-nome{ font-size:1.6rem; }
+  .mt-instr{ margin:14px 0 0; max-width:640px; font-size:14.5px; }
+  .mt-voltar{ margin-top:0; white-space:nowrap; }
+  .ficha-roteiro{ background:#fff; border:1px solid var(--line); border-radius:16px; overflow:hidden; }
+  .ficha-cena{ display:grid; grid-template-columns:150px minmax(0,1fr); gap:0 28px; margin:0; padding:22px 26px; background:transparent; border:0; border-top:1px solid var(--line); border-radius:0; }
+  .ficha-cena:first-child{ border-top:0; }
+  .ficha-cena.ok{ background:#f4faf6; border-color:var(--line); }
+  .ficha-cena.adj{ background:transparent; border-color:var(--line); }
+  .ficha-cena-topo{ display:flex; flex-direction:column; align-items:flex-start; gap:6px; }
+  .ficha-cena-n{ font-size:1.3rem; line-height:1; }
+  .ficha-cena h3{ flex:none; font-family:var(--font-mono); font-size:11px; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:var(--ink-45); }
+  .ficha-cena-corpo{ min-width:0; }
+  .ficha-fala{ margin:0 0 8px; padding:0; border-left:0; font-family:var(--font-body); font-size:1.08rem; font-weight:500; line-height:1.6; color:var(--ink); }
+  .ficha-cena.adj .ficha-fala{ display:inline; padding:3px 8px; border-radius:6px; background:rgba(255,214,102,.6); box-decoration-break:clone; -webkit-box-decoration-break:clone; line-height:1.9; }
+  .ficha-tela{ margin:8px 0 0; font-size:13px; line-height:1.6; color:#8b8f98; }
+  .ficha-tela b{ font-weight:700; margin-right:6px; }
+  .ficha-tela span{ margin-right:10px; }
+  .ficha-tela i{ font-style:normal; font-weight:600; }
+  .ficha-botoes{ gap:6px; margin-top:12px; }
+  .ficha-botoes button{ padding:5px 13px; font-size:12.5px; }
+  .ficha-enviado{ background:#fff; border:1px solid var(--line); border-radius:12px; padding:10px 14px; }
+  .ficha-estado{ font-size:11px; }
+  .ficha-notas{ margin:0; padding-left:18px; font-size:14px; line-height:1.65; color:var(--ink-70); }
+  .ficha-ref-link{ font-weight:600; font-size:14px; color:var(--marca-texto-sobre-branco); word-break:break-word; }
+  @media (max-width:760px){
+    .ficha-cena{ grid-template-columns:minmax(0,1fr); gap:10px; padding:18px 16px; }
+    .ficha-cena-topo{ flex-direction:row; flex-wrap:wrap; align-items:center; }
+    .mt-linha{ flex-wrap:wrap; }
+  }
   @media (max-width:980px){
     body.modo-ficha{ padding:18px 14px 56px; }
     .ficha-corpo{ grid-template-columns:minmax(0,1fr); gap:30px; }
@@ -820,9 +856,11 @@
   </div>
 
   <div id="marca-topo" class="marca-topo" hidden>
-    <div class="mt-logo" id="mt-logo"></div>
-    <p class="mt-instr" id="mt-instr">Escolha uma opção pra cada vídeo. Toque em qualquer texto pra sugerir uma mudança ou comentar. Quando estiver tudo certo, aprove no fim de cada roteiro.</p>
-    <a id="mt-voltar" class="mt-voltar" hidden>&larr; Todos os roteiros</a>
+    <div class="mt-linha">
+      <div class="mt-logo" id="mt-logo"></div>
+      <a id="mt-voltar" class="mt-voltar" hidden>&larr; Todos os roteiros</a>
+    </div>
+    <p class="mt-instr" id="mt-instr">Toque num quadrado para abrir o roteiro. Em cada cena você pode comentar, sugerir outro texto ou aprovar.</p>
   </div>
   <div id="marca-obs" hidden></div>
   <div id="marca-lista" class="marca-lista" hidden></div>
@@ -1101,7 +1139,10 @@
   }
 
   // A palavra "Hook" aparece como "Gancho" (só na tela).
-  function rotuloCena(t) { return /^\s*hook\s*$/i.test(String(t || '')) ? 'Gancho' : t; }
+  function rotuloCena(t) {
+    var x = String(t || '').replace(/\s*:\s*$/, '');
+    return /^\s*hook\s*$/i.test(x) ? 'Gancho' : x;
+  }
 
   function montarCenas(cenas) {
     var ultimaFala = '';
@@ -1261,7 +1302,7 @@
   }
 
   function renderizarFicha(roteiro, cenas, extra) {
-    var interativa = !!(extra && extra.respostas_ativas) && roteiro.status !== 'Entregue';
+    var interativa = !!(extra && extra.respostas_ativas) && roteiro.status !== 'Entregue' && cenas.length > 0 && cenas.every(function (c) { return !!c.id; });
     var tem = function (t) { return !!(t && String(t).trim()); };
     var e = escapeHtml;
     var secao = 0;
@@ -1319,24 +1360,30 @@
 
     principal += abrirSecao('Roteiro cena a cena');
     if (interativa) principal += '<div class="ficha-nome"><label for="ficha-nome">Seu nome (opcional)</label><input type="text" id="ficha-nome" maxlength="100"></div>';
-    principal += cenas.map(function (c, i) {
-      var campos = [
-        ['Ação da criadora', c.descricao_cena],
+    principal += '<div class="ficha-roteiro">' + cenas.map(function (c, i) {
+      var notas = [
+        ['Ação', c.descricao_cena],
+        ['O que fazer', c.o_que_fazer],
         ['Enquadramento', c.enquadramento],
         ['B-roll', c.broll],
         ['Texto na tela', c.texto_tela],
+        ['Referência', c.referencia],
       ].filter(function (par) { return tem(par[1]); });
+      var tempo = c.faixa_tempo || c.tempo;
+      var tipo = c.tipo || c.tipo_cena;
       return (
         '<article class="ficha-cena" data-cena="' + e(c.id || '') + '">' +
         '<div class="ficha-cena-topo"><span class="ficha-cena-n">' + String(i + 1).padStart(2, '0') + '</span><h3>' + e(rotuloCena(c.funcao_cena) || 'Cena ' + (i + 1)) + '</h3>' +
-        (tem(c.faixa_tempo) ? '<span class="ficha-pilula">' + e(c.faixa_tempo) + '</span>' : '') + '</div>' +
+        (tem(tempo) ? '<span class="ficha-pilula">' + e(tempo) + '</span>' : '') +
+        (tem(tipo) ? '<span class="ficha-pilula">' + e(tipo) + '</span>' : '') + '</div>' +
+        '<div class="ficha-cena-corpo">' +
         (tem(c.fala) ? '<p class="ficha-fala">' + e(c.fala) + '</p>' : '') +
-        (campos.length ? '<div class="ficha-grade">' + campos.map(function (par) { return '<div><small>' + par[0] + '</small><p>' + e(par[1]) + '</p></div>'; }).join('') + '</div>' : '') +
+        (notas.length ? '<p class="ficha-tela"><b>Tela</b>' + notas.map(function (par) { return '<span><i>' + par[0] + ':</i> ' + e(par[1]) + '</span>'; }).join('') + '</p>' : '') +
         fotos(c.referencias_imagens) +
         (interativa ? '<div class="ficha-acoes"></div>' : '') +
-        '</article>'
+        '</div></article>'
       );
-    }).join('');
+    }).join('') + '</div>';
     if (interativa) principal += '<div class="ficha-progresso"><span id="ficha-contagem"></span><span class="ficha-barra"><i id="ficha-barra"></i></span></div>';
     principal += '</section>';
 
@@ -1365,6 +1412,13 @@
       }).join('') + '</div></section>';
     }
 
+    var lidoExtra = (extra && extra.lido) || { notas: [], link: '' };
+    if (lidoExtra.notas && lidoExtra.notas.length) {
+      lateral += abrirSecao('Notas de gravação') + '<ul class="ficha-notas">' + lidoExtra.notas.map(function (n) { return '<li>' + e(n) + '</li>'; }).join('') + '</ul></section>';
+    }
+    if (lidoExtra.link && /^https?:\/\//i.test(lidoExtra.link)) {
+      lateral += abrirSecao('Referência') + '<a class="ficha-ref-link" href="' + e(lidoExtra.link) + '" target="_blank" rel="noopener noreferrer">Abrir a referência</a></section>';
+    }
     h += '<div class="ficha-corpo' + (lateral ? '' : ' sem-lateral') + '"><div class="ficha-principal">' + principal + '</div>' + (lateral ? '<aside class="ficha-lateral">' + lateral + '</aside>' : '') + '</div>';
     h += '<div class="ficha-assinatura"><strong>Bruna Medeiros</strong>UGC creator · Portfólio: <a href="https://brunamedeiros.com" target="_blank" rel="noopener">brunamedeiros.com</a></div>';
 
@@ -1764,8 +1818,12 @@
     .then(function (r) { return r.json(); })
     .then(function (resp) {
       if (!resp || !resp.ok) throw new Error(resp && resp.error === 'link expirado' ? 'expirado' : 'invalido');
-      if (resp.roteiro.modelo_blocos && resp.cenas && resp.cenas.length) renderizarFicha(resp.roteiro, resp.cenas, resp);
-      else renderizar(resp.roteiro, resp.cenas);
+      var lido = extrairRoteiroDoConteudo(resp.roteiro.conteudo);
+      var cenasJuntas = resp.roteiro.modelo_blocos ? resp.cenas || [] : juntarCenas(lido.cenas, resp.cenas);
+      if (cenasJuntas.length) {
+        resp.lido = resp.roteiro.modelo_blocos ? { notas: [], link: '' } : lido;
+        renderizarFicha(resp.roteiro, cenasJuntas, resp);
+      } else renderizar(resp.roteiro, resp.cenas);
     })
     .catch(function (err) {
       console.error('Erro ao carregar roteiro público:', err);

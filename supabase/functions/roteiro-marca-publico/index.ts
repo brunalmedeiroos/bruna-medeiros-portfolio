@@ -60,8 +60,19 @@ export default {
     const agora = new Date();
     // deno-lint-ignore no-explicit-any
     const roteiros = ((todos.data || []) as any[]).filter(
-      (r) => chaveDe(r.marca) === pagina.data.marca_chave && r.share_token && !(r.share_expira_em && new Date(r.share_expira_em) < agora),
+      (r) => chaveDe(r.marca) === pagina.data.marca_chave && r.share_token,
     );
+
+    // O link da marca não pode "morrer" sozinho: o link de cada roteiro vence em 30 dias,
+    // então abrir a página da marca renova a validade dos roteiros que já vencem em menos de 7 dias.
+    const quaseVencendo = roteiros
+      .filter((r) => r.share_expira_em && new Date(r.share_expira_em).getTime() < agora.getTime() + 7 * 24 * 60 * 60 * 1000)
+      .map((r) => r.id);
+    if (quaseVencendo.length) {
+      const novaValidade = new Date(agora.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
+      const renovar = await ctx.supabaseAdmin.from("ugc_roteiros").update({ share_expira_em: novaValidade }).in("id", quaseVencendo);
+      if (renovar.error) console.error("Erro ao renovar a validade dos roteiros:", renovar.error.message);
+    }
 
     // quantas cenas cada roteiro tem e quantas a marca já aprovou
     const resumo: Record<string, { cenas: number; aprovadas: number }> = {};

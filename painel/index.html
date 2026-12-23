@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../painel-admin/css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261223g">
+<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261223h">
 <link rel="stylesheet" href="../painel-admin/css/planner.css?v=20261215a">
 <link rel="stylesheet" href="../painel-admin/css/gestao.css?v=20261215a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
@@ -3263,11 +3263,13 @@
           <button id="ugc-modal-roteiro-fechar" class="cal-btn rt-tela-voltar" type="button" aria-label="Voltar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> Voltar</button>
           <input type="text" id="ugc-roteiro-marca" class="pl-modal-titulo-input" data-i18n-placeholder="ugc_col_marca" placeholder="Marca">
           <div class="rt-ed-barra-acoes">
+            <button type="button" id="rt-ed-conferir" class="cal-btn">Conferir</button>
             <button type="button" id="rt-ed-previa" class="cal-btn">Ver prévia</button>
             <button type="button" id="ugc-modal-roteiro-excluir" class="cal-btn pl-btn-excluir" data-i18n="excluir">Excluir</button>
             <button type="button" id="ugc-modal-roteiro-salvar" class="cal-btn cal-btn-primario" data-i18n="salvar">Salvar</button>
           </div>
         </div>
+        <div class="rt-conferir" id="rt-conferir-caixa" hidden></div>
 
         <div class="pl-modal-linha">
           <div class="cal-form-campo">
@@ -3466,6 +3468,11 @@
           <h4>Cenas</h4>
           <p class="rt-ed-desc">Cada cena vira um bloco na ficha. Tudo que você escreve aparece ao lado na hora. A marca vê no link o que estiver nos blocos (ou, sem blocos, o texto do rascunho).</p>
           <p class="rt-ed-desc" id="rt-ed-blocos-vazio" hidden>Ainda não há blocos. Clique em “Passar para blocos de cena” no rascunho, ou em “+ Nova cena”.</p>
+          <div class="rt-tempo-barra">
+            <span id="rt-tempo-total" aria-live="polite"></span>
+            <label>Ritmo <input type="number" id="rt-tempo-ritmo" step="0.01" min="1" max="8" value="3.98"> palavras/s</label>
+            <button type="button" class="cal-btn" id="rt-tempo-calcular">Calcular tempos das cenas</button>
+          </div>
           <div id="rt-ed-cenas-lista"></div>
           <div class="rt-ed-acoes"><button type="button" class="cal-btn" id="rt-ed-add-cena">+ Nova cena</button></div>
           <div id="rt-ed-legado" hidden>
@@ -3477,6 +3484,13 @@
         </div>
 
           </div>
+        </section>
+
+        <section class="rt-ed-cartao" data-rt-sec="pontos">
+          <h4>Pontos a alinhar com a marca</h4>
+          <p class="rt-ed-desc">Toda decisão que você tomou sem a marca ter dito e toda dúvida. Uma por linha. A marca vê esta lista no fim do roteiro. Evita refação.</p>
+          <p class="dash-aviso" id="rt-pontos-aviso" hidden>Falta rodar o arquivo roteiro-pontos-alinhar.sql no Supabase para guardar esta lista.</p>
+          <textarea id="ugc-roteiro-pontos" rows="3" aria-label="Pontos a alinhar" placeholder="Ex: Usei o cenário da cozinha porque o briefing não diz. Pode?"></textarea>
         </section>
 
         <section class="rt-ed-cartao">
@@ -8899,6 +8913,14 @@
       });
       document.getElementById('btn-ugc-novo-roteiro').addEventListener('click', ugcAbrirNovaMarca);
       ugcMarcaPaginaLigar();
+      document.getElementById('rt-tempo-ritmo').value = localStorage.getItem('rt-ritmo') || '3.98';
+      document.getElementById('rt-tempo-ritmo').addEventListener('input', () => {
+        localStorage.setItem('rt-ritmo', document.getElementById('rt-tempo-ritmo').value);
+        ugcAtualizarTempos();
+      });
+      document.getElementById('rt-tempo-calcular').addEventListener('click', ugcCalcularTemposCenas);
+      document.getElementById('rt-ed-conferir').addEventListener('click', ugcConferirRoteiro);
+      document.getElementById('rt-conferir-caixa').addEventListener('click', (e) => { if (e.target.closest('[data-conferir-fechar]')) e.currentTarget.hidden = true; });
       ugcNovaMarcaLigar();
       ugcPdfLigar();
       ugcTelaMarcaLigar();
@@ -9061,6 +9083,7 @@
         const bloco = ugcRoteiroBlocos.find((b) => b.id === caixa.dataset.id);
         if (!bloco) return;
         bloco[campo] = e.target.value;
+        if (campo === 'fala') ugcAtualizarTempos();
         ugcRenderizarFichaRoteiro();
       });
       document.getElementById('rt-ed-cenas-lista').addEventListener('click', async (e) => {
@@ -21676,6 +21699,7 @@ Antes de desistir de [resultado], vê isso.`;
               <span class="rt-bloco-num">${i + 1}</span>
               <input type="text" data-f="titulo" placeholder="Nome da cena (só pra você, opcional)" aria-label="Nome da cena ${i + 1}" value="${escapeHtml(b.titulo)}">
               <input type="text" class="rt-bloco-tempo" data-f="tempo" placeholder="Ex: 0 a 4s" aria-label="Tempo da cena ${i + 1}" value="${escapeHtml(b.tempo)}">
+              <span class="rt-bloco-estim" id="rt-b-estim-${id}"></span>
               <button type="button" class="rt-bloco-icone" data-act="up" aria-label="Subir cena"${i === 0 ? ' disabled' : ''}>↑</button>
               <button type="button" class="rt-bloco-icone" data-act="down" aria-label="Descer cena"${i === n - 1 ? ' disabled' : ''}>↓</button>
               <button type="button" class="rt-bloco-icone" data-act="del" aria-label="Apagar cena">×</button>
@@ -21704,6 +21728,7 @@ Antes de desistir de [resultado], vê isso.`;
       ugcRoteiroBlocos.forEach(ugcRenderizarRespostasDoBloco);
       ugcRenderizarResumoRespostas();
       ugcAtualizarLegadoRoteiro();
+      ugcAtualizarTempos();
       ugcRenderizarFichaRoteiro();
     }
 
@@ -21819,6 +21844,7 @@ Antes de desistir de [resultado], vê isso.`;
         direcao_luz: pegar('ugc-roteiro-direcao-luz') || null,
         direcao_figurino: pegar('ugc-roteiro-direcao-figurino') || null,
         direcao_edicao: pegar('ugc-roteiro-direcao-edicao') || null,
+        pontos_alinhar: pegar('ugc-roteiro-pontos') || null,
         textos_en: Object.fromEntries(['conceito', 'cenario', 'luz', 'figurino', 'edicao'].map((k) => [k, pegar('ugc-roteiro-en-' + k)]).filter((x) => x[1])),
         cores: ugcModalCores.filter((c) => c.rotulo || c.hex),
         moodboard_imagens: ugcModalMoodboard,
@@ -22946,6 +22972,9 @@ Antes de desistir de [resultado], vê isso.`;
       document.getElementById('ugc-roteiro-categoria').value = roteiro ? roteiro.categoria || '' : '';
       document.getElementById('ugc-roteiro-conceito').value = roteiro ? roteiro.conceito || '' : '';
       document.getElementById('ugc-roteiro-briefing').value = roteiro ? roteiro.briefing || '' : '';
+      document.getElementById('ugc-roteiro-pontos').value = (roteiro && roteiro.pontos_alinhar) || '';
+      document.getElementById('rt-pontos-aviso').hidden = !(ugcRoteirosCache.length && !('pontos_alinhar' in ugcRoteirosCache[0]));
+      document.getElementById('rt-conferir-caixa').hidden = true;
       ugcRoteiroPdf = { url: (roteiro && roteiro.roteiro_pdf_url) || '', nome: (roteiro && roteiro.roteiro_pdf_nome) || '' };
       ugcRenderizarPdf();
       document.getElementById('rt-briefing-aviso').hidden = ugcBriefingRoteiroOk() !== false;
@@ -23010,6 +23039,100 @@ Antes de desistir de [resultado], vê isso.`;
       ugcAtualizarEditorBlocosUI();
       ugcRenderizarBlocosRoteiro();
       ugcRoteiroSnapshotInicial = capturarEstadoRoteiro();
+    }
+
+    // ---- Tempo das cenas: palavras da fala ÷ ritmo (sem IA) ----
+    const ugcRitmo = () => {
+      const v = parseFloat(document.getElementById('rt-tempo-ritmo').value);
+      return v > 0 ? v : 3.98;
+    };
+    const ugcContarPalavras = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
+    const ugcFmt = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
+
+    function ugcAtualizarTempos() {
+      const ritmo = ugcRitmo();
+      let palavras = 0;
+      ugcRoteiroBlocos.forEach((b) => {
+        const n = ugcContarPalavras(b.fala);
+        palavras += n;
+        const el = document.getElementById('rt-b-estim-' + b.id);
+        if (el) el.textContent = n ? n + ' palavras · ≈ ' + ugcFmt(n / ritmo) + ' s' : '';
+      });
+      const total = document.getElementById('rt-tempo-total');
+      if (total) total.textContent = palavras ? 'Fala: ' + palavras + ' palavras ÷ ' + ugcFmt(ritmo) + ' = ' + ugcFmt(palavras / ritmo) + ' s (só a fala; demonstração e pausas somam mais)' : '';
+    }
+
+    function ugcCalcularTemposCenas() {
+      const ritmo = ugcRitmo();
+      let acumulado = 0;
+      ugcRoteiroBlocos.forEach((b) => {
+        const n = ugcContarPalavras(b.fala);
+        if (!n) return;
+        const ini = Math.round(acumulado);
+        acumulado += n / ritmo;
+        const fim = Math.max(ini + 1, Math.round(acumulado));
+        b.tempo = ini + ' a ' + fim + 's';
+      });
+      ugcRenderizarBlocosRoteiro();
+    }
+
+    // ---- Conferir antes de enviar: só procura no texto (sem IA) ----
+    const UGC_FRASES_PROIBIDAS = [
+      'oi gente', 'ola pessoal', 'hoje vou falar sobre', 'hoje vim indicar', 'vou mostrar pra voces', 'voce sabia que', 'voce ja pensou em',
+      'esse video e pra quem', 'olha so', 'vem ver', 'presta atencao', 'fica comigo', 'vem comigo', 'acompanha pra ver', 'voce nao vai acreditar',
+      'para de rolar', 'ninguem esta falando sobre isso', 'fique ate o final', 'fica ate o final', 'o segredo que ninguem te conta', 'nao e sobre',
+      'nao e so', 'o problema nao e', 'ai eu descobri', 'foi ai que', 'foi quando', 'ate que', 'ai eu conheci', 'e sinceramente', 'isso muda tudo',
+      'isso muda o jogo', 'tem produtos que', 'se voce tem', 'se voce ama', 'se voce gosta', 'se voce esta passando por', 'garanta ja',
+    ];
+    const ugcSemAcento = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+    const ugcAcha = (texto, frase) => new RegExp('(^|[^a-z0-9])' + frase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '([^a-z0-9]|$)').test(ugcSemAcento(texto));
+
+    function ugcConferirRoteiro() {
+      const caixa = document.getElementById('rt-conferir-caixa');
+      const pegar = (id) => document.getElementById(id).value;
+      const falas = ugcRoteiroBlocos.map((b, i) => ({ onde: 'Cena ' + (i + 1) + ' (fala)', t: b.fala }));
+      const textos = [
+        ...falas,
+        ...ugcRoteiroBlocos.map((b, i) => ({ onde: 'Cena ' + (i + 1) + ' (take e tela)', t: [b.acao, b.enquadramento, b.broll, b.texto].filter(Boolean).join(' ') })),
+        ...[0, 1, 2].map((i) => ({ onde: 'Gancho ' + (i + 1), t: pegar('ugc-roteiro-gancho-' + i) })),
+        { onde: 'Conceito', t: pegar('ugc-roteiro-conceito') },
+        { onde: 'Pontos a alinhar', t: pegar('ugc-roteiro-pontos') },
+      ].filter((x) => x.t && x.t.trim());
+      const problemas = [];
+      const ganchos = [0, 1, 2].map((i) => pegar('ugc-roteiro-gancho-' + i).trim()).filter(Boolean);
+      if (ganchos.length < 2) problemas.push('Só ' + ganchos.length + ' gancho. O método pede 2 opções, que levam à mesma primeira fala.');
+      textos.forEach((x) => {
+        if (/[—–]/.test(x.t)) problemas.push(x.onde + ': tem travessão. Troque por vírgula ou ponto.');
+        if (/\[CONFIRMAR\]/i.test(x.t)) problemas.push(x.onde + ': ainda tem [CONFIRMAR]. Confirme com a marca antes de enviar.');
+        UGC_FRASES_PROIBIDAS.filter((f) => ugcAcha(x.t, f)).forEach((f) => problemas.push(x.onde + ': frase proibida "' + f + '".'));
+      });
+      // o que o briefing proíbe e o que é obrigatório (lido do texto do briefing deste roteiro)
+      const briefing = pegar('ugc-roteiro-briefing');
+      let secao = '';
+      const nao = [];
+      const obrig = [];
+      briefing.split('\n').forEach((bruta) => {
+        const linha = bruta.replace(/\*\*/g, '').replace(/^#+\s*/, '').trim();
+        if (!linha) return;
+        const cab = ugcSemAcento(linha).match(/^(observacao principal|pode falar|nao pode falar|referencias|conceito|cores|cenario|luz|figurino|edicao)\s*:/);
+        if (cab) { secao = cab[1]; return; }
+        const item = linha.replace(/^[-•*]\s*/, '').replace(/^["“]|["”]$/g, '').trim();
+        if (secao === 'nao pode falar' && item && item.split(/\s+/).length <= 4 && !/^n[aã]o informado/i.test(item)) nao.push(item);
+        const ob = item.match(/^OBRIGAT[OÓ]RIO\s*:?\s*(.+)$/i);
+        if (secao === 'pode falar' && ob) obrig.push(ob[1].replace(/^["“]|["”]$/g, '').trim());
+      });
+      const tudo = textos.filter((x) => /fala|Gancho/.test(x.onde)).map((x) => x.t).join(' \n ');
+      nao.forEach((n) => { if (ugcAcha(tudo, ugcSemAcento(n))) problemas.push('O briefing proíbe "' + n + '" e essa palavra aparece no roteiro.'); });
+      obrig.filter((o) => o.length > 3 && !ugcSemAcento(tudo).includes(ugcSemAcento(o))).forEach((o) => problemas.push('Obrigatório não encontrado, letra por letra: "' + o + '".'));
+      const palavras = ugcRoteiroBlocos.reduce((a, b) => a + ugcContarPalavras(b.fala), 0);
+      caixa.innerHTML =
+        '<div class="rt-conferir-topo"><b>Conferência do roteiro</b><button type="button" class="cal-btn" data-conferir-fechar>Fechar</button></div>' +
+        (problemas.length
+          ? '<ul>' + [...new Set(problemas)].map((t) => '<li>' + escapeHtml(t) + '</li>').join('') + '</ul>'
+          : '<p class="rt-conferir-ok">✓ Nada encontrado: sem travessão, sem frase proibida, sem [CONFIRMAR] e com os obrigatórios do briefing.</p>') +
+        '<p class="rt-ed-desc">' + (palavras ? 'Duração da fala: ' + palavras + ' palavras ÷ ' + ugcFmt(ugcRitmo()) + ' = ' + ugcFmt(palavras / ugcRitmo()) + ' s.' : 'Sem falas nas cenas ainda.') + ' A conferência só procura no texto, não entende o sentido: leia em voz alta antes de enviar.</p>';
+      caixa.hidden = false;
+      caixa.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
 
     // ---- Roteiro pronto em PDF ----
@@ -23087,6 +23210,7 @@ Antes de desistir de [resultado], vê isso.`;
         conceito: document.getElementById('ugc-roteiro-conceito').value,
         briefing: document.getElementById('ugc-roteiro-briefing').value,
         pdf: ugcRoteiroPdf.url,
+        pontos: document.getElementById('ugc-roteiro-pontos').value,
         direcao_cenario: document.getElementById('ugc-roteiro-direcao-cenario').value,
         direcao_luz: document.getElementById('ugc-roteiro-direcao-luz').value,
         direcao_figurino: document.getElementById('ugc-roteiro-direcao-figurino').value,
@@ -23197,6 +23321,7 @@ Antes de desistir de [resultado], vê isso.`;
         categoria: document.getElementById('ugc-roteiro-categoria').value.trim() || null,
         conceito: document.getElementById('ugc-roteiro-conceito').value.trim() || null,
         ...(ugcBriefingRoteiroOk() === true ? { briefing: document.getElementById('ugc-roteiro-briefing').value.trim() || null } : {}),
+        ...(ugcRoteirosCache.length && !('pontos_alinhar' in ugcRoteirosCache[0]) ? {} : { pontos_alinhar: document.getElementById('ugc-roteiro-pontos').value.trim() || null }),
         ...(ugcPdfColunaOk() !== false ? { roteiro_pdf_url: ugcRoteiroPdf.url || null, roteiro_pdf_nome: ugcRoteiroPdf.url ? ugcRoteiroPdf.nome || null : null } : {}),
         direcao_cenario: document.getElementById('ugc-roteiro-direcao-cenario').value.trim() || null,
         direcao_luz: document.getElementById('ugc-roteiro-direcao-luz').value.trim() || null,

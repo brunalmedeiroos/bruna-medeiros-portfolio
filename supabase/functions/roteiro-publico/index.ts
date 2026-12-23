@@ -44,11 +44,14 @@ export default {
     // roteiro pronto em PDF (roteiro-marca-e-pdf.sql)
     const CAMPOS_FICHA_PDF = CAMPOS_FICHA_BASE + ", roteiro_pdf_url, roteiro_pdf_nome";
     // textos em inglês (roteiro-marca-kit.sql)
-    const CAMPOS_FICHA = CAMPOS_FICHA_PDF + ", textos_en";
+    const CAMPOS_FICHA_EN = CAMPOS_FICHA_PDF + ", textos_en";
+    // pontos a alinhar (roteiro-pontos-alinhar.sql)
+    const CAMPOS_FICHA = CAMPOS_FICHA_EN + ", pontos_alinhar";
     const buscarRoteiro = (campos: string) => ctx.supabaseAdmin.from("ugc_roteiros").select(campos).eq("id", id).maybeSingle();
 
     let resposta = await buscarRoteiro(CAMPOS_FICHA);
     // coluna que ainda não existe no banco (42703): mostra como antes em vez de quebrar o link
+    if (resposta.error?.code === "42703") resposta = await buscarRoteiro(CAMPOS_FICHA_EN);
     if (resposta.error?.code === "42703") resposta = await buscarRoteiro(CAMPOS_FICHA_PDF);
     if (resposta.error?.code === "42703") resposta = await buscarRoteiro(CAMPOS_FICHA_BASE);
     if (resposta.error?.code === "42703") resposta = await buscarRoteiro(CAMPOS);

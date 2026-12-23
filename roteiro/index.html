@@ -954,6 +954,9 @@
   .rt-lightbox-quadro{ position:relative; display:flex; gap:10px; max-width:100%; max-height:100%; padding:14px; background:#fff; border-radius:16px; }
   .rt-lightbox-quadro img{ display:block; flex:1 1 0; min-width:0; max-width:100%; max-height:calc(100vh - 110px); width:auto; object-fit:contain; border-radius:10px; }
   .rt-lightbox-fechar{ position:absolute; top:-14px; right:-14px; width:34px; height:34px; border:0; border-radius:50%; background:#1a1a1a; color:#fff; font-size:18px; line-height:1; cursor:pointer; }
+  .ficha-pontos{ margin:18px 0 6px; padding:14px 18px; background:var(--card); border:1px solid var(--line); border-left:4px solid var(--marca); border-radius:12px; }
+  .ficha-pontos h4{ margin:0 0 6px; font-family:var(--font-display); font-size:1.05rem; }
+  .ficha-pontos ul{ margin:0; padding-left:18px; font-size:14.5px; line-height:1.6; }
 </style>
 </head>
 <body>
@@ -1102,7 +1105,7 @@
     'Roteiro': 'Script', 'Roteiro cena a cena': 'Scene by scene script', 'Cena': 'Scene', 'Ação': 'Action', 'Enquadramento': 'Framing',
     'Texto na tela': 'On-screen text', 'O que fazer': 'What to do', 'Referência': 'Reference', 'Entregue': 'Delivered',
     'Aprovado': 'Approved', 'Ajustes pedidos': 'Changes requested', 'Aguardando sua resposta': 'Waiting for your answer',
-    'Bruna respondeu': 'Bruna replied', 'Fala': 'Line', 'Texto na tela': 'On-screen text',
+    'Bruna respondeu': 'Bruna replied', 'Pontos a alinhar': 'Points to align', 'Fala': 'Line', 'Texto na tela': 'On-screen text',
     'Aprovar cena': 'Approve scene', '✓ Cena aprovada': '✓ Scene approved', 'Comentar': 'Comment', 'Sugerir outro texto': 'Suggest another text',
     'Enviar': 'Send', 'Cancelar': 'Cancel', 'Aprovada': 'Approved', 'Ajuste pedido': 'Change requested', 'Em revisão': 'In review',
     'Terminou de revisar?': 'Done reviewing?', 'Tudo certo com o roteiro?': 'All good with the script?',
@@ -1582,6 +1585,9 @@
         '</div></article>'
       );
     }).join('') + '</div>';
+    // pontos a alinhar: decisões e dúvidas da Bruna para a marca confirmar
+    var pontos = String(roteiro.pontos_alinhar || '').split('\n').map(function (l) { return l.replace(/^[-•*]\s*/, '').trim(); }).filter(Boolean);
+    if (pontos.length) principal += '<div class="ficha-pontos"><h4>Pontos a alinhar</h4><ul>' + pontos.map(function (l) { return '<li>' + e(l) + '</li>'; }).join('') + '</ul></div>';
     if (interativa) principal += '<div class="ficha-progresso"><span id="ficha-contagem"></span><span class="ficha-barra"><i id="ficha-barra"></i></span></div><section class="ficha-final" id="ficha-final"></section>';
     principal += '</section>';
 

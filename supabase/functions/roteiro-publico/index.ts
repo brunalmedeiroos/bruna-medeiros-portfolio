@@ -40,11 +40,14 @@ export default {
     // Lista explícita do que a marca pode ver. NUNCA incluir rascunho, observações,
     // objetivo, trabalho vinculado nem o token.
     const CAMPOS = "marca, produto, campanha, tipo_conteudo, duracao_prevista, conteudo, marca_cor, moodboard_imagens, conceito, direcao_cenario, direcao_luz, direcao_figurino, direcao_edicao, cores, share_token, share_expira_em";
-    const CAMPOS_FICHA = CAMPOS + ", formato_video, formatos, tags_conceito, ganchos, modelo_blocos, status, gancho_escolhido";
+    const CAMPOS_FICHA_BASE = CAMPOS + ", formato_video, formatos, tags_conceito, ganchos, modelo_blocos, status, gancho_escolhido";
+    // roteiro pronto em PDF (roteiro-marca-e-pdf.sql)
+    const CAMPOS_FICHA = CAMPOS_FICHA_BASE + ", roteiro_pdf_url, roteiro_pdf_nome";
     const buscarRoteiro = (campos: string) => ctx.supabaseAdmin.from("ugc_roteiros").select(campos).eq("id", id).maybeSingle();
 
     let resposta = await buscarRoteiro(CAMPOS_FICHA);
     // coluna que ainda não existe no banco (42703): mostra como antes em vez de quebrar o link
+    if (resposta.error?.code === "42703") resposta = await buscarRoteiro(CAMPOS_FICHA_BASE);
     if (resposta.error?.code === "42703") resposta = await buscarRoteiro(CAMPOS);
     // deno-lint-ignore no-explicit-any
     const roteiro = resposta.data as any;

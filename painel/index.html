@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../painel-admin/css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261223b">
+<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261223c">
 <link rel="stylesheet" href="../painel-admin/css/planner.css?v=20261215a">
 <link rel="stylesheet" href="../painel-admin/css/gestao.css?v=20261215a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
@@ -1384,7 +1384,7 @@
                 <h3 class="card-titulo" data-i18n="ugc_roteiros">Roteiros</h3>
                 <p class="cal-todas-resumo" id="ugc-roteiros-resumo" data-i18n="ugc_nenhum_roteiro">Nenhum roteiro ainda.</p>
               </div>
-              <button id="btn-ugc-novo-roteiro" class="cal-btn cal-btn-primario" type="button" data-i18n="ugc_novo_roteiro">+ Novo roteiro</button>
+              <button id="btn-ugc-novo-roteiro" class="cal-btn cal-btn-primario" type="button">+ Nova marca</button>
             </div>
 
             <div class="ugc-roteiros-filtros">
@@ -3219,6 +3219,40 @@
       </div>
     </div>
 
+    <!-- Nova marca -->
+    <div id="ugc-nova-marca-overlay" class="pl-modal-overlay" hidden>
+      <div class="pl-modal">
+        <div class="pl-modal-topo">
+          <span class="pl-modal-titulo-fixo">Nova marca</span>
+          <button id="ugc-nova-marca-fechar" class="cal-btn cal-btn-icon" type="button" aria-label="Fechar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <p class="rt-ed-desc">Cadastre a marca primeiro. Depois você cria os roteiros dela, e a logo e o link ficam na tela da marca.</p>
+        <p class="dash-aviso" id="ugc-nova-marca-aviso" hidden>Falta rodar o arquivo roteiro-marca-e-pdf.sql no Supabase para guardar o Instagram e o nicho da marca. Por enquanto só o nome é guardado.</p>
+        <div class="cal-form-campo">
+          <label for="ugc-nova-marca-campanha">Vincular a uma campanha <small>(opcional, preenche o nome)</small></label>
+          <select id="ugc-nova-marca-campanha"></select>
+        </div>
+        <div class="cal-form-campo">
+          <label for="ugc-nova-marca-nome">Nome da marca</label>
+          <input type="text" id="ugc-nova-marca-nome" maxlength="120" autocomplete="off">
+        </div>
+        <div class="cal-form-campo">
+          <label for="ugc-nova-marca-instagram">Instagram</label>
+          <input type="text" id="ugc-nova-marca-instagram" maxlength="120" placeholder="@marca" autocomplete="off">
+        </div>
+        <div class="cal-form-campo">
+          <label>Nicho <small>(os mesmos do seu portfólio)</small></label>
+          <div id="ugc-nova-marca-nichos" class="ugc-nicho-opcoes"></div>
+        </div>
+        <p class="rt-ed-desc" id="ugc-nova-marca-msg" aria-live="polite"></p>
+        <div class="cal-form-acoes">
+          <button type="button" id="ugc-nova-marca-salvar" class="cal-btn cal-btn-primario">Criar marca</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Tela da marca: logo, link e roteiros dela -->
     <div id="ugc-marca-tela" class="rt-tela" hidden><div class="rt-tela-corpo"></div></div>
 
@@ -3280,6 +3314,20 @@
               <span class="rt-ed-desc" id="rt-briefing-msg" aria-live="polite"></span>
             </div>
           </div>
+        </section>
+
+        <section class="rt-ed-cartao" id="rt-pdf-cartao">
+          <h4>Roteiro pronto (PDF)</h4>
+          <p class="rt-ed-desc">A marca já mandou o roteiro? Anexe o PDF: ele abre aqui e a marca vê o mesmo arquivo, com os botões de aprovar ou pedir ajustes. Com PDF anexado, os ganchos e as cenas não aparecem.</p>
+          <p class="dash-aviso" id="rt-pdf-aviso" hidden>Falta rodar o arquivo roteiro-marca-e-pdf.sql no Supabase para guardar o PDF no roteiro.</p>
+          <div class="rt-ed-acoes">
+            <button type="button" class="cal-btn" id="rt-pdf-anexar">Anexar roteiro pronto (PDF)</button>
+            <button type="button" class="cal-btn" id="rt-pdf-remover" hidden>Remover PDF</button>
+            <a id="rt-pdf-abrir" class="rt-pdf-abrir" target="_blank" rel="noopener noreferrer" hidden>Abrir em outra aba</a>
+            <input type="file" id="rt-pdf-arquivo" accept="application/pdf" hidden>
+            <span class="rt-ed-msg" id="rt-pdf-msg" role="status"></span>
+          </div>
+          <iframe id="rt-pdf-visor" class="rt-pdf-visor" title="Roteiro em PDF" hidden></iframe>
         </section>
 
         <p class="dash-aviso" id="rt-ed-aviso-sql" hidden>Falta rodar o arquivo roteiro-editor-blocos.sql no Supabase pra guardar o rascunho, as tags, os vários formatos e as cenas em blocos. Enquanto isso, o editor só guarda o texto do roteiro.</p>
@@ -3389,7 +3437,7 @@
           </div>
         </section>
 
-        <section class="rt-ed-cartao">
+        <section class="rt-ed-cartao" data-rt-sec="ganchos">
           <h4>Ganchos</h4>
           <p class="rt-ed-desc">Até 3 opções de abertura. A marca marca o preferido na ficha.</p>
           <p class="dash-aviso" id="rt-ed-aviso-ganchos" hidden>Pra guardar os ganchos, falta rodar o arquivo roteiro-ganchos.sql no Supabase.</p>
@@ -3398,7 +3446,7 @@
           <div class="cal-form-campo"><label for="ugc-roteiro-gancho-2">Gancho 3</label><input type="text" id="ugc-roteiro-gancho-2" maxlength="300" placeholder="Ex: A pausa de 2 minutos que muda a tarde."></div>
         </section>
 
-        <section class="rt-ed-cartao">
+        <section class="rt-ed-cartao" data-rt-sec="cenas">
           <h4>Cenas</h4>
           <p class="rt-ed-desc">Cada cena vira um bloco na ficha. Tudo que você escreve aparece ao lado na hora. A marca vê no link o que estiver nos blocos (ou, sem blocos, o texto do rascunho).</p>
           <p class="rt-ed-desc" id="rt-ed-blocos-vazio" hidden>Ainda não há blocos. Clique em “Passar para blocos de cena” no rascunho, ou em “+ Nova cena”.</p>
@@ -8833,8 +8881,10 @@
         const arquivo = e.target.files[0];
         if (arquivo) anexarBriefingArquivo(arquivo);
       });
-      document.getElementById('btn-ugc-novo-roteiro').addEventListener('click', () => abrirModalRoteiro(null));
+      document.getElementById('btn-ugc-novo-roteiro').addEventListener('click', ugcAbrirNovaMarca);
       ugcMarcaPaginaLigar();
+      ugcNovaMarcaLigar();
+      ugcPdfLigar();
       ugcTelaMarcaLigar();
       document.getElementById('ugc-roteiros-busca').addEventListener('input', (e) => {
         filtroRoteirosTexto = e.target.value;
@@ -20488,11 +20538,16 @@ Antes de desistir de [resultado], vê isso.`;
       });
       const semNadaAinda = ugcRoteirosCache.length === 0;
 
+      const marcasVazias = roteirosVista === 'marca' ? ugcMarcasSemRoteiro(new Map()).length : 0;
       document.getElementById('ugc-roteiros-resumo').textContent =
-        filtrados.length === 0
+        filtrados.length === 0 && !marcasVazias
           ? tr(semNadaAinda ? 'ugc_nenhum_roteiro' : 'ugc_nenhum_roteiro_filtro')
           : `${filtrados.length} ${tr(filtrados.length === 1 ? 'ugc_roteiro_singular' : 'ugc_roteiro_plural')}.`;
 
+      if (roteirosVista === 'marca' && filtrados.length === 0 && ugcMarcasSemRoteiro(new Map()).length) {
+        renderizarRoteirosTabela(lista, filtrados);
+        return;
+      }
       if (filtrados.length === 0 && (roteirosVista === 'marca' || !(ugcRoteiroNichoOk && filtroRoteirosNicho))) {
         lista.className = 'ugc-roteiros-grade';
         lista.innerHTML = `<p class="texto-vazio">${tr(semNadaAinda ? 'ugc_nenhum_roteiro' : 'ugc_nenhum_roteiro_filtro')}</p>`;
@@ -20627,6 +20682,16 @@ Antes de desistir de [resultado], vê isso.`;
       return { aprov, abriu, pend };
     }
 
+    // marcas criadas em "Nova marca" que ainda não têm roteiro (respeitam a busca; some quando filtra por status)
+    function ugcMarcasSemRoteiro(grupos) {
+      if (filtroRoteirosStatus || filtroRoteirosDestino) return [];
+      const termo = filtroRoteirosTexto.trim().toLowerCase();
+      return ugcMarcaPaginas.filter((pg) => {
+        if (grupos.has(pg.marca_chave) || ugcRoteirosCache.some((r) => ugcChaveMarca(r.marca) === pg.marca_chave)) return false;
+        return !termo || String(pg.marca || '').toLowerCase().includes(termo);
+      });
+    }
+
     function renderizarRoteirosTabela(lista, filtrados) {
       lista.className = 'rtab';
       const grupos = new Map();
@@ -20636,6 +20701,19 @@ Antes de desistir de [resultado], vê isso.`;
         grupos.get(chave).push(r);
       });
       let h = '<div class="rtab-linha rtab-cab"><span>Marca</span><span>Roteiros</span><span>Aprovação</span><span>Marca abriu</span><span>Pendências</span><span></span></div>';
+      // marcas já cadastradas que ainda não têm roteiro também aparecem
+      const semRoteiro = ugcMarcasSemRoteiro(grupos);
+      semRoteiro.forEach((pg) => {
+        h +=
+          '<div role="button" tabindex="0" class="rtab-linha rtab-marca-linha" data-rtab-marca="' + escapeHtml(pg.marca_chave) + '" aria-expanded="false">' +
+          '<span class="rtab-nome"><svg class="rtab-seta" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg><span class="rtab-bolinha"></span><span>' + escapeHtml(pg.marca || '') + '</span></span>' +
+          '<span data-r="Roteiros">0</span>' +
+          '<span data-r="Aprovação"><span class="rtab-vazio">&ndash;</span></span>' +
+          '<span class="rtab-quando" data-r="Marca abriu"><span class="rtab-vazio">&ndash;</span></span>' +
+          '<span class="rtab-pend" data-r="Pendências"><span class="rtab-vazio" style="background:none;padding:0">&ndash;</span></span>' +
+          '<span class="rtab-acoes"><button type="button" class="cal-btn rtab-abrir" data-rtab-abrir-marca="' + escapeHtml(pg.marca_chave) + '">Abrir</button>' +
+          '<button type="button" class="cal-btn rtab-abrir" data-rtab-link="' + escapeHtml(pg.marca_chave) + '" data-rtab-nome="' + escapeHtml(pg.marca || '') + '">Copiar link</button></span></div>';
+      });
       grupos.forEach((roteiros, chave) => {
         const resumos = roteiros.map(ugcResumoRoteiro);
         const aberta = false;
@@ -21712,6 +21790,8 @@ Antes de desistir de [resultado], vê isso.`;
         status: document.getElementById('ugc-roteiro-status').value,
         modelo_blocos: true,
         gancho_escolhido: ugcRoteiroGanchoEscolhido,
+        roteiro_pdf_url: ugcRoteiroPdf.url || null,
+        roteiro_pdf_nome: ugcRoteiroPdf.nome || null,
       };
       const aviso = pegar('ugc-roteiro-briefing');
       return {
@@ -22113,6 +22193,13 @@ Antes de desistir de [resultado], vê isso.`;
 
     // ---- Tela da marca: logo, link e todos os roteiros dela (abre ao clicar na marca da tabela) ----
     let ugcTelaMarcaChave = null;
+    // nome da marca aberta na tela: vem do roteiro ou, se ainda não tem roteiro, da marca cadastrada
+    function ugcNomeDaMarcaTela() {
+      const rs = ugcRoteirosDaMarca(ugcTelaMarcaChave);
+      if (rs[0] && rs[0].marca) return rs[0].marca;
+      const pg = ugcMarcaPaginas.find((p) => p.marca_chave === ugcTelaMarcaChave);
+      return pg ? pg.marca || '' : '';
+    }
     const ugcRoteirosDaMarca = (chave) =>
       ugcRoteirosCache
         .filter((r) => (ugcChaveMarca(r.marca) || '__sem__') === chave)
@@ -22151,7 +22238,8 @@ Antes de desistir de [resultado], vê isso.`;
       let h =
         '<button type="button" class="cal-btn rt-tela-voltar" data-tela-voltar><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> Roteiros</button>' +
         '<div class="rt-tela-cab"><div><h2 class="rt-tela-titulo">' + escapeHtml(nome) + '</h2>' +
-        '<p class="rt-tela-sub">' + roteiros.length + (roteiros.length === 1 ? ' roteiro' : ' roteiros') + '</p></div>' +
+        '<p class="rt-tela-sub">' + roteiros.length + (roteiros.length === 1 ? ' roteiro' : ' roteiros') +
+        (pagina && pagina.instagram ? ' · ' + escapeHtml(pagina.instagram) : '') + (pagina && pagina.nicho ? ' · ' + escapeHtml(pagina.nicho) : '') + '</p></div>' +
         '<button type="button" class="cal-btn cal-btn-primario" data-tela-novo>+ Novo roteiro</button></div>' +
         '<div class="rt-tela-cartao"><h3>Logo e link da marca</h3>' +
         '<p class="rt-ed-desc">A logo aparece no topo da página que a marca abre. O link é um só, com todos os roteiros desta marca que não estão como Rascunho.</p>' +
@@ -22193,11 +22281,101 @@ Antes de desistir de [resultado], vê isso.`;
       if (msg) msg.textContent = texto || '';
     }
 
+    // ---- Nova marca: nome, Instagram, nicho e (se quiser) uma campanha pra preencher o nome ----
+    let ugcNovaMarcaNicho = '';
+    const ugcMarcaColunasOk = () => (ugcMarcaPaginas.length ? 'instagram' in ugcMarcaPaginas[0] : null);
+
+    function ugcNovaMarcaNichos() {
+      const lista = (ugcNichosPortfolio || PF_NICHOS_PADRAO).map((n) => ({ codigo: n.categoria, nome: n.titulo || n.categoria }));
+      document.getElementById('ugc-nova-marca-nichos').innerHTML = lista
+        .map((n) => `<button type="button" class="ugc-nicho-btn${n.codigo === ugcNovaMarcaNicho ? ' ativo' : ''}" data-nova-marca-nicho="${escapeHtml(n.codigo)}">${escapeHtml(n.nome)}</button>`)
+        .join('');
+    }
+
+    function ugcAbrirNovaMarca() {
+      ugcNovaMarcaNicho = '';
+      document.getElementById('ugc-nova-marca-nome').value = '';
+      document.getElementById('ugc-nova-marca-instagram').value = '';
+      document.getElementById('ugc-nova-marca-msg').textContent = '';
+      document.getElementById('ugc-nova-marca-aviso').hidden = ugcMarcaColunasOk() !== false;
+      document.getElementById('ugc-nova-marca-campanha').innerHTML =
+        '<option value="">Nenhuma</option>' + ugcTrabalhosCache.map((t) => `<option value="${t.id}">${escapeHtml(t.marca || '')}${t.campanha ? ' — ' + escapeHtml(t.campanha) : ''}</option>`).join('');
+      ugcNovaMarcaNichos();
+      document.getElementById('ugc-nova-marca-overlay').hidden = false;
+      document.getElementById('ugc-nova-marca-nome').focus();
+    }
+
+    async function ugcSalvarNovaMarca() {
+      const msg = document.getElementById('ugc-nova-marca-msg');
+      const nome = document.getElementById('ugc-nova-marca-nome').value.trim();
+      if (!nome) {
+        msg.textContent = 'Escreva o nome da marca.';
+        return;
+      }
+      if (ugcMarcaPaginasOk === false) {
+        msg.textContent = 'Falta rodar o arquivo roteiro-pagina-marca.sql no Supabase.';
+        return;
+      }
+      const botao = document.getElementById('ugc-nova-marca-salvar');
+      botao.disabled = true;
+      try {
+        const campos = {};
+        const instagram = document.getElementById('ugc-nova-marca-instagram').value.trim();
+        if (ugcMarcaColunasOk() !== false) {
+          if (instagram) campos.instagram = instagram;
+          if (ugcNovaMarcaNicho) campos.nicho = ugcNovaMarcaNicho;
+        }
+        await ugcMarcaPaginaGarantir(nome);
+        if (Object.keys(campos).length) {
+          try {
+            await ugcMarcaPaginaGravar(nome, campos);
+          } catch (err) {
+            console.error('Instagram e nicho da marca não gravados (roteiro-marca-e-pdf.sql):', err);
+          }
+        }
+        document.getElementById('ugc-nova-marca-overlay').hidden = true;
+        renderizarRoteiros();
+        ugcAbrirTelaMarca(ugcChaveMarca(nome));
+      } catch (err) {
+        console.error('Erro ao criar a marca:', err);
+        msg.textContent = 'Não deu para criar a marca. Tente de novo.';
+      } finally {
+        botao.disabled = false;
+      }
+    }
+
+    function ugcNovaMarcaLigar() {
+      document.getElementById('ugc-nova-marca-fechar').addEventListener('click', () => { document.getElementById('ugc-nova-marca-overlay').hidden = true; });
+      document.getElementById('ugc-nova-marca-salvar').addEventListener('click', ugcSalvarNovaMarca);
+      document.getElementById('ugc-nova-marca-nome').addEventListener('keydown', (e) => { if (e.key === 'Enter') ugcSalvarNovaMarca(); });
+      document.getElementById('ugc-nova-marca-campanha').addEventListener('change', (e) => {
+        const t = ugcTrabalhosCache.find((x) => x.id === e.target.value);
+        if (!t) return;
+        const campo = document.getElementById('ugc-nova-marca-nome');
+        if (!campo.value.trim()) campo.value = t.marca || '';
+        if (!ugcNovaMarcaNicho && t.portfolio_categoria && (ugcNichosPortfolio || PF_NICHOS_PADRAO).some((n) => n.categoria === t.portfolio_categoria)) {
+          ugcNovaMarcaNicho = t.portfolio_categoria;
+          ugcNovaMarcaNichos();
+        }
+      });
+      document.getElementById('ugc-nova-marca-nichos').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-nova-marca-nicho]');
+        if (!b) return;
+        ugcNovaMarcaNicho = ugcNovaMarcaNicho === b.dataset.novaMarcaNicho ? '' : b.dataset.novaMarcaNicho;
+        ugcNovaMarcaNichos();
+      });
+    }
+
     async function ugcNovoRoteiroDaMarca() {
       const roteiros = ugcRoteirosDaMarca(ugcTelaMarcaChave);
-      const nome = roteiros[0] ? roteiros[0].marca || '' : '';
+      const nome = ugcNomeDaMarcaTela();
       const cor = roteiros.map((r) => r.marca_cor).find(Boolean);
+      const paginaNicho = (ugcMarcaPaginas.find((p) => p.marca_chave === ugcTelaMarcaChave) || {}).nicho || '';
       await abrirModalRoteiro(null);
+      if (paginaNicho && !ugcRoteiroNicho) {
+        ugcRoteiroNicho = paginaNicho;
+        ugcRenderizarNichoOpcoes();
+      }
       document.getElementById('ugc-roteiro-marca').value = nome;
       if (cor) {
         document.getElementById('ugc-roteiro-marca-cor-ativa').checked = true;
@@ -22213,10 +22391,7 @@ Antes de desistir de [resultado], vê isso.`;
       const tela = document.getElementById('ugc-marca-tela');
       window.addEventListener('resize', ugcPosicionarTelas);
       tela.addEventListener('click', async (e) => {
-        const nomeDaMarca = () => {
-          const rs = ugcRoteirosDaMarca(ugcTelaMarcaChave);
-          return rs[0] ? rs[0].marca || '' : '';
-        };
+        const nomeDaMarca = ugcNomeDaMarcaTela;
         if (e.target.closest('[data-tela-voltar]')) { ugcFecharTelaMarca(); return; }
         if (e.target.closest('[data-tela-novo]')) { ugcNovoRoteiroDaMarca(); return; }
         const abrir = e.target.closest('[data-rtab-abrir]');
@@ -22270,7 +22445,7 @@ Antes de desistir de [resultado], vê isso.`;
         const arquivo = e.target.files[0];
         e.target.value = '';
         const rs = ugcRoteirosDaMarca(ugcTelaMarcaChave);
-        const ok = await ugcSubirLogoMarca(arquivo, rs[0] ? rs[0].marca || '' : '', ugcTelaMarcaMensagem);
+        const ok = await ugcSubirLogoMarca(arquivo, ugcNomeDaMarcaTela(), ugcTelaMarcaMensagem);
         if (ok) {
           ugcRenderizarTelaMarca();
           ugcTelaMarcaMensagem('Logo salva.');
@@ -22512,6 +22687,8 @@ Antes de desistir de [resultado], vê isso.`;
       document.getElementById('ugc-roteiro-categoria').value = roteiro ? roteiro.categoria || '' : '';
       document.getElementById('ugc-roteiro-conceito').value = roteiro ? roteiro.conceito || '' : '';
       document.getElementById('ugc-roteiro-briefing').value = roteiro ? roteiro.briefing || '' : '';
+      ugcRoteiroPdf = { url: (roteiro && roteiro.roteiro_pdf_url) || '', nome: (roteiro && roteiro.roteiro_pdf_nome) || '' };
+      ugcRenderizarPdf();
       document.getElementById('rt-briefing-aviso').hidden = ugcBriefingRoteiroOk() !== false;
       document.getElementById('ugc-roteiro-briefing').disabled = ugcBriefingRoteiroOk() === false;
       document.getElementById('rt-briefing-msg').textContent = '';
@@ -22572,6 +22749,68 @@ Antes de desistir de [resultado], vê isso.`;
       ugcRoteiroSnapshotInicial = capturarEstadoRoteiro();
     }
 
+    // ---- Roteiro pronto em PDF ----
+    let ugcRoteiroPdf = { url: '', nome: '' };
+    const ugcPdfColunaOk = () => (ugcRoteirosCache.length ? 'roteiro_pdf_url' in ugcRoteirosCache[0] : null);
+
+    function ugcRenderizarPdf() {
+      const tem = !!ugcRoteiroPdf.url;
+      document.getElementById('rt-ed').classList.toggle('rt-com-pdf', tem);
+      document.getElementById('rt-pdf-aviso').hidden = ugcPdfColunaOk() !== false;
+      document.getElementById('rt-pdf-anexar').textContent = tem ? 'Trocar PDF' : 'Anexar roteiro pronto (PDF)';
+      document.getElementById('rt-pdf-anexar').disabled = ugcPdfColunaOk() === false;
+      document.getElementById('rt-pdf-remover').hidden = !tem;
+      const abrir = document.getElementById('rt-pdf-abrir');
+      abrir.hidden = !tem;
+      if (tem) abrir.href = ugcRoteiroPdf.url;
+      const visor = document.getElementById('rt-pdf-visor');
+      visor.hidden = !tem;
+      if (tem && visor.getAttribute('src') !== ugcRoteiroPdf.url) visor.setAttribute('src', ugcRoteiroPdf.url);
+      if (!tem) visor.removeAttribute('src');
+      document.getElementById('rt-pdf-msg').textContent = tem && ugcRoteiroPdf.nome ? ugcRoteiroPdf.nome : '';
+    }
+
+    async function ugcSubirPdfRoteiro(arquivo) {
+      const msg = document.getElementById('rt-pdf-msg');
+      if (!arquivo) return;
+      if (arquivo.type !== 'application/pdf') {
+        msg.textContent = 'Use um arquivo PDF.';
+        return;
+      }
+      if (arquivo.size > 25 * 1024 * 1024) {
+        msg.textContent = 'O PDF passa de 25 MB.';
+        return;
+      }
+      try {
+        msg.textContent = 'Subindo o PDF...';
+        const base = arquivo.name.replace(/\.[^.]*$/, '').replace(/[^a-zA-Z0-9_-]/g, '_') || 'roteiro';
+        const caminho = 'roteiros-pdf/' + Date.now() + '-' + base + '.pdf';
+        const { error } = await Auth.sb.storage.from('ugc-roteiro-referencias').upload(caminho, arquivo, { contentType: 'application/pdf' });
+        if (error) throw error;
+        const { data } = Auth.sb.storage.from('ugc-roteiro-referencias').getPublicUrl(caminho);
+        ugcRoteiroPdf = { url: data.publicUrl, nome: arquivo.name };
+        ugcRenderizarPdf();
+        msg.textContent = arquivo.name + ' · só vale depois que você clicar em Salvar.';
+      } catch (err) {
+        console.error('Erro ao subir o PDF do roteiro:', err);
+        msg.textContent = 'Não deu para subir o PDF. Tente de novo.';
+      }
+    }
+
+    function ugcPdfLigar() {
+      document.getElementById('rt-pdf-anexar').addEventListener('click', () => document.getElementById('rt-pdf-arquivo').click());
+      document.getElementById('rt-pdf-arquivo').addEventListener('change', (e) => {
+        const arquivo = e.target.files[0];
+        e.target.value = '';
+        ugcSubirPdfRoteiro(arquivo);
+      });
+      document.getElementById('rt-pdf-remover').addEventListener('click', () => {
+        ugcRoteiroPdf = { url: '', nome: '' };
+        ugcRenderizarPdf();
+        document.getElementById('rt-pdf-msg').textContent = 'PDF removido. Só vale depois que você clicar em Salvar.';
+      });
+    }
+
     // Serializa os campos do modal de roteiro pra saber se algo mudou desde
     // que ele foi aberto — usado só pra avisar antes de fechar sem salvar.
     function capturarEstadoRoteiro() {
@@ -22584,6 +22823,7 @@ Antes de desistir de [resultado], vê isso.`;
         categoria: document.getElementById('ugc-roteiro-categoria').value,
         conceito: document.getElementById('ugc-roteiro-conceito').value,
         briefing: document.getElementById('ugc-roteiro-briefing').value,
+        pdf: ugcRoteiroPdf.url,
         direcao_cenario: document.getElementById('ugc-roteiro-direcao-cenario').value,
         direcao_luz: document.getElementById('ugc-roteiro-direcao-luz').value,
         direcao_figurino: document.getElementById('ugc-roteiro-direcao-figurino').value,
@@ -22693,6 +22933,7 @@ Antes de desistir de [resultado], vê isso.`;
         categoria: document.getElementById('ugc-roteiro-categoria').value.trim() || null,
         conceito: document.getElementById('ugc-roteiro-conceito').value.trim() || null,
         ...(ugcBriefingRoteiroOk() === true ? { briefing: document.getElementById('ugc-roteiro-briefing').value.trim() || null } : {}),
+        ...(ugcPdfColunaOk() !== false ? { roteiro_pdf_url: ugcRoteiroPdf.url || null, roteiro_pdf_nome: ugcRoteiroPdf.url ? ugcRoteiroPdf.nome || null : null } : {}),
         direcao_cenario: document.getElementById('ugc-roteiro-direcao-cenario').value.trim() || null,
         direcao_luz: document.getElementById('ugc-roteiro-direcao-luz').value.trim() || null,
         direcao_figurino: document.getElementById('ugc-roteiro-direcao-figurino').value.trim() || null,

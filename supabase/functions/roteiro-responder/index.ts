@@ -46,7 +46,7 @@ export default {
     const token = String(body?.token || "");
     const tipo = String(body?.tipo || "");
     if (!UUID.test(id) || !UUID.test(token)) return jsonResponse({ ok: false, error: "link inválido" }, 400);
-    if (!["gancho", "aprovar", "desaprovar", "comentario", "sugestao", "finalizar", "gancho_extra"].includes(tipo)) {
+    if (!["gancho", "aprovar", "desaprovar", "comentario", "sugestao", "finalizar", "gancho_extra", "pdf"].includes(tipo)) {
       return jsonResponse({ ok: false, error: "pedido inválido" }, 400);
     }
 
@@ -62,8 +62,43 @@ export default {
     if (roteiro.share_expira_em && new Date(roteiro.share_expira_em) < new Date()) {
       return jsonResponse({ ok: false, error: "link expirado" }, 410);
     }
-    if (!roteiro.modelo_blocos || roteiro.status === "Entregue") {
+    // roteiro pronto em PDF (roteiro-marca-e-pdf.sql): não tem cenas, a marca só aprova ou pede ajustes
+    let temPdf = false;
+    {
+      // deno-lint-ignore no-explicit-any
+      const r = await (db.from("ugc_roteiros") as any).select("roteiro_pdf_url").eq("id", id).maybeSingle();
+      temPdf = !r.error && !!r.data?.roteiro_pdf_url;
+    }
+    if ((!roteiro.modelo_blocos && !temPdf) || roteiro.status === "Entregue") {
       return jsonResponse({ ok: false, error: "este roteiro não recebe mais respostas" }, 409);
+    }
+
+    if (tipo === "pdf") {
+      if (!temPdf) return jsonResponse({ ok: false, error: "pedido inválido" }, 400);
+      const aprovado = body.decisao === "aprovar";
+      const textoPdf = String(body.texto || "").trim().slice(0, 2000);
+      const autorPdf = String(body.autor || "").trim().slice(0, 100) || null;
+      const quandoPdf = new Date().toISOString();
+      if (textoPdf) {
+        // deno-lint-ignore no-explicit-any
+        const { error: erroTexto } = await (db.from("ugc_roteiro_respostas") as any)
+          .insert({ roteiro_id: id, cena_id: null, tipo: "comentario", texto: textoPdf, autor: autorPdf });
+        if (erroTexto) console.error("Comentário do PDF não salvo (roteiro-envio-final.sql rodado?):", erroTexto.message);
+      }
+      const dadosPdf = { status: aprovado ? "Aprovado" : "Ajustes pedidos", marca_envio_em: quandoPdf, marca_envio_tipo: aprovado ? "aprovado" : "ajustes", marca_envio_autor: autorPdf };
+      // deno-lint-ignore no-explicit-any
+      let { error: erroPdf } = await (db.from("ugc_roteiros") as any).update(dadosPdf).eq("id", id);
+      if (erroPdf) {
+        // deno-lint-ignore no-explicit-any
+        ({ error: erroPdf } = await (db.from("ugc_roteiros") as any).update({ status: dadosPdf.status }).eq("id", id));
+      }
+      if (erroPdf) return jsonResponse({ ok: false, error: "não deu pra salvar" }, 500);
+      await avisarNovidadeRoteiro(db, id, aprovado ? "aprovado" : "comentario", {
+        frase: aprovado ? (textoPdf ? "aprovou o roteiro e deixou um comentário no" : "aprovou o roteiro do") : "pediu ajustes no roteiro do",
+        parte: "final",
+        corpo: textoPdf ? `“${textoPdf.slice(0, 160)}”` : "Toque pra abrir o roteiro.",
+      });
+      return jsonResponse({ ok: true, envio: aprovado ? "aprovado" : "ajustes", em: quandoPdf });
     }
 
     if (tipo === "gancho") {

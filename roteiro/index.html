@@ -846,10 +846,14 @@
   .ficha .ficha-gancho-extra{ margin-top:18px; padding:22px 24px; border:1px solid var(--line); border-radius:16px; background:#fff; }
   .ficha-gancho-extra h3{ margin:0 0 4px; font-size:1.15rem; }
   .ficha-gancho-extra .ficha-extra-desc{ margin:0 0 16px; }
-  .ficha-extra-linha{ display:flex; align-items:center; flex-wrap:wrap; gap:14px 18px; margin-bottom:16px; }
+  .ficha-extra-linha{ display:flex; align-items:flex-end; flex-wrap:wrap; gap:14px 18px; margin-bottom:16px; }
+  .ficha-extra-controle{ margin-left:auto; display:flex; flex-direction:column; align-items:flex-end; gap:8px; }
+  .ficha-extra-total-valor{ font-size:1.6rem; font-weight:800; line-height:1; color:var(--marca-texto-sobre-branco); }
+  .ficha-extra-total-valor.zero{ color:var(--ink-45); }
+  .ficha-extra-cada{ font-size:12px; color:var(--ink-45); }
   .ficha-extra-preco{ background:var(--marca-08); color:var(--marca-texto-sobre-branco); border-radius:99px; padding:8px 16px; font-weight:800; font-size:1.05rem; }
   .ficha-extra-preco small{ font-weight:600; font-size:.75rem; opacity:.75; }
-  .ficha-extra-qtd-rotulo{ margin-left:auto; font-size:14px; color:var(--ink-70); }
+  .ficha-extra-qtd-rotulo{ font-size:14px; color:var(--ink-70); padding-bottom:12px; }
   .ficha-extra-qtd{ display:inline-flex; align-items:stretch; border:1px solid var(--line); border-radius:14px; overflow:hidden; background:#fff; }
   .ficha-extra-qtd b{ display:grid; place-items:center; min-width:52px; font-size:1.05rem; border-left:1px solid var(--line); border-right:1px solid var(--line); }
   .ficha-gancho-extra .ficha-extra-qtd button{ border:0; border-radius:0; background:#fff; width:46px; height:44px; padding:0; font-size:1.3rem; font-weight:600; color:var(--ink); }
@@ -859,7 +863,10 @@
   .ficha-extra-total{ margin:12px 0 0; font-size:14px; }
   .ficha-gancho-extra .ficha-extra-enviar{ margin-top:14px; padding:10px 22px; font-size:14px; background:var(--marca); border-color:var(--marca); color:var(--marca-texto-capa); }
   .ficha-gancho-extra .ficha-extra-enviar:disabled{ opacity:.45; }
-  @media (max-width:560px){ .ficha-extra-qtd-rotulo{ margin-left:0; } }
+
+  .ficha-pdf{ display:block; width:100%; height:min(82vh, 980px); border:1px solid var(--line); border-radius:14px; background:#fff; }
+  .ficha-pdf-link{ margin:10px 0 0; font-size:13.5px; }
+  .ficha-pdf-link a{ color:var(--marca-texto-sobre-branco); font-weight:600; }
   /* direção de cena e identidade visual antes das cenas, em duas colunas */
   .ficha-corpo.sem-lateral{ max-width:none; }
   .ficha-direcao{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 48px; }
@@ -1351,6 +1358,7 @@
     var interativa = !!(extra && extra.respostas_ativas) && roteiro.status !== 'Entregue' && cenas.length > 0 && cenas.every(function (c) { return !!c.id; });
     var tem = function (t) { return !!(t && String(t).trim()); };
     var e = escapeHtml;
+    var temPdf = tem(roteiro.roteiro_pdf_url);
     var secao = 0;
     function abrirSecao(titulo) {
       secao++;
@@ -1383,7 +1391,9 @@
       (sub ? '<p class="ficha-sub">' + sub + '</p>' : '') +
       (tem(roteiro.conceito) ? '<span class="ficha-rotulo">Conceito</span><p class="ficha-texto ficha-conceito">' + e(roteiro.conceito) + '</p>' : '') +
       (tags.length ? '<div class="ficha-chips tags">' + tags.map(function (t) { return '<span>' + e(t) + '</span>'; }).join('') + '</div>' : '') +
-      (interativa
+      (temPdf && roteiro.status !== 'Entregue'
+        ? '<p class="ficha-como"><b>Como revisar:</b> leia o roteiro abaixo. No fim da página, aprove ou peça ajustes e deixe um comentário.</p>'
+        : interativa
         ? '<p class="ficha-como"><b>Como revisar:</b> escolha o gancho que mais combina com a marca. Em cada cena, toque em <b>Comentar</b> ou em <b>Sugerir outro texto</b> para pedir uma mudança. Quando a cena estiver certa, toque em <b>Aprovar cena</b>. No fim da página, confirme a aprovação ou envie a revisão.</p>'
         : roteiro.status === 'Entregue' ? '<p class="ficha-como">Este roteiro já foi entregue. Esta página fica só para consulta.</p>' : '') +
       '</header>';
@@ -1432,6 +1442,15 @@
     }).join('') + '</div>';
     if (interativa) principal += '<div class="ficha-progresso"><span id="ficha-contagem"></span><span class="ficha-barra"><i id="ficha-barra"></i></span></div><section class="ficha-final" id="ficha-final"></section>';
     principal += '</section>';
+
+    if (temPdf) {
+      var pdfEncerrado = roteiro.status === 'Entregue';
+      principal =
+        '<section class="ficha-sec"><h2>Roteiro</h2>' +
+        '<iframe class="ficha-pdf" src="' + e(roteiro.roteiro_pdf_url) + '" title="Roteiro em PDF"></iframe>' +
+        '<p class="ficha-pdf-link"><a href="' + e(roteiro.roteiro_pdf_url) + '" target="_blank" rel="noopener noreferrer">Abrir o PDF em outra aba' + (tem(roteiro.roteiro_pdf_nome) ? ' (' + e(roteiro.roteiro_pdf_nome) + ')' : '') + '</a></p></section>' +
+        (pdfEncerrado ? '' : '<section class="ficha-final" id="ficha-final"></section>');
+    }
 
     // antes das cenas: direção de cena em duas colunas e, ao lado uma da outra, a identidade visual (moodboard e cores)
     var antes = '';
@@ -1487,6 +1506,56 @@
     folgaDoQuadro(ficha);
     document.title = (marca ? marca + ' — ' : '') + 'Roteiro para aprovação';
     if (interativa) ligarRespostas(ficha, roteiro, cenas, (extra && extra.respostas) || [], extra);
+    else if (temPdf && roteiro.status !== 'Entregue') ligarPdf(ficha, roteiro, extra);
+  }
+
+  // Roteiro pronto em PDF: a marca lê o arquivo e, no fim, aprova ou pede ajustes (com comentário opcional).
+  function ligarPdf(ficha, roteiro, extra) {
+    var caixa = document.getElementById('ficha-final');
+    if (!caixa) return;
+    var estado = { enviando: false, erro: '', feito: null, texto: '', nome: '' };
+    var ultimo = extra && extra.envio ? extra.envio : null;
+    function pintar() {
+      var h;
+      if (estado.feito) {
+        h = '<div class="ficha-final-ok"><b>' + (estado.feito === 'aprovado' ? '✓ Roteiro aprovado' : '✓ Pedido de ajustes enviado') + '</b><p>A Bruna já recebeu. Se mudar de ideia, é só enviar de novo.</p></div>';
+      } else {
+        h = '<h2>O que você achou do roteiro?</h2>' +
+          '<p class="ficha-final-dica">Aprove para a Bruna saber que pode gravar, ou conte o que precisa mudar.</p>' +
+          '<div class="ficha-nome"><label for="ficha-nome-pdf">Seu nome (opcional)</label><input type="text" id="ficha-nome-pdf" maxlength="100" value="' + escapeHtml(estado.nome) + '"></div>' +
+          '<textarea id="ficha-final-texto" maxlength="2000" aria-label="Comentário" placeholder="Quer deixar algum comentário? (opcional)">' + escapeHtml(estado.texto) + '</textarea>' +
+          '<div class="ficha-botoes"><button type="button" class="cheio" data-pdf="aprovar"' + (estado.enviando ? ' disabled' : '') + '>Aprovar roteiro</button><button type="button" data-pdf="ajustes"' + (estado.enviando ? ' disabled' : '') + '>Pedir ajustes</button></div>';
+        if (estado.erro) h += '<p class="ficha-erro">' + escapeHtml(estado.erro) + '</p>';
+        if (ultimo && ultimo.em) h += '<p class="ficha-final-dica">Último envio: ' + (ultimo.tipo === 'aprovado' ? 'aprovação' : 'pedido de ajustes') + '.</p>';
+      }
+      caixa.innerHTML = h;
+    }
+    caixa.addEventListener('input', function (ev) {
+      if (ev.target.id === 'ficha-final-texto') estado.texto = ev.target.value;
+      if (ev.target.id === 'ficha-nome-pdf') estado.nome = ev.target.value;
+    });
+    caixa.addEventListener('click', function (ev) {
+      var botao = ev.target.closest('button[data-pdf]');
+      if (!botao || estado.enviando) return;
+      var decisao = botao.getAttribute('data-pdf');
+      if (window.PREVIA_DADOS) { estado.erro = 'Prévia: nada é enviado.'; pintar(); return; }
+      estado.enviando = true;
+      estado.erro = '';
+      pintar();
+      var params = new URLSearchParams(buscaAtual());
+      fetch(RESPONDER_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo: 'pdf', decisao: decisao, texto: estado.texto.trim(), autor: estado.nome.trim(), id: params.get('id'), token: params.get('token') }) })
+        .then(function (r) { return r.json(); })
+        .then(function (resp) {
+          if (!resp || !resp.ok) throw new Error('erro');
+          estado.feito = decisao === 'aprovar' ? 'aprovado' : 'ajustes';
+        })
+        .catch(function (err) {
+          console.error('Erro ao enviar a resposta do roteiro em PDF:', err);
+          estado.erro = 'Não deu pra enviar agora. Tenta de novo em instantes.';
+        })
+        .then(function () { estado.enviando = false; pintar(); });
+    });
+    pintar();
   }
 
   // Botões da marca: escolher gancho, aprovar cena, comentar e sugerir outro texto.
@@ -1540,12 +1609,13 @@
         '<h3>Ganchos extras</h3>' +
         '<p class="ficha-extra-desc">Quer testar outras aberturas para comparar? Peça ganchos extras para este vídeo.</p>' +
         '<div class="ficha-extra-linha">' +
-        (valorExtra ? '<span class="ficha-extra-preco">' + dinheiro(valorExtra) + ' <small>cada</small></span>' : '') +
         '<span class="ficha-extra-qtd-rotulo">Quantidade</span>' +
+        '<div class="ficha-extra-controle">' +
+        (valorExtra ? '<span class="ficha-extra-total-valor' + (q > 0 ? '' : ' zero') + '">' + dinheiro(valorExtra * q) + '</span>' : '') +
         '<span class="ficha-extra-qtd"><button type="button" data-extra-menos aria-label="Menos um"' + (q <= 0 ? ' disabled' : '') + '>&minus;</button><b>' + q + '</b><button type="button" data-extra-mais aria-label="Mais um"' + (q >= 10 ? ' disabled' : '') + '>+</button></span>' +
-        '</div>' +
+        (valorExtra ? '<small class="ficha-extra-cada">' + dinheiro(valorExtra) + ' cada</small>' : '') +
+        '</div></div>' +
         '<label class="ficha-extra-obs">Comentário (opcional)<textarea data-extra-obs rows="3" maxlength="1000" placeholder="Como você imagina esses ganchos? Se já tem um gancho em mente que quer que eu grave, escreva aqui.">' + escapeHtml(pedidoExtra.texto) + '</textarea></label>' +
-        (valorExtra && q > 0 ? '<p class="ficha-extra-total">Total dos extras: <b>' + dinheiro(valorExtra * q) + '</b></p>' : '') +
         '<button type="button" class="ficha-extra-enviar" data-gancho-extra' + (q <= 0 || pedidoExtra.enviando ? ' disabled' : '') + '>' + (pedidoExtra.enviando ? 'Enviando...' : 'Pedir ' + (q > 1 ? q + ' ganchos extras' : 'gancho extra')) + '</button>' +
         (pedidoExtra.erro ? '<p class="ficha-erro">' + escapeHtml(pedidoExtra.erro) + '</p>' : '');
     }
@@ -2032,7 +2102,7 @@
         if (resp.briefing) pintarBriefing(resp.briefing, true);
         var lido = extrairRoteiroDoConteudo(resp.roteiro.conteudo);
         var cenasJuntas = resp.roteiro.modelo_blocos ? resp.cenas || [] : juntarCenas(lido.cenas, resp.cenas);
-        if (cenasJuntas.length) {
+        if (cenasJuntas.length || resp.roteiro.roteiro_pdf_url) {
           resp.lido = resp.roteiro.modelo_blocos ? { notas: [], link: '' } : lido;
           renderizarFicha(resp.roteiro, cenasJuntas, resp);
         } else renderizar(resp.roteiro, resp.cenas);

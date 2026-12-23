@@ -3228,6 +3228,11 @@
         <div class="pl-modal-topo">
           <button id="ugc-modal-roteiro-fechar" class="cal-btn rt-tela-voltar" type="button" aria-label="Voltar"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> Voltar</button>
           <input type="text" id="ugc-roteiro-marca" class="pl-modal-titulo-input" data-i18n-placeholder="ugc_col_marca" placeholder="Marca">
+          <div class="rt-ed-barra-acoes">
+            <button type="button" id="rt-ed-previa" class="cal-btn">Ver prévia</button>
+            <button type="button" id="ugc-modal-roteiro-excluir" class="cal-btn pl-btn-excluir" data-i18n="excluir">Excluir</button>
+            <button type="button" id="ugc-modal-roteiro-salvar" class="cal-btn cal-btn-primario" data-i18n="salvar">Salvar</button>
+          </div>
         </div>
 
         <div class="pl-modal-linha">
@@ -3263,55 +3268,22 @@
         </div>
 
         <p class="rt-ed-desc" id="rt-status-dica">Rascunho: só você vê. Enviado: o roteiro aparece no link da marca, sem precisar mandar o link dele.</p>
-        <details class="rt-marca-pg" id="rt-briefing-roteiro">
-          <summary>Briefing deste roteiro</summary>
-          <p class="rt-ed-desc">Cada roteiro pode ter o seu. A marca vê este briefing junto com o roteiro. Se ficar vazio, vale o briefing geral da marca.</p>
-          <p class="dash-aviso" id="rt-briefing-aviso" hidden>Falta rodar o arquivo roteiro-briefing.sql no Supabase para guardar o briefing de cada roteiro.</p>
-          <div class="cal-form-campo">
-            <label for="ugc-roteiro-briefing">Briefing deste roteiro</label>
-            <textarea id="ugc-roteiro-briefing" rows="9" placeholder="Cole aqui o que o Claude devolver: observação principal, o que pode e não pode falar e as referências."></textarea>
+        <section class="rt-briefing">
+          <div class="rt-briefing-logo" id="rt-briefing-logo"><span>Sem logo</span></div>
+          <div class="rt-briefing-corpo">
+            <h4>Briefing deste roteiro</h4>
+            <p class="rt-ed-desc">Cada roteiro tem o seu. A marca vê este briefing junto com o roteiro. A logo vem da tela da marca.</p>
+            <p class="dash-aviso" id="rt-briefing-aviso" hidden>Falta rodar o arquivo roteiro-briefing.sql no Supabase para guardar o briefing de cada roteiro.</p>
+            <textarea id="ugc-roteiro-briefing" rows="9" aria-label="Briefing deste roteiro" placeholder="Cole aqui o que o Claude devolver: observação principal, o que pode e não pode falar e as referências."></textarea>
             <div class="rt-marca-pg-acoes">
               <button type="button" class="cal-btn" id="rt-briefing-prompt">Copiar prompt</button>
-              <button type="button" class="cal-btn" id="rt-briefing-da-marca">Usar o briefing geral da marca</button>
               <span class="rt-ed-desc" id="rt-briefing-msg" aria-live="polite"></span>
             </div>
           </div>
-        </details>
-
-        <details class="rt-marca-pg" id="rt-marca-pg">
-          <summary>Página da marca: logo, briefing geral e link</summary>
-          <p class="rt-ed-desc">Vale para todos os roteiros desta marca. O briefing geral aparece na página da marca e nos roteiros que não têm briefing próprio. A marca vê só os roteiros que não estão como Rascunho.</p>
-          <p class="dash-aviso" id="rt-marca-pg-aviso" hidden>Falta rodar o arquivo roteiro-pagina-marca.sql no Supabase para guardar a logo, o briefing e o link da marca.</p>
-          <div class="rt-marca-pg-logo">
-            <div class="rt-marca-pg-previa" id="rt-marca-pg-previa"><span>Sem logo</span></div>
-            <div class="rt-marca-pg-acoes">
-              <button type="button" class="cal-btn" id="rt-marca-pg-logo-subir">Subir logo</button>
-              <button type="button" class="cal-btn" id="rt-marca-pg-logo-remover" hidden>Remover logo</button>
-              <input type="file" id="rt-marca-pg-logo-arquivo" accept="image/*" hidden>
-            </div>
-          </div>
-          <div class="cal-form-campo">
-            <label for="rt-marca-pg-briefing">Briefing geral da marca</label>
-            <textarea id="rt-marca-pg-briefing" rows="9" placeholder="Cole aqui o que o Claude devolver: observação principal, o que pode e não pode falar e as referências."></textarea>
-            <div class="rt-marca-pg-acoes">
-              <button type="button" class="cal-btn" id="rt-marca-pg-prompt">Copiar prompt</button>
-              <span class="rt-ed-desc">Copie o prompt, envie no Claude junto com o briefing da marca e cole aqui o que ele devolver.</span>
-            </div>
-          </div>
-          <div class="rt-marca-pg-acoes">
-            <button type="button" class="cal-btn cal-btn-primario" id="rt-marca-pg-salvar">Salvar página da marca</button>
-            <button type="button" class="cal-btn" id="rt-marca-pg-link">Copiar link da marca</button>
-            <span class="rt-ed-desc" id="rt-marca-pg-msg" aria-live="polite"></span>
-          </div>
-        </details>
+        </section>
 
         <p class="dash-aviso" id="rt-ed-aviso-sql" hidden>Falta rodar o arquivo roteiro-editor-blocos.sql no Supabase pra guardar o rascunho, as tags, os vários formatos e as cenas em blocos. Enquanto isso, o editor só guarda o texto do roteiro.</p>
-        <div class="rt-ed-abas" role="group" aria-label="Escolher lado">
-          <button type="button" id="rt-ed-aba-esq" aria-pressed="true">Minha visão</button>
-          <button type="button" id="rt-ed-aba-dir" aria-pressed="false">Visão da marca</button>
-        </div>
-
-        <div class="rt-ed" id="rt-ed" data-view="left">
+        <div class="rt-ed" id="rt-ed">
         <div class="rt-ed-esq">
 
         <section class="rt-ed-cartao">
@@ -3321,6 +3293,10 @@
           <div class="cal-form-campo">
             <label for="ugc-roteiro-produto" data-i18n="ugc_produto">Produto</label>
             <input type="text" id="ugc-roteiro-produto">
+          </div>
+          <div class="cal-form-campo">
+            <label for="ugc-roteiro-campanha">Campanha</label>
+            <input type="text" id="ugc-roteiro-campanha" placeholder="Nome que a marca vê no roteiro">
           </div>
           <div class="cal-form-campo">
             <label for="ugc-roteiro-trabalho" data-i18n="ugc_trabalho_vinculado">Trabalho vinculado</label>
@@ -3349,12 +3325,8 @@
           <textarea id="ugc-roteiro-conceito" class="ugc-roteiro-textarea-simples" rows="2" data-i18n-placeholder="ugc_roteiro_conceito_placeholder" placeholder="A ideia central do vídeo, em poucas linhas"></textarea>
         </div>
 
-          <div class="cal-form-campo">
-            <label for="ugc-roteiro-tags">Tags do conceito <small>(separe por vírgula)</small></label>
-            <input type="text" id="ugc-roteiro-tags" placeholder="Ex: rotina real, bastidores">
-          </div>
-          <details class="rt-ed-mais">
-            <summary>Mais detalhes: categoria, direção de cena, moodboard e cores</summary>
+          <input type="hidden" id="ugc-roteiro-tags">
+          <div class="rt-ed-mais">
         <div class="cal-form-campo">
           <label for="ugc-roteiro-categoria" data-i18n="ugc_categoria">Categoria</label>
           <input type="text" id="ugc-roteiro-categoria" list="ugc-roteiro-categorias-lista" data-i18n-placeholder="ugc_categoria_placeholder" placeholder="Ex: Conteúdo pro perfil">
@@ -3398,7 +3370,7 @@
           <button type="button" id="ugc-roteiro-cor-add" class="cal-btn" data-i18n="ugc_adicionar_cor">+ Adicionar cor</button>
         </div>
 
-          </details>
+          </div>
         </section>
 
         <section class="rt-ed-cartao">
@@ -3444,22 +3416,10 @@
         </section>
 
         <section class="rt-ed-cartao">
-          <h4>Enviar</h4>
-          <p class="rt-ed-desc">“Enviar para a marca” salva o roteiro, marca como Enviado (ele aparece no link da marca) e copia o link da marca pra você mandar no WhatsApp. “Gerar novo link” faz o link antigo deste roteiro parar de funcionar.</p>
-          <div class="rt-ed-acoes">
-            <button type="button" id="ugc-modal-roteiro-compartilhar" class="cal-btn cal-btn-primario" data-i18n="ugc_compartilhar_roteiro">Enviar para a marca</button>
-            <button type="button" id="ugc-modal-roteiro-revogar-link" class="cal-btn" data-i18n="ugc_revogar_link">Gerar novo link</button>
-            <button type="button" id="ugc-copiar-roteiro" class="cal-btn" data-i18n="ugc_copiar_roteiro">Copiar roteiro completo</button>
-            <button type="button" id="ugc-pdf-roteiro" class="cal-btn" data-i18n="ugc_gerar_pdf">📄 Gerar PDF</button>
-          </div>
-          <div class="rt-ed-link" id="rt-ed-link-caixa" hidden>
-            <input type="text" id="rt-ed-link" readonly aria-label="Link para a marca">
-            <button type="button" class="cal-btn" id="rt-ed-link-copiar">Copiar link</button>
-          </div>
-          <p id="ugc-roteiro-link-validade-info" class="ugc-roteiro-link-validade-info"></p>
+          <h4>Respostas da marca</h4>
+          <p class="rt-ed-desc">Para enviar, copie o link da marca na tela da marca (Roteiros → a marca). Ele reúne todos os roteiros que não estão como Rascunho.</p>
           <p class="dash-aviso" id="rt-ed-aviso-respostas" hidden>Pra marca aprovar e comentar cena por cena, falta rodar o arquivo roteiro-respostas.sql no Supabase.</p>
           <div class="rt-ed-respostas" id="rt-ed-respostas" hidden>
-            <strong>Respostas da marca</strong>
             <p id="rt-ed-respostas-texto"></p>
             <div class="rt-ed-respostas-extra" id="rt-ed-respostas-extra"></div>
             <button type="button" class="cal-btn" id="rt-ed-zerar-respostas" hidden>Zerar respostas da marca</button>
@@ -3472,18 +3432,22 @@
         </section>
 
         </div>
-        <div class="rt-ed-dir">
-          <div class="rt-f-papel">
-            <div class="rt-f-cab">Ficha para a marca · ao vivo</div>
-            <div class="rt-f-corpo" id="rt-f-corpo"></div>
-            <div class="rt-f-rodape" id="rt-f-rodape"></div>
-          </div>
-        </div>
         </div>
 
-        <div class="cal-form-acoes">
-          <button type="button" id="ugc-modal-roteiro-excluir" class="cal-btn pl-btn-excluir" data-i18n="excluir">Excluir</button>
-          <button type="button" id="ugc-modal-roteiro-salvar" class="cal-btn cal-btn-primario" data-i18n="salvar">Salvar</button>
+      </div>
+    </div>
+
+    <!-- Prévia: a ficha como a marca recebe -->
+    <div id="rt-previa-overlay" class="rt-previa-overlay" hidden>
+      <div class="rt-previa-caixa">
+        <div class="rt-previa-topo">
+          <strong>Prévia: como a marca recebe este roteiro</strong>
+          <button type="button" id="rt-previa-fechar" class="cal-btn">Fechar</button>
+        </div>
+        <div class="rt-f-papel">
+          <div class="rt-f-cab">Ficha para a marca</div>
+          <div class="rt-f-corpo" id="rt-f-corpo"></div>
+          <div class="rt-f-rodape" id="rt-f-rodape"></div>
         </div>
       </div>
     </div>
@@ -8968,9 +8932,6 @@
       });
       document.getElementById('ugc-modal-roteiro-fechar').addEventListener('click', fecharModalRoteiro);
       document.getElementById('ugc-modal-roteiro-excluir').addEventListener('click', excluirModalRoteiro);
-      document.getElementById('ugc-modal-roteiro-compartilhar').addEventListener('click', compartilharModalRoteiro);
-      document.getElementById('ugc-pdf-roteiro').addEventListener('click', (e) => ugcGerarPdfRoteiro(e.currentTarget));
-      document.getElementById('ugc-modal-roteiro-revogar-link').addEventListener('click', revogarLinkRoteiro);
       document.getElementById('ugc-modal-roteiro-salvar').addEventListener('click', salvarModalRoteiro);
       document.getElementById('ugc-roteiro-zerar-visualizacoes').addEventListener('click', zerarVisualizacoesRoteiro);
       document.getElementById('ugc-roteiro-trabalho').addEventListener('change', ugcPreencherRoteiroDoTrabalho);
@@ -9005,13 +8966,15 @@
       document.getElementById('rt-ed-desfazer').addEventListener('click', ugcDesfazerBlocos);
       document.getElementById('rt-ed-add-cena').addEventListener('click', ugcAdicionarBloco);
       document.getElementById('rt-ed-zerar-respostas').addEventListener('click', ugcZerarRespostas);
-      document.getElementById('rt-ed-link-copiar').addEventListener('click', () => ugcMostrarLink(document.getElementById('rt-ed-link').value));
       document.getElementById('rt-ed-cenas-lista').addEventListener('click', (e) => {
         const botao = e.target.closest('[data-aplicar], [data-resolver]');
         if (botao) ugcCliqueResposta(botao);
       });
-      document.getElementById('rt-ed-aba-esq').addEventListener('click', () => ugcMostrarLado('left'));
-      document.getElementById('rt-ed-aba-dir').addEventListener('click', () => ugcMostrarLado('right'));
+      document.getElementById('rt-ed-previa').addEventListener('click', ugcAbrirPrevia);
+      document.getElementById('rt-previa-fechar').addEventListener('click', ugcFecharPrevia);
+      document.getElementById('rt-previa-overlay').addEventListener('click', (e) => {
+        if (e.target.id === 'rt-previa-overlay') ugcFecharPrevia();
+      });
       document.getElementById('rt-ed-cenas-lista').addEventListener('input', (e) => {
         const caixa = e.target.closest('.rt-bloco');
         const campo = e.target.getAttribute('data-f');
@@ -9046,7 +9009,6 @@
         ugcRenderizarFotosBloco(bloco);
         ugcRenderizarFichaRoteiro();
       });
-      document.getElementById('ugc-copiar-roteiro').addEventListener('click', copiarRoteiroCompleto);
       configurarBarraFormatacaoRoteiro();
       // Base de contatos
       document.querySelectorAll('#prospeccao-vista-contatos [data-filtro-situacao]').forEach((btn) => {
@@ -21149,9 +21111,9 @@ Antes de desistir de [resultado], vê isso.`;
     // Só mexe em campo vazio ou que ainda tem o valor da campanha escolhida antes, pra nunca apagar o que ela escreveu.
     let ugcRoteiroTrabalhoAnterior = '';
     function ugcDadosDoTrabalho(t) {
-      if (!t) return { marca: '', produto: '', nicho: '' };
+      if (!t) return { marca: '', produto: '', campanha: '', nicho: '' };
       const nicho = t.portfolio_categoria && ugcNichosRoteiro().some((n) => n.categoria === t.portfolio_categoria) ? t.portfolio_categoria : '';
-      return { marca: t.marca || '', produto: t.produto || '', nicho };
+      return { marca: t.marca || '', produto: t.produto || '', campanha: t.campanha || '', nicho };
     }
 
     function ugcPreencherRoteiroDoTrabalho() {
@@ -21167,6 +21129,7 @@ Antes de desistir de [resultado], vê isso.`;
       };
       poe('ugc-roteiro-marca', antes.marca, novo.marca);
       poe('ugc-roteiro-produto', antes.produto, novo.produto);
+      poe('ugc-roteiro-campanha', antes.campanha, novo.campanha);
       if (novo.nicho && (!ugcRoteiroNicho || ugcRoteiroNicho === antes.nicho)) {
         ugcRoteiroNicho = novo.nicho;
         ugcRenderizarNichoOpcoes();
@@ -21716,10 +21679,15 @@ Antes de desistir de [resultado], vê isso.`;
       ugcRenderizarBlocosRoteiro();
     }
 
-    function ugcMostrarLado(lado) {
-      document.getElementById('rt-ed').setAttribute('data-view', lado);
-      document.getElementById('rt-ed-aba-esq').setAttribute('aria-pressed', lado === 'left' ? 'true' : 'false');
-      document.getElementById('rt-ed-aba-dir').setAttribute('aria-pressed', lado === 'right' ? 'true' : 'false');
+    // "Ver prévia": a ficha como a marca recebe o roteiro, montada na hora com o que está na tela
+    function ugcAbrirPrevia() {
+      ugcRenderizarFichaRoteiro();
+      document.getElementById('rt-previa-overlay').hidden = false;
+      document.getElementById('rt-previa-overlay').scrollTop = 0;
+    }
+
+    function ugcFecharPrevia() {
+      document.getElementById('rt-previa-overlay').hidden = true;
     }
 
     function ugcInserirModeloCena() {
@@ -21770,10 +21738,7 @@ Antes de desistir de [resultado], vê isso.`;
 
       const marca = conta(pegar('ugc-roteiro-marca'));
       const produto = conta(pegar('ugc-roteiro-produto'));
-      const tags = pegar('ugc-roteiro-tags')
-        .split(',')
-        .map((t) => t.trim())
-        .filter(Boolean);
+      const tags = [];
       const meta = [['Marca', marca], ['Produto', produto]].filter((par) => par[1]);
       let h =
         '<div class="rt-f-listras"></div>' +
@@ -22082,20 +22047,6 @@ Antes de desistir de [resultado], vê isso.`;
       if (roteiro) await abrirModalRoteiro(roteiro);
     }
 
-    // O link fica sempre visível numa caixinha: se o navegador não deixar copiar sozinho, dá pra copiar na mão.
-    async function ugcMostrarLink(link) {
-      document.getElementById('rt-ed-link').value = link;
-      document.getElementById('rt-ed-link-caixa').hidden = false;
-      try {
-        await navigator.clipboard.writeText(link);
-        return true;
-      } catch (err) {
-        console.error('Não consegui copiar o link sozinho:', err);
-        document.getElementById('rt-ed-link').select();
-        return false;
-      }
-    }
-
     // ---- Tela da marca: logo, link e todos os roteiros dela (abre ao clicar na marca da tabela) ----
     let ugcTelaMarcaChave = null;
     const ugcRoteirosDaMarca = (chave) =>
@@ -22141,13 +22092,15 @@ Antes de desistir de [resultado], vê isso.`;
         '<div class="rt-tela-cartao"><h3>Logo e link da marca</h3>' +
         '<p class="rt-ed-desc">A logo aparece no topo da página que a marca abre. O link é um só, com todos os roteiros desta marca que não estão como Rascunho.</p>' +
         (ugcMarcaPaginasOk === false ? '<p class="dash-aviso">Falta rodar o arquivo roteiro-pagina-marca.sql no Supabase para guardar a logo e o link da marca.</p>' : '') +
-        '<div class="rt-marca-pg-logo"><div class="rt-marca-pg-previa">' + (logo ? '<img src="' + escapeHtml(logo) + '" alt="Logo da marca">' : '<span>Sem logo</span>') + '</div>' +
-        '<div class="rt-marca-pg-acoes">' +
-        '<button type="button" class="cal-btn" data-tela-logo' + (desligado ? ' disabled' : '') + '>' + (logo ? 'Trocar logo' : 'Subir logo') + '</button>' +
-        (logo ? '<button type="button" class="cal-btn" data-tela-logo-remover>Remover logo</button>' : '') +
-        '<button type="button" class="cal-btn" data-tela-link' + (desligado ? ' disabled' : '') + '>Copiar link da marca</button>' +
-        '<input type="file" accept="image/*" hidden data-tela-logo-arquivo>' +
-        '<span class="rt-ed-desc" id="ugc-marca-tela-msg" aria-live="polite"></span></div></div></div>';
+        '<div class="rt-marca-logo-linha">' +
+        '<div class="rt-marca-logo-col"><div class="rt-marca-pg-previa">' + (logo ? '<img src="' + escapeHtml(logo) + '" alt="Logo da marca">' : '<span>Sem logo</span>') + '</div>' +
+        '<div class="rt-marca-logo-mini">' +
+        '<button type="button" data-tela-logo' + (desligado ? ' disabled' : '') + '>' + (logo ? 'Trocar logo' : 'Subir logo (PNG)') + '</button>' +
+        (logo ? '<button type="button" data-tela-logo-fundo>Tirar fundo</button><button type="button" data-tela-logo-remover>Remover logo</button>' : '') +
+        '</div></div>' +
+        '<button type="button" class="cal-btn cal-btn-primario" data-tela-link' + (desligado ? ' disabled' : '') + '>Copiar link da marca</button>' +
+        '<input type="file" accept="image/png" hidden data-tela-logo-arquivo>' +
+        '</div><span class="rt-ed-desc" id="ugc-marca-tela-msg" aria-live="polite"></span></div>';
 
       if (!roteiros.length) {
         h += '<p class="texto-vazio">Esta marca ainda não tem roteiro. Clique em + Novo roteiro para criar o primeiro.</p>';
@@ -22209,6 +22162,24 @@ Antes de desistir de [resultado], vê isso.`;
           return;
         }
         if (e.target.closest('[data-tela-logo]')) { tela.querySelector('[data-tela-logo-arquivo]').click(); return; }
+        if (e.target.closest('[data-tela-logo-fundo]')) {
+          const pagina = ugcPaginaDaMarca(nomeDaMarca());
+          if (!pagina || !pagina.logo_url) return;
+          try {
+            ugcTelaMarcaMensagem('Tirando o fundo...');
+            const resposta = await fetch(pagina.logo_url);
+            const blob = await resposta.blob();
+            const ok = await ugcSubirLogoMarca(new File([blob], 'logo.png', { type: 'image/png' }), nomeDaMarca(), ugcTelaMarcaMensagem);
+            if (ok) {
+              ugcRenderizarTelaMarca();
+              ugcTelaMarcaMensagem('Fundo removido.');
+            }
+          } catch (err) {
+            console.error('Erro ao tirar o fundo da logo:', err);
+            ugcTelaMarcaMensagem('Não deu para tirar o fundo. Suba a logo de novo em PNG.');
+          }
+          return;
+        }
         if (e.target.closest('[data-tela-logo-remover]')) {
           try {
             await ugcMarcaPaginaGravar(nomeDaMarca(), { logo_url: null });
@@ -22322,38 +22293,89 @@ Antes de desistir de [resultado], vê isso.`;
     // a coluna briefing do roteiro só existe depois do roteiro-briefing.sql
     const ugcBriefingRoteiroOk = () => (ugcRoteirosCache.length ? 'briefing' in ugcRoteirosCache[0] : null);
 
-    function ugcMarcaPaginaMensagem(texto) {
-      const msg = document.getElementById('rt-marca-pg-msg');
-      if (msg) msg.textContent = texto || '';
+    // a logo da marca (subida na tela da marca) aparece ao lado do briefing do roteiro
+    function ugcMarcaPaginaPreencher() {
+      const pagina = ugcPaginaDaMarca(document.getElementById('ugc-roteiro-marca').value);
+      const logo = pagina && pagina.logo_url ? pagina.logo_url : '';
+      document.getElementById('rt-briefing-logo').innerHTML = logo ? '<img src="' + escapeHtml(logo) + '" alt="Logo da marca">' : '<span>Sem logo</span>';
     }
 
-    function ugcMarcaPaginaPreencher() {
-      const marca = document.getElementById('ugc-roteiro-marca').value;
-      const pagina = ugcPaginaDaMarca(marca);
-      const desligado = ugcMarcaPaginasOk === false || !ugcChaveMarca(marca);
-      document.getElementById('rt-marca-pg-aviso').hidden = ugcMarcaPaginasOk !== false;
-      ['rt-marca-pg-logo-subir', 'rt-marca-pg-logo-remover', 'rt-marca-pg-briefing', 'rt-marca-pg-prompt', 'rt-marca-pg-salvar', 'rt-marca-pg-link'].forEach((id) => {
-        document.getElementById(id).disabled = desligado && id !== 'rt-marca-pg-prompt';
-      });
-      document.getElementById('rt-marca-pg-briefing').value = pagina && pagina.briefing ? pagina.briefing : '';
-      const logo = pagina && pagina.logo_url ? pagina.logo_url : '';
-      document.getElementById('rt-marca-pg-previa').innerHTML = logo ? '<img src="' + escapeHtml(logo) + '" alt="Logo da marca">' : '<span>Sem logo</span>';
-      document.getElementById('rt-marca-pg-logo-remover').hidden = !logo;
-      ugcMarcaPaginaMensagem(!ugcChaveMarca(marca) ? 'Escreva o nome da marca no topo para usar esta parte.' : '');
+    // Tira o fundo liso da logo (branco ou a cor das bordas): a cor dos cantos vira transparente, só a parte
+    // ligada às bordas, então o branco de dentro das letras fica. Devolve um PNG.
+    async function ugcLogoSemFundo(arquivo) {
+      const bitmap = await createImageBitmap(arquivo);
+      const escala = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+      const w = Math.max(1, Math.round(bitmap.width * escala));
+      const h = Math.max(1, Math.round(bitmap.height * escala));
+      const tela = document.createElement('canvas');
+      tela.width = w;
+      tela.height = h;
+      const ctx = tela.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(bitmap, 0, 0, w, h);
+      const img = ctx.getImageData(0, 0, w, h);
+      const d = img.data;
+      const cantos = [0, w - 1, (h - 1) * w, h * w - 1].map((i) => i * 4);
+      // só mexe quando os 4 cantos são opacos e quase da mesma cor (fundo liso); logo que já é transparente fica como está
+      if (cantos.every((c) => d[c + 3] > 200)) {
+        const ref = [0, 1, 2].map((k) => Math.round(cantos.reduce((soma, c) => soma + d[c + k], 0) / 4));
+        const dist = (i) => Math.max(Math.abs(d[i] - ref[0]), Math.abs(d[i + 1] - ref[1]), Math.abs(d[i + 2] - ref[2]));
+        if (cantos.every((c) => dist(c) < 30)) {
+          const LIMITE = 38;
+          const visto = new Uint8Array(w * h);
+          const fila = new Int32Array(w * h);
+          let ini = 0;
+          let fim = 0;
+          const entra = (x, y) => {
+            const p = y * w + x;
+            if (visto[p] || dist(p * 4) > LIMITE) return;
+            visto[p] = 1;
+            fila[fim++] = p;
+          };
+          for (let x = 0; x < w; x++) { entra(x, 0); entra(x, h - 1); }
+          for (let y = 0; y < h; y++) { entra(0, y); entra(w - 1, y); }
+          while (ini < fim) {
+            const p = fila[ini++];
+            const x = p % w;
+            const y = (p - x) / w;
+            if (x > 0) entra(x - 1, y);
+            if (x < w - 1) entra(x + 1, y);
+            if (y > 0) entra(x, y - 1);
+            if (y < h - 1) entra(x, y + 1);
+            d[p * 4 + 3] = 0;
+          }
+          // borda suave: pixel vizinho do fundo que ainda é meio claro fica meio transparente (tira o "halo" branco)
+          for (let y = 1; y < h - 1; y++) {
+            for (let x = 1; x < w - 1; x++) {
+              const p = y * w + x;
+              if (visto[p]) continue;
+              if (!(visto[p - 1] || visto[p + 1] || visto[p - w] || visto[p + w])) continue;
+              const dp = dist(p * 4);
+              if (dp < 110) d[p * 4 + 3] = Math.round((255 * (dp - LIMITE)) / (110 - LIMITE));
+            }
+          }
+          ctx.putImageData(img, 0, 0);
+        }
+      }
+      return await new Promise((ok, erro) => tela.toBlob((b) => (b ? ok(b) : erro(new Error('sem png'))), 'image/png'));
     }
 
     // devolve true quando a logo foi enviada e gravada na marca; "avisar" recebe as mensagens pra mostrar na tela
     async function ugcSubirLogoMarca(arquivo, marca, avisar) {
       if (!arquivo || !ugcChaveMarca(marca)) return false;
-      if (!arquivo.type.startsWith('image/') || arquivo.size > 5 * 1024 * 1024) {
-        avisar('Use uma imagem de até 5 MB.');
+      if (arquivo.type !== 'image/png') {
+        avisar('Use a logo em PNG.');
+        return false;
+      }
+      if (arquivo.size > 8 * 1024 * 1024) {
+        avisar('Use uma imagem de até 8 MB.');
         return false;
       }
       try {
         avisar('Subindo a logo...');
-        const nome = arquivo.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-        const caminho = 'logos/' + Date.now() + '-' + nome;
-        const { error } = await Auth.sb.storage.from('ugc-roteiro-referencias').upload(caminho, arquivo);
+        const png = await ugcLogoSemFundo(arquivo);
+        const base = arquivo.name.replace(/\.[^.]*$/, '').replace(/[^a-zA-Z0-9_-]/g, '_') || 'logo';
+        const caminho = 'logos/' + Date.now() + '-' + base + '.png';
+        const { error } = await Auth.sb.storage.from('ugc-roteiro-referencias').upload(caminho, png, { contentType: 'image/png' });
         if (error) throw error;
         const { data } = Auth.sb.storage.from('ugc-roteiro-referencias').getPublicUrl(caminho);
         await ugcMarcaPaginaGravar(marca, { logo_url: data.publicUrl });
@@ -22365,42 +22387,8 @@ Antes de desistir de [resultado], vê isso.`;
       }
     }
 
-    async function ugcMarcaPaginaSubirLogo(arquivo) {
-      const ok = await ugcSubirLogoMarca(arquivo, document.getElementById('ugc-roteiro-marca').value, ugcMarcaPaginaMensagem);
-      if (ok) {
-        ugcMarcaPaginaPreencher();
-        ugcMarcaPaginaMensagem('Logo salva.');
-      }
-    }
-
     function ugcMarcaPaginaLigar() {
-      const marcaCampo = () => document.getElementById('ugc-roteiro-marca').value;
       document.getElementById('ugc-roteiro-marca').addEventListener('change', ugcMarcaPaginaPreencher);
-      document.getElementById('rt-marca-pg-logo-subir').addEventListener('click', () => document.getElementById('rt-marca-pg-logo-arquivo').click());
-      document.getElementById('rt-marca-pg-logo-arquivo').addEventListener('change', (e) => {
-        const arquivo = e.target.files[0];
-        e.target.value = '';
-        ugcMarcaPaginaSubirLogo(arquivo);
-      });
-      document.getElementById('rt-marca-pg-logo-remover').addEventListener('click', async () => {
-        try {
-          await ugcMarcaPaginaGravar(marcaCampo(), { logo_url: null });
-          ugcMarcaPaginaPreencher();
-          ugcMarcaPaginaMensagem('Logo removida.');
-        } catch (err) {
-          console.error('Erro ao remover a logo:', err);
-          ugcMarcaPaginaMensagem('Não deu para remover a logo.');
-        }
-      });
-      document.getElementById('rt-marca-pg-prompt').addEventListener('click', async () => {
-        try {
-          await navigator.clipboard.writeText(UGC_PROMPT_BRIEFING);
-          ugcMarcaPaginaMensagem('Prompt copiado. Cole no Claude junto com o briefing da marca.');
-        } catch (err) {
-          console.error('Não consegui copiar o prompt:', err);
-          window.prompt('Copie o prompt:', UGC_PROMPT_BRIEFING);
-        }
-      });
       document.getElementById('rt-ed-respostas-extra').addEventListener('click', async (ev) => {
         if (!ev.target.closest('#rt-ed-gancho-extra-ok') || !ugcRoteiroAbertoId) return;
         try {
@@ -22423,37 +22411,6 @@ Antes de desistir de [resultado], vê isso.`;
           window.prompt('Copie o prompt:', UGC_PROMPT_BRIEFING);
         }
       });
-      document.getElementById('rt-briefing-da-marca').addEventListener('click', () => {
-        const msg = document.getElementById('rt-briefing-msg');
-        const pagina = ugcPaginaDaMarca(document.getElementById('ugc-roteiro-marca').value);
-        if (!pagina || !pagina.briefing) {
-          msg.textContent = 'A marca ainda não tem briefing geral.';
-          return;
-        }
-        const campo = document.getElementById('ugc-roteiro-briefing');
-        campo.value = pagina.briefing;
-        campo.dispatchEvent(new Event('input', { bubbles: true }));
-        msg.textContent = 'Briefing da marca copiado para este roteiro. Ajuste o que for diferente e salve o roteiro.';
-      });
-      document.getElementById('rt-marca-pg-salvar').addEventListener('click', async () => {
-        try {
-          const texto = document.getElementById('rt-marca-pg-briefing').value.trim();
-          await ugcMarcaPaginaGravar(marcaCampo(), { briefing: texto || null });
-          ugcMarcaPaginaMensagem('Página da marca salva.');
-        } catch (err) {
-          console.error('Erro ao salvar a página da marca:', err);
-          ugcMarcaPaginaMensagem('Não deu para salvar. Tente de novo.');
-        }
-      });
-      document.getElementById('rt-marca-pg-link').addEventListener('click', async () => {
-        try {
-          const ok = await ugcCopiarLinkDaMarca(marcaCampo());
-          if (ok) ugcMarcaPaginaMensagem('Link da marca copiado.');
-        } catch (err) {
-          console.error('Erro ao copiar o link da marca:', err);
-          ugcMarcaPaginaMensagem('Não deu para gerar o link.');
-        }
-      });
     }
 
     async function abrirModalRoteiro(roteiro) {
@@ -22468,7 +22425,6 @@ Antes de desistir de [resultado], vê isso.`;
       }
       ugcRoteiroStatusInicial = roteiro ? roteiro.status || 'Rascunho' : 'Rascunho';
       ugcRoteiroGanchosIniciais = JSON.stringify([0, 1, 2].map((i) => (roteiro && Array.isArray(roteiro.ganchos) ? (roteiro.ganchos[i] || '').trim() : '')));
-      document.getElementById('rt-ed-link-caixa').hidden = true;
       ugcRoteiroAbertoId = roteiro ? roteiro.id : null;
       document.getElementById('ugc-roteiro-status').value = roteiro ? roteiro.status || 'Rascunho' : 'Rascunho';
 
@@ -22482,28 +22438,16 @@ Antes de desistir de [resultado], vê isso.`;
       }
       document.getElementById('ugc-roteiro-zerar-visualizacoes').hidden = visualizacoes.length === 0;
 
-      const infoValidade = document.getElementById('ugc-roteiro-link-validade-info');
-      if (roteiro && roteiro.share_expira_em) {
-        const expira = new Date(roteiro.share_expira_em);
-        const expirado = expira < new Date();
-        infoValidade.textContent = `${tr(expirado ? 'ugc_link_expirado_prefixo' : 'ugc_link_valido_prefixo')}${formatarDataHora(expira)}`;
-        infoValidade.classList.toggle('ugc-link-expirado', expirado);
-      } else {
-        infoValidade.textContent = '';
-        infoValidade.classList.remove('ugc-link-expirado');
-      }
-
       renderizarComentariosRoteiro(roteiro ? roteiro.id : null);
       ugcMarcarNovidadeVista(roteiro);
 
       document.getElementById('ugc-roteiro-marca').value = roteiro ? roteiro.marca || '' : '';
-      document.getElementById('rt-marca-pg').open = false;
       ugcMarcaPaginaPreencher();
       document.getElementById('ugc-roteiro-produto').value = roteiro ? roteiro.produto || '' : '';
+      document.getElementById('ugc-roteiro-campanha').value = roteiro ? roteiro.campanha || '' : '';
       document.getElementById('ugc-roteiro-categoria').value = roteiro ? roteiro.categoria || '' : '';
       document.getElementById('ugc-roteiro-conceito').value = roteiro ? roteiro.conceito || '' : '';
       document.getElementById('ugc-roteiro-briefing').value = roteiro ? roteiro.briefing || '' : '';
-      document.getElementById('rt-briefing-roteiro').open = !!(roteiro && roteiro.briefing);
       document.getElementById('rt-briefing-aviso').hidden = ugcBriefingRoteiroOk() !== false;
       document.getElementById('ugc-roteiro-briefing').disabled = ugcBriefingRoteiroOk() === false;
       document.getElementById('rt-briefing-msg').textContent = '';
@@ -22536,7 +22480,6 @@ Antes de desistir de [resultado], vê isso.`;
       ugcRoteiroBlocosAnterior = null;
       ugcRoteiroBlocos = modoBlocos ? ugcBlocosSalvos(roteiro.id) : [];
       ugcModalCenasFotos = modoBlocos ? [] : fotosDasCenasSalvas(roteiro ? roteiro.id : null);
-      ugcMostrarLado('left');
 
       ugcModalCores = roteiro && roteiro.cores ? roteiro.cores.map((c) => ({ ...c })) : [];
       renderizarCoresModal();
@@ -22557,8 +22500,6 @@ Antes de desistir de [resultado], vê isso.`;
       renderizarMoodboardModal();
 
       document.getElementById('ugc-modal-roteiro-excluir').hidden = !roteiro;
-      document.getElementById('ugc-modal-roteiro-compartilhar').hidden = false;
-      document.getElementById('ugc-modal-roteiro-revogar-link').hidden = !roteiro;
       ugcPosicionarTelas();
       document.getElementById('ugc-modal-roteiro-overlay').hidden = false;
       document.getElementById('ugc-modal-roteiro-overlay').scrollTop = 0;
@@ -22574,6 +22515,7 @@ Antes de desistir de [resultado], vê isso.`;
         marca: document.getElementById('ugc-roteiro-marca').value,
         status: document.getElementById('ugc-roteiro-status').value,
         produto: document.getElementById('ugc-roteiro-produto').value,
+        campanha: document.getElementById('ugc-roteiro-campanha').value,
         trabalho: document.getElementById('ugc-roteiro-trabalho').value,
         categoria: document.getElementById('ugc-roteiro-categoria').value,
         conceito: document.getElementById('ugc-roteiro-conceito').value,
@@ -22653,6 +22595,7 @@ Antes de desistir de [resultado], vê isso.`;
     function fecharModalRoteiroForcado() {
       ugcRoteiroAbertoId = null;
       document.getElementById('ugc-modal-roteiro-overlay').hidden = true;
+      document.getElementById('rt-previa-overlay').hidden = true;
       ugcCarregarRespostasTodas();
     }
 
@@ -22681,6 +22624,7 @@ Antes de desistir de [resultado], vê isso.`;
         marca: document.getElementById('ugc-roteiro-marca').value.trim() || null,
         ...(!ugcRoteiroAbertoId || document.getElementById('ugc-roteiro-status').value !== ugcRoteiroStatusInicial ? { status: document.getElementById('ugc-roteiro-status').value } : {}),
         produto: document.getElementById('ugc-roteiro-produto').value.trim() || null,
+        campanha: document.getElementById('ugc-roteiro-campanha').value.trim() || null,
         trabalho_id: document.getElementById('ugc-roteiro-trabalho').value || null,
         categoria: document.getElementById('ugc-roteiro-categoria').value.trim() || null,
         conceito: document.getElementById('ugc-roteiro-conceito').value.trim() || null,
@@ -22798,96 +22742,6 @@ Antes de desistir de [resultado], vê isso.`;
       } catch (err) {
         console.error('Erro ao excluir roteiro:', err);
         alert(tr('erro_excluir_generico'));
-      }
-    }
-
-    // Gera (ou reaproveita) o link público de leitura do roteiro — usa o
-    // share_token da própria linha como segredo, então não precisa de RLS
-    // pública nem de login da marca pra ela conseguir ler.
-    async function compartilharModalRoteiro() {
-      const btn = document.getElementById('ugc-modal-roteiro-compartilhar');
-      btn.disabled = true;
-      try {
-        // enviar pra marca = status Enviado, já na hora de salvar (é isso que também separa o texto em cenas)
-        const campoStatus = document.getElementById('ugc-roteiro-status');
-        if (campoStatus.value === 'Rascunho') campoStatus.value = 'Enviado';
-        // roteiro novo ou com mudanças: salva primeiro, pra marca ver o que está na tela
-        if (!ugcRoteiroAbertoId || ugcRoteiroTemAlteracoes()) {
-          const id = await salvarModalRoteiro({ semFechar: true });
-          if (!id) return;
-          await ugcReabrirRoteiro(id);
-        }
-        if (!ugcRoteiroAbertoId) return;
-        const { data, error } = await Auth.sb
-          .from('ugc_roteiros')
-          .select('share_token, status')
-          .eq('id', ugcRoteiroAbertoId)
-          .single();
-        if (error) throw error;
-        // a marca recebe o link da MARCA (um só, com todos os roteiros dela); o link do roteiro fica de reserva
-        let link = `https://brunamedeiros.com/roteiro/?id=${ugcRoteiroAbertoId}&token=${data.share_token}`;
-        if (ugcMarcaPaginasOk !== false) {
-          try {
-            const pagina = await ugcMarcaPaginaGarantir(document.getElementById('ugc-roteiro-marca').value);
-            if (pagina) link = ugcLinkDaMarca(pagina);
-          } catch (err) {
-            console.error('Não consegui gerar o link da marca, usando o do roteiro:', err);
-          }
-        }
-        const copiou = await ugcMostrarLink(link);
-
-        // Cada vez que o link é (re)compartilhado, a validade é renovada pra
-        // mais 30 dias — e o primeiro compartilhamento marca o roteiro como
-        // enviado (sem sobrescrever Aprovado/Ajustes pedidos/Enviado de novo).
-        const novaExpiracao = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-        const atualizacoes = { share_expira_em: novaExpiracao };
-        if (data.status === 'Rascunho') atualizacoes.status = 'Enviado';
-        const { error: erroAtualizar } = await Auth.sb.from('ugc_roteiros').update(atualizacoes).eq('id', ugcRoteiroAbertoId);
-        if (!erroAtualizar) {
-          if (atualizacoes.status) {
-            document.getElementById('ugc-roteiro-status').value = atualizacoes.status;
-            ugcRoteiroStatusInicial = atualizacoes.status;
-            ugcRoteiroSnapshotInicial = capturarEstadoRoteiro();
-          }
-          const infoValidade = document.getElementById('ugc-roteiro-link-validade-info');
-          infoValidade.textContent = `${tr('ugc_link_valido_prefixo')}${formatarDataHora(new Date(novaExpiracao))}`;
-          infoValidade.classList.remove('ugc-link-expirado');
-          await carregarUGC();
-        }
-
-        alert(copiou ? tr('ugc_link_roteiro_copiado') : 'O link está na caixinha abaixo do botão: selecione e copie.');
-      } catch (err) {
-        console.error('Erro ao gerar link do roteiro:', err);
-        alert(tr('ugc_erro_copiar'));
-      } finally {
-        btn.disabled = false;
-      }
-    }
-
-    // Troca o share_token por um novo — o link antigo (com o token velho)
-    // passa a responder "link inválido" na Edge Function roteiro-publico.
-    async function revogarLinkRoteiro() {
-      if (!ugcRoteiroAbertoId) return;
-      if (!(await confirmarAcao(tr('ugc_revogar_link_confirmar'), { textoConfirmar: tr('ugc_revogar_link'), perigo: false }))) return;
-      const btn = document.getElementById('ugc-modal-roteiro-revogar-link');
-      btn.disabled = true;
-      try {
-        const novoToken = crypto.randomUUID();
-        const novaExpiracao = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-        const { error } = await Auth.sb.from('ugc_roteiros').update({ share_token: novoToken, share_expira_em: novaExpiracao }).eq('id', ugcRoteiroAbertoId);
-        if (error) throw error;
-        const link = `https://brunamedeiros.com/roteiro/?id=${ugcRoteiroAbertoId}&token=${novoToken}`;
-        await ugcMostrarLink(link);
-        const infoValidade = document.getElementById('ugc-roteiro-link-validade-info');
-        infoValidade.textContent = `${tr('ugc_link_valido_prefixo')}${formatarDataHora(new Date(novaExpiracao))}`;
-        infoValidade.classList.remove('ugc-link-expirado');
-        await carregarUGC();
-        alert(tr('ugc_link_revogado_copiado'));
-      } catch (err) {
-        console.error('Erro ao revogar link do roteiro:', err);
-        alert(tr('ugc_erro_copiar'));
-      } finally {
-        btn.disabled = false;
       }
     }
 

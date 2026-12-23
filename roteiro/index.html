@@ -935,6 +935,12 @@
   .ficha-enviado p{ margin:2px 0 0; font-size:14.5px; line-height:1.5; white-space:pre-wrap; }
   .ficha-enviado-quem{ display:block; color:var(--ink-45); font-size:12px; }
   .ficha-resposta-bruna{ margin:10px 0 0 14px; padding:8px 12px; border-left:3px solid var(--marca); background:rgba(0,0,0,.03); border-radius:6px; }
+  /* fotos de referência: ao lado direito da cena, todas do mesmo tamanho, na horizontal */
+  .ficha-cena-corpo.com-fotos{ display:grid; grid-template-columns:minmax(0,1fr) 280px; gap:0 26px; align-items:start; }
+  .ficha-cena-corpo .ficha-fotos, .ficha-cena-corpo .ficha-fotos.uma{ display:grid; grid-template-columns:minmax(0,1fr); gap:10px; margin:0; justify-content:stretch; }
+  .ficha-cena-corpo .ficha-fotos figure{ margin:0; }
+  .ficha-cena-corpo .ficha-fotos img{ width:100%; height:auto; max-height:none; aspect-ratio:16/10; object-fit:cover; border-radius:12px; }
+  @media (max-width:760px){ .ficha-cena-corpo.com-fotos{ grid-template-columns:minmax(0,1fr); } .ficha-cena-corpo.com-fotos .ficha-fotos{ margin-top:14px; } }
 </style>
 </head>
 <body>
@@ -1550,11 +1556,13 @@
         '<article class="ficha-cena" data-cena="' + e(c.id || '') + '">' +
         '<div class="ficha-cena-topo"><span class="ficha-cena-n">' + String(i + 1).padStart(2, '0') + '</span><h3>' + (tem(c.fala) ? 'Eu' : 'Take') + '</h3>' +
         (tem(tempo) ? '<span class="ficha-pilula">' + e(tempo) + '</span>' : '') + '</div>' +
-        '<div class="ficha-cena-corpo">' +
+        '<div class="ficha-cena-corpo' + ((c.referencias_imagens || []).some(function (f) { return f && (f.url || typeof f === 'string'); }) ? ' com-fotos' : '') + '">' +
+        '<div class="ficha-cena-texto">' +
         (tem(c.fala) ? '<p class="ficha-fala">' + e(c.fala) + '</p>' : '') +
         (notas.length ? '<p class="ficha-tela"><b>Take</b>' + notas.map(function (par) { return '<span><i>' + par[0] + ':</i> ' + e(par[1]) + '</span>'; }).join('') + '</p>' : '') +
-        fotos(c.referencias_imagens) +
         (interativa ? '<div class="ficha-acoes"></div>' : '') +
+        '</div>' +
+        fotos(c.referencias_imagens) +
         '</div></article>'
       );
     }).join('') + '</div>';

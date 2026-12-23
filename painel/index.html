@@ -23399,6 +23399,16 @@ Antes de desistir de [resultado], vê isso.`;
               referencias_imagens: b.fotos || [],
             })),
           });
+          // intenção de cada cena: grava direto na cena também, pra não depender da função do Supabase estar atualizada
+          if (!erroBlocos) {
+            await Promise.all(
+              ugcRoteiroBlocos.map((b) =>
+                Auth.sb.from('ugc_roteiro_cenas').update({ intencao: (b.intencao || '').trim() || null }).eq('id', b.id).then(({ error }) => {
+                  if (error) console.error('Intenção da cena não gravada (roteiro-cena-intencao.sql rodado?):', error.message);
+                })
+              )
+            );
+          }
           if (erroBlocos) {
             console.error('Erro ao salvar as cenas em blocos:', erroBlocos);
             alert('O roteiro foi salvo, mas as cenas em blocos não. Confira se o arquivo roteiro-editor-blocos.sql foi rodado no Supabase e tente salvar de novo.');

@@ -909,10 +909,35 @@
   .ficha-final-ok{ text-align:left; }
   .ficha-final-ok b{ display:block; font-size:1.05rem; color:#3f7d5c; margin-bottom:4px; }
   .ficha-final-ok p{ margin:0; font-size:14px; line-height:1.55; color:var(--ink-70); }
+  /* idioma e cartão aberto */
+  .rt-idioma{ position:fixed; top:14px; right:14px; z-index:30; display:flex; background:var(--card); border:1px solid var(--line); border-radius:999px; padding:3px; box-shadow:var(--shadow); }
+  .rt-idioma button{ border:0; background:none; font:inherit; font-size:12px; font-weight:700; letter-spacing:.04em; padding:5px 11px; border-radius:999px; cursor:pointer; color:var(--ink-70); }
+  .rt-idioma button.ativo{ background:var(--ink, #1a1a1a); color:#fff; }
+  .marca-quadro.ativo{ border-color:var(--marca); box-shadow:var(--shadow); }
+  .marca-lista + #estado-carregando{ margin-top:6px; }
+  /* identidade visual, referências e motions da marca */
+  .kit-bloco{ margin:26px 0 0; }
+  .kit-titulo{ font-size:12px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-45); margin:0 0 12px; }
+  .kit-pdf{ display:block; width:100%; height:min(80vh, 900px); border:1px solid var(--line); border-radius:16px; background:#fff; }
+  .kit-link{ display:inline-block; margin-top:8px; font-size:13.5px; font-weight:600; color:var(--marca-texto-sobre-branco); }
+  .kit-refs{ display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:10px; }
+  .kit-ref{ display:flex; flex-direction:column; gap:2px; padding:14px 16px; background:var(--card); border:1px solid var(--line); border-radius:14px; text-decoration:none; color:inherit; }
+  .kit-ref:hover{ box-shadow:var(--shadow); }
+  .kit-ref b{ font-size:14.5px; }
+  .kit-ref small{ color:var(--ink-45); font-size:12.5px; }
+  .kit-motions{ display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:12px; }
+  .kit-motion{ background:var(--card); border:1px solid var(--line); border-radius:14px; overflow:hidden; }
+  .kit-motion img{ display:block; width:100%; aspect-ratio:16/10; object-fit:contain; background:repeating-conic-gradient(#e6e2da 0% 25%, #f4f1ea 0% 50%) 50% / 16px 16px; }
+  .kit-motion div{ padding:10px 14px 12px; }
+  .kit-motion b{ display:block; font-size:13.5px; }
+  .kit-motion small{ display:block; margin-top:2px; color:var(--ink-45); font-size:12.5px; }
 </style>
 </head>
 <body>
 
+<div class="rt-idioma" id="rt-idioma" role="group" aria-label="Idioma">
+  <button type="button" data-idioma="pt" class="ativo">PT</button><button type="button" data-idioma="en">EN</button>
+</div>
 <div class="pagina">
   <div id="topo" class="topo">
     <div class="assinatura">Bruna Medeiros</div>
@@ -1023,6 +1048,7 @@
   </div>
 
   <div id="marca-ref" hidden></div>
+  <div id="marca-kit" hidden></div>
 
   <div class="rodape">
     <p><span class="assinatura-mini">Bruna Medeiros</span></p>
@@ -1036,7 +1062,95 @@
   var RESPONDER_URL = 'https://trfoymytrvdbslwizfqs.supabase.co/functions/v1/roteiro-responder';
   var MARCA_URL = 'https://trfoymytrvdbslwizfqs.supabase.co/functions/v1/roteiro-marca-publico';
 
+  // ---- Idioma (PT/EN): os textos da página trocam sozinhos; os seus textos usam a versão em inglês quando existe ----
+  var LANG = 'pt';
+  try {
+    var qLang = new URLSearchParams(window.location.search).get('lang');
+    if (qLang === 'en' || qLang === 'pt') localStorage.setItem('rt-lang', qLang);
+    LANG = localStorage.getItem('rt-lang') === 'en' ? 'en' : 'pt';
+  } catch (err) { /* sem armazenamento (prévia): fica em português */ }
+  var EN = {
+    'Roteiro para aprovação': 'Script for approval',
+    'Toque num quadrado para abrir o roteiro. Em cada cena você pode comentar, sugerir outro texto ou aprovar.': 'Tap a card to open the script. On each scene you can comment, suggest a different text or approve.',
+    'Carregando roteiro...': 'Loading script...',
+    'Conceito': 'Concept', 'Gancho': 'Hook', 'Opções de gancho': 'Hook options', 'Direção de cena': 'Scene direction',
+    'Cenário': 'Setting', 'Luz': 'Lighting', 'Figurino e beleza': 'Outfit and beauty', 'Edição': 'Editing', 'Cores': 'Colors',
+    'Roteiro': 'Script', 'Roteiro cena a cena': 'Scene by scene script', 'Cena': 'Scene', 'Ação': 'Action', 'Enquadramento': 'Framing',
+    'Texto na tela': 'On-screen text', 'O que fazer': 'What to do', 'Referência': 'Reference', 'Entregue': 'Delivered',
+    'Aprovado': 'Approved', 'Ajustes pedidos': 'Changes requested', 'Aguardando sua resposta': 'Waiting for your answer',
+    'Aprovar cena': 'Approve scene', '✓ Cena aprovada': '✓ Scene approved', 'Comentar': 'Comment', 'Sugerir outro texto': 'Suggest another text',
+    'Enviar': 'Send', 'Cancelar': 'Cancel', 'Aprovada': 'Approved', 'Ajuste pedido': 'Change requested', 'Em revisão': 'In review',
+    'Terminou de revisar?': 'Done reviewing?', 'Tudo certo com o roteiro?': 'All good with the script?',
+    'Enviar revisão': 'Send review', 'Confirmar aprovação': 'Confirm approval', 'Aprovar roteiro': 'Approve script', 'Pedir ajustes': 'Request changes',
+    'Quantidade': 'Quantity', 'Seu nome (opcional)': 'Your name (optional)',
+    'Comentário': 'Comment', 'Texto sugerido': 'Suggested text', 'Seu comentário': 'Your comment', 'Seu texto sugerido': 'Your suggested text',
+    'Responder': 'Reply', 'Abrir o PDF em outra aba': 'Open the PDF in another tab',
+    'O que você achou do roteiro?': 'What did you think of the script?',
+    'Aprove para a Bruna saber que pode gravar, ou conte o que precisa mudar.': 'Approve so Bruna knows she can film, or tell her what needs to change.',
+    'Quer deixar algum comentário? (opcional)': 'Want to leave a comment? (optional)',
+    'Quer deixar algum comentário junto? (opcional)': 'Want to leave a comment too? (optional)',
+    '✓ Aprovação confirmada': '✓ Approval confirmed', '✓ Revisão enviada': '✓ Review sent', '✓ Roteiro aprovado': '✓ Script approved', '✓ Pedido de ajustes enviado': '✓ Change request sent',
+    'Observação principal do briefing': 'Main note from the brief', 'Pode falar': 'Can say', 'Não pode falar': 'Cannot say',
+    'Referências pra ver antes de aprovar': 'References to see before approving',
+    'Identidade visual da marca': 'Brand visual identity', 'Referências, pra ver antes de aprovar': 'References, to see before approving',
+    'Motions pro vídeo': 'Motions for the video', 'Abrir': 'Open', 'Abrir a identidade visual em outra aba': 'Open the visual identity in another tab',
+    'O gancho': 'The hook', 'escolha o preferido': 'pick your favorite', 'Aguardando': 'Waiting', 'corpo': 'body', 'Comentário (opcional)': 'Comment (optional)',
+    'Pedir gancho extra': 'Ask for an extra hook',
+    'Quer testar outras aberturas para comparar? Peça ganchos extras para este vídeo.': 'Want to test other openings to compare? Ask for extra hooks for this video.',
+    'Você ainda não escolheu um gancho (lá em cima, nas opções A, B e C).': 'You have not picked a hook yet (up above, in options A, B and C).',
+    'Seus comentários e sugestões já chegam pra Bruna enquanto você escreve. Este botão só confirma que a revisão terminou.': 'Your comments and suggestions reach Bruna as you write. This button only confirms the review is finished.',
+    'Todas as cenas estão aprovadas. Confirme para a Bruna saber que pode gravar.': 'All scenes are approved. Confirm so Bruna knows she can film.',
+    'Ganchos extras': 'Extra hooks', 'Gancho escolhido': 'Chosen hook', 'recomendado': 'recommended',
+    'Ainda não tem roteiro pra aprovar aqui. Assim que a Bruna enviar, ele aparece nesta página.': 'There is no script to approve here yet. As soon as Bruna sends one, it shows up on this page.'
+  };
+  var EN_REGRAS = [
+    [/^(\d+) de (\d+) cenas? aprovadas?$/, function (m) { return m[1] + ' of ' + m[2] + (m[2] === '1' ? ' scene approved' : ' scenes approved'); }],
+    [/^(\d+) com sugest(?:ão|ões) de mudança$/, function (m) { return m[1] + ' with change suggestions'; }],
+    [/^ROTEIRO (\d+)$/, function (m) { return 'SCRIPT ' + m[1]; }],
+    [/^Cena (\d+)$/, function (m) { return 'Scene ' + m[1]; }],
+    [/^R\$ ([\d.,]+) cada$/, function (m) { return 'R$ ' + m[1] + ' each'; }],
+    [/^Pedir (\d+) gancho(s?) extras?$/, function (m) { return 'Ask for ' + m[1] + ' extra hook' + (m[1] === '1' ? '' : 's'); }]
+  ];
+  function traduzirTexto(t) {
+    var base = t.trim();
+    if (!base) return t;
+    var novo = EN[base];
+    if (novo === undefined) {
+      for (var i = 0; i < EN_REGRAS.length; i++) {
+        var m = EN_REGRAS[i][0].exec(base);
+        if (m) { novo = EN_REGRAS[i][1](m); break; }
+      }
+    }
+    return novo === undefined ? t : t.replace(base, novo);
+  }
+  function traduzirNo(raiz) {
+    if (LANG !== 'en' || !raiz) return;
+    if (raiz.nodeType === 3) { var nv = traduzirTexto(raiz.nodeValue); if (nv !== raiz.nodeValue) raiz.nodeValue = nv; return; }
+    if (raiz.nodeType !== 1) return;
+    var andador = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, null);
+    var no;
+    while ((no = andador.nextNode())) {
+      if (no.parentNode && /^(SCRIPT|STYLE)$/.test(no.parentNode.nodeName)) continue;
+      var v = traduzirTexto(no.nodeValue);
+      if (v !== no.nodeValue) no.nodeValue = v;
+    }
+    var els = raiz.querySelectorAll ? raiz.querySelectorAll('[placeholder],[aria-label],[title]') : [];
+    Array.prototype.forEach.call(els, function (el) {
+      ['placeholder', 'aria-label', 'title'].forEach(function (a) { if (el.hasAttribute(a)) el.setAttribute(a, traduzirTexto(el.getAttribute(a))); });
+    });
+  }
+  // seu texto em inglês (campos "Versão em inglês" do painel), quando existir
+  function emIngles(roteiro, chave, pt) {
+    var en = LANG === 'en' && roteiro && roteiro.textos_en && roteiro.textos_en[chave];
+    return en ? en : pt;
+  }
+  new MutationObserver(function (lista) {
+    if (LANG !== 'en') return;
+    lista.forEach(function (mu) { Array.prototype.forEach.call(mu.addedNodes, traduzirNo); });
+  }).observe(document.body, { childList: true, subtree: true });
+
   function texto(el, valor) {
+    el.textContent = valor || '';
     el.textContent = valor || '';
   }
 
@@ -1389,12 +1503,12 @@
     var h =
       '<header class="ficha-cab"><span class="ficha-mini">' + e(marca || 'Roteiro') + '</span><h1>' + e(titulo) + '</h1>' +
       (sub ? '<p class="ficha-sub">' + sub + '</p>' : '') +
-      (tem(roteiro.conceito) ? '<span class="ficha-rotulo">Conceito</span><p class="ficha-texto ficha-conceito">' + e(roteiro.conceito) + '</p>' : '') +
+      (tem(emIngles(roteiro, 'conceito', roteiro.conceito)) ? '<span class="ficha-rotulo">Conceito</span><p class="ficha-texto ficha-conceito">' + e(emIngles(roteiro, 'conceito', roteiro.conceito)) + '</p>' : '') +
       (tags.length ? '<div class="ficha-chips tags">' + tags.map(function (t) { return '<span>' + e(t) + '</span>'; }).join('') + '</div>' : '') +
       (temPdf && roteiro.status !== 'Entregue'
-        ? '<p class="ficha-como"><b>Como revisar:</b> leia o roteiro abaixo. No fim da página, aprove ou peça ajustes e deixe um comentário.</p>'
+        ? (LANG === 'en' ? '<p class="ficha-como"><b>How to review:</b> read the script below. At the end of the page, approve it or ask for changes and leave a comment.</p>' : '<p class="ficha-como"><b>Como revisar:</b> leia o roteiro abaixo. No fim da página, aprove ou peça ajustes e deixe um comentário.</p>')
         : interativa
-        ? '<p class="ficha-como"><b>Como revisar:</b> escolha o gancho que mais combina com a marca. Em cada cena, toque em <b>Comentar</b> ou em <b>Sugerir outro texto</b> para pedir uma mudança. Quando a cena estiver certa, toque em <b>Aprovar cena</b>. No fim da página, confirme a aprovação ou envie a revisão.</p>'
+        ? (LANG === 'en' ? '<p class="ficha-como"><b>How to review:</b> pick the hook that fits the brand best. On each scene, tap <b>Comment</b> or <b>Suggest another text</b> to ask for a change. When the scene is right, tap <b>Approve scene</b>. At the end of the page, confirm the approval or send the review.</p>' : '<p class="ficha-como"><b>Como revisar:</b> escolha o gancho que mais combina com a marca. Em cada cena, toque em <b>Comentar</b> ou em <b>Sugerir outro texto</b> para pedir uma mudança. Quando a cena estiver certa, toque em <b>Aprovar cena</b>. No fim da página, confirme a aprovação ou envie a revisão.</p>')
         : roteiro.status === 'Entregue' ? '<p class="ficha-como">Este roteiro já foi entregue. Esta página fica só para consulta.</p>' : '') +
       '</header>';
 
@@ -1455,12 +1569,13 @@
     // antes das cenas: direção de cena em duas colunas e, ao lado uma da outra, a identidade visual (moodboard e cores)
     var antes = '';
     var direcaoPar = function (par) { return '<div><small>' + par[0] + '</small><p>' + e(par[1]) + '</p></div>'; };
-    var colunaEsq = [['Cenário', roteiro.direcao_cenario], ['Luz', roteiro.direcao_luz]].filter(function (par) { return tem(par[1]); });
-    var colunaDir = [['Figurino e beleza', roteiro.direcao_figurino], ['Edição', roteiro.direcao_edicao]].filter(function (par) { return tem(par[1]); });
+    var colunaEsq = [['Cenário', emIngles(roteiro, 'cenario', roteiro.direcao_cenario)], ['Luz', emIngles(roteiro, 'luz', roteiro.direcao_luz)]].filter(function (par) { return tem(par[1]); });
+    var colunaDir = [['Figurino e beleza', emIngles(roteiro, 'figurino', roteiro.direcao_figurino)], ['Edição', emIngles(roteiro, 'edicao', roteiro.direcao_edicao)]].filter(function (par) { return tem(par[1]); });
     if (colunaEsq.length || colunaDir.length) {
       antes += abrirSecao('Direção de cena') + '<div class="ficha-direcao"><div>' + colunaEsq.map(direcaoPar).join('') + '</div><div>' + colunaDir.map(direcaoPar).join('') + '</div></div></section>';
     }
-    var mood = (roteiro.moodboard_imagens || []).filter(function (m) { return m && (m.url || typeof m === 'string'); });
+    // o moodboard geral não aparece mais na página da marca (a foto de referência por cena virá depois)
+    var mood = [];
     var moodHtml = '';
     if (mood.length) {
       moodHtml = abrirSecao('Moodboard') + '<div class="ficha-mood">' + mood.map(function (m) {
@@ -1504,6 +1619,10 @@
     document.getElementById('estado-carregando').hidden = true;
     document.getElementById('conteudo').hidden = false;
     folgaDoQuadro(ficha);
+    if (rolarParaRoteiro) {
+      rolarParaRoteiro = false;
+      setTimeout(function () { ficha.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
+    }
     document.title = (marca ? marca + ' — ' : '') + 'Roteiro para aprovação';
     if (interativa) ligarRespostas(ficha, roteiro, cenas, (extra && extra.respostas) || [], extra);
     else if (temPdf && roteiro.status !== 'Entregue') ligarPdf(ficha, roteiro, extra);
@@ -2002,17 +2121,11 @@
     logo.innerHTML = m.logo_url ? '<img src="' + escapeHtml(m.logo_url) + '" alt="' + escapeHtml(m.marca || '') + '">' : '<span class="mt-nome">' + escapeHtml(m.marca || '') + '</span>';
     document.getElementById('topo').hidden = true;
     document.body.classList.add('tem-topo-marca');
-    var voltar = document.getElementById('mt-voltar');
-    if (voltarHref) {
-      voltar.href = voltarHref;
-      voltar.hidden = false;
-      document.getElementById('mt-instr').hidden = true;
-    }
     document.getElementById('marca-topo').hidden = false;
     document.title = (m.marca ? m.marca + ' — ' : '') + 'Roteiros para aprovação';
   }
 
-  function pintarListaMarca(m, codigo) {
+  function pintarListaMarca(m, codigo, ativoId) {
     var lista = document.getElementById('marca-lista');
     if (!m.roteiros || !m.roteiros.length) {
       lista.innerHTML = '<div class="marca-cartao"><p>Ainda não tem roteiro pra aprovar aqui. Assim que a Bruna enviar, ele aparece nesta página.</p></div>';
@@ -2026,12 +2139,43 @@
       else if (r.status === 'Ajustes pedidos') { texto = 'Ajustes pedidos'; classe = ' adj'; }
       else if (r.aprovadas > 0 && r.cenas > 0) texto = r.aprovadas + ' de ' + r.cenas + (r.cenas === 1 ? ' cena aprovada' : ' cenas aprovadas');
       else texto = 'Aguardando sua resposta';
-      var href = '?id=' + encodeURIComponent(r.id) + '&token=' + encodeURIComponent(r.token) + '&m=' + encodeURIComponent(codigo);
-      return '<a class="marca-quadro" href="' + href + '"><small>ROTEIRO ' + String(r.numero).padStart(2, '0') + '</small><b>' + escapeHtml(r.campanha || r.produto || 'Roteiro') + '</b>' +
+      // tocar no cartão aberto fecha o roteiro (volta pra só a lista)
+      var href = r.id === ativoId ? '?m=' + encodeURIComponent(codigo) : '?id=' + encodeURIComponent(r.id) + '&token=' + encodeURIComponent(r.token) + '&m=' + encodeURIComponent(codigo);
+      return '<a class="marca-quadro' + (r.id === ativoId ? ' ativo' : '') + '" href="' + href + '"><small>ROTEIRO ' + String(r.numero).padStart(2, '0') + '</small><b>' + escapeHtml(r.campanha || r.produto || 'Roteiro') + '</b>' +
         '<span class="marca-selo' + classe + '">' + escapeHtml(texto) + '</span>' +
         (r.gancho_escolhido ? '<div class="marca-gancho">Gancho escolhido: “' + escapeHtml(r.gancho_escolhido) + '”</div>' : '') + '</a>';
     }).join('');
     lista.hidden = false;
+  }
+
+  function dominioDe(url) {
+    try { return new URL(url).hostname.replace(/^www\./, ''); } catch (err) { return ''; }
+  }
+
+  // identidade visual (PDF), referências (links) e motions (PNG): cada parte só aparece se existir
+  function pintarKit(m) {
+    var caixa = document.getElementById('marca-kit');
+    var h = '';
+    var refs = (m.referencias || []).filter(function (r) { return r && /^https?:\/\//i.test(r.url || ''); });
+    var motions = (m.motions || []).filter(function (x) { return x && x.url; });
+    if (m.identidade_pdf_url) {
+      h += '<section class="kit-bloco"><p class="kit-titulo">Identidade visual da marca</p>' +
+        '<iframe class="kit-pdf" src="' + escapeHtml(m.identidade_pdf_url) + '" title="Identidade visual"></iframe>' +
+        '<a class="kit-link" href="' + escapeHtml(m.identidade_pdf_url) + '" target="_blank" rel="noopener noreferrer">Abrir a identidade visual em outra aba</a></section>';
+    }
+    if (refs.length) {
+      h += '<section class="kit-bloco"><p class="kit-titulo">Referências, pra ver antes de aprovar</p><div class="kit-refs">' + refs.map(function (r) {
+        return '<a class="kit-ref" href="' + escapeHtml(r.url) + '" target="_blank" rel="noopener noreferrer"><b>' + escapeHtml(r.titulo || dominioDe(r.url) || 'Referência') + '</b><small>' + escapeHtml(dominioDe(r.url)) + '</small></a>';
+      }).join('') + '</div></section>';
+    }
+    if (motions.length) {
+      h += '<section class="kit-bloco"><p class="kit-titulo">Motions pro vídeo</p><div class="kit-motions">' + motions.map(function (x) {
+        return '<figure class="kit-motion"><img src="' + escapeHtml(x.url) + '" alt="' + escapeHtml(x.titulo || 'Motion') + '" loading="lazy"><div>' +
+          (x.titulo ? '<b>' + escapeHtml(x.titulo) + '</b>' : '') + (x.descricao ? '<small>' + escapeHtml(x.descricao) + '</small>' : '') + '</div></figure>';
+      }).join('') + '</div></section>';
+    }
+    caixa.innerHTML = h;
+    caixa.hidden = !h;
   }
 
   function buscarMarca(codigo) {
@@ -2043,27 +2187,33 @@
   }
 
   // Abrir um roteiro a partir da página da marca (e voltar) acontece na mesma página, sem recarregar.
-  function limparTela() {
+  var marcaNaTela = null;
+  var rolarParaRoteiro = false;
+  function limparTela(manterMarca) {
     briefingDoRoteiro = false;
-    document.body.classList.remove('modo-ficha', 'modo-marca', 'tem-topo-marca');
+    document.body.classList.remove('modo-ficha', 'modo-marca');
+    if (!manterMarca) document.body.classList.remove('tem-topo-marca');
     // elemento novo a cada tela: assim os botões do roteiro anterior não ficam ligados duas vezes
     var ficha = document.getElementById('rt-ficha');
     var novaFicha = ficha.cloneNode(false);
     novaFicha.hidden = true;
     ficha.parentNode.replaceChild(novaFicha, ficha);
     document.getElementById('conteudo').hidden = true;
-    ['marca-lista', 'marca-obs', 'marca-ref', 'marca-topo', 'estado-erro'].forEach(function (i) { document.getElementById(i).hidden = true; });
-    document.getElementById('mt-voltar').hidden = true;
-    document.getElementById('mt-instr').hidden = false;
+    ['marca-lista', 'marca-obs', 'marca-ref', 'marca-kit', 'marca-topo', 'estado-erro'].forEach(function (i) {
+      // trocando de roteiro dentro da mesma marca, a lista e o topo ficam na tela (sem piscar)
+      if (manterMarca && (i === 'marca-lista' || i === 'marca-topo' || i === 'marca-kit' || i === 'marca-obs' || i === 'marca-ref')) return;
+      document.getElementById(i).hidden = true;
+    });
     document.getElementById('estado-carregando').hidden = false;
   }
 
   function iniciar() {
-    limparTela();
     var params = new URLSearchParams(buscaAtual());
     var id = params.get('id');
     var token = params.get('token');
     var codigoMarca = params.get('m');
+    limparTela(!!codigoMarca && codigoMarca === marcaNaTela);
+    marcaNaTela = codigoMarca || null;
 
     // só o código da marca: a página com todos os roteiros dela
     if (codigoMarca && !id && !token) {
@@ -2072,7 +2222,8 @@
         .then(function (m) {
           pintarTopoMarca(m, null);
           pintarBriefing(m.briefing);
-          pintarListaMarca(m, codigoMarca);
+          pintarListaMarca(m, codigoMarca, null);
+          pintarKit(m);
           document.getElementById('estado-carregando').hidden = true;
         })
         .catch(function (err) {
@@ -2091,8 +2242,10 @@
     if (codigoMarca) {
       buscarMarca(codigoMarca)
         .then(function (m) {
-          pintarTopoMarca(m, '?m=' + encodeURIComponent(codigoMarca));
+          pintarTopoMarca(m, null);
           pintarBriefing(m.briefing);
+          pintarListaMarca(m, codigoMarca, id);
+          pintarKit(m);
         })
         .catch(function (err) { console.error('Erro ao carregar a página da marca:', err); });
     }
@@ -2122,7 +2275,9 @@
   function irPara(href) {
     if (window.PREVIA_BUSCA !== undefined) window.PREVIA_BUSCA = href;
     else history.pushState(null, '', href);
-    window.scrollTo(0, 0);
+    // abrir um roteiro a partir dos cartões não volta ao topo: a página rola até o roteiro
+    if (/[?&]id=/.test(href)) rolarParaRoteiro = true;
+    else window.scrollTo(0, 0);
     iniciar();
   }
 
@@ -2135,6 +2290,20 @@
     irPara(href);
   });
   window.addEventListener('popstate', iniciar);
+
+  function pintarIdioma() {
+    document.documentElement.lang = LANG === 'en' ? 'en' : 'pt-BR';
+    Array.prototype.forEach.call(document.querySelectorAll('#rt-idioma button'), function (b) { b.classList.toggle('ativo', b.getAttribute('data-idioma') === LANG); });
+  }
+  document.getElementById('rt-idioma').addEventListener('click', function (ev) {
+    var b = ev.target.closest('button[data-idioma]');
+    if (!b || b.getAttribute('data-idioma') === LANG) return;
+    LANG = b.getAttribute('data-idioma');
+    try { localStorage.setItem('rt-lang', LANG); } catch (err) { /* sem armazenamento */ }
+    pintarIdioma();
+    iniciar();
+  });
+  pintarIdioma();
 
   iniciar();
 })();

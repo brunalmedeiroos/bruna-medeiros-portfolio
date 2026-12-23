@@ -38,11 +38,12 @@ export default {
     const token = new URL(req.url).searchParams.get("m");
     if (!token) return jsonResponse({ ok: false, error: "link inválido" }, 400);
 
-    const pagina = await ctx.supabaseAdmin
-      .from("ugc_marca_paginas")
-      .select("marca_chave, marca, logo_url, briefing")
-      .eq("token", token)
-      .maybeSingle();
+    const buscarPagina = (campos: string) =>
+      ctx.supabaseAdmin.from("ugc_marca_paginas").select(campos).eq("token", token).maybeSingle();
+    // identidade visual, referências e motions (roteiro-marca-kit.sql); sem o SQL, volta ao básico
+    // deno-lint-ignore no-explicit-any
+    let pagina: any = await buscarPagina("marca_chave, marca, logo_url, briefing, identidade_pdf_url, identidade_pdf_nome, referencias, motions");
+    if (pagina.error?.code === "42703") pagina = await buscarPagina("marca_chave, marca, logo_url, briefing");
     if (pagina.error) {
       // token que não é um uuid válido (22P02) é só link errado
       if (pagina.error.code === "22P02") return jsonResponse({ ok: false, error: "link inválido" }, 404);
@@ -98,6 +99,10 @@ export default {
       logo_url: pagina.data.logo_url,
       cor,
       briefing: pagina.data.briefing,
+      identidade_pdf_url: pagina.data.identidade_pdf_url || null,
+      identidade_pdf_nome: pagina.data.identidade_pdf_nome || null,
+      referencias: Array.isArray(pagina.data.referencias) ? pagina.data.referencias : [],
+      motions: Array.isArray(pagina.data.motions) ? pagina.data.motions : [],
       roteiros: roteiros.map((r, i) => {
         const gancho = Number.isInteger(r.gancho_escolhido) && Array.isArray(r.ganchos) ? r.ganchos[r.gancho_escolhido] || null : null;
         return {

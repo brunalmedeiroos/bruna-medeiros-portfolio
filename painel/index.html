@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../painel-admin/css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261223i">
+<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261223j">
 <link rel="stylesheet" href="../painel-admin/css/planner.css?v=20261215a">
 <link rel="stylesheet" href="../painel-admin/css/gestao.css?v=20261215a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
@@ -3459,9 +3459,9 @@
           <h4>Ganchos</h4>
           <p class="rt-ed-desc">Até 3 opções de abertura. A marca marca o preferido na ficha.</p>
           <p class="dash-aviso" id="rt-ed-aviso-ganchos" hidden>Pra guardar os ganchos, falta rodar o arquivo roteiro-ganchos.sql no Supabase.</p>
-          <div class="cal-form-campo"><label for="ugc-roteiro-gancho-0">Gancho 1</label><input type="text" id="ugc-roteiro-gancho-0" maxlength="300" placeholder="Ex: Vem ver como é um dia de trabalho meu."></div>
-          <div class="cal-form-campo"><label for="ugc-roteiro-gancho-1">Gancho 2</label><input type="text" id="ugc-roteiro-gancho-1" maxlength="300" placeholder="Ex: O que eu como no meio da gravação?"></div>
-          <div class="cal-form-campo"><label for="ugc-roteiro-gancho-2">Gancho 3</label><input type="text" id="ugc-roteiro-gancho-2" maxlength="300" placeholder="Ex: A pausa de 2 minutos que muda a tarde."></div>
+          <div class="cal-form-campo"><label for="ugc-roteiro-gancho-0">Gancho 1</label><input type="text" id="ugc-roteiro-gancho-0" maxlength="300" placeholder="Ex: Vem ver como é um dia de trabalho meu."><input type="text" id="ugc-roteiro-gancho-tela-0" class="rt-gancho-tela" maxlength="200" placeholder="Tela (opcional): o que aparece na imagem durante esse gancho"></div>
+          <div class="cal-form-campo"><label for="ugc-roteiro-gancho-1">Gancho 2</label><input type="text" id="ugc-roteiro-gancho-1" maxlength="300" placeholder="Ex: O que eu como no meio da gravação?"><input type="text" id="ugc-roteiro-gancho-tela-1" class="rt-gancho-tela" maxlength="200" placeholder="Tela (opcional): o que aparece na imagem durante esse gancho"></div>
+          <div class="cal-form-campo"><label for="ugc-roteiro-gancho-2">Gancho 3</label><input type="text" id="ugc-roteiro-gancho-2" maxlength="300" placeholder="Ex: A pausa de 2 minutos que muda a tarde."><input type="text" id="ugc-roteiro-gancho-tela-2" class="rt-gancho-tela" maxlength="200" placeholder="Tela (opcional): o que aparece na imagem durante esse gancho"></div>
         </section>
 
         <section class="rt-ed-cartao" data-rt-sec="cenas">
@@ -21837,6 +21837,7 @@ Antes de desistir de [resultado], vê isso.`;
         status_marca: null,
       }));
       const ganchos = [0, 1, 2].map((i) => pegar('ugc-roteiro-gancho-' + i));
+      const ganchosTela = [0, 1, 2].map((i) => pegar('ugc-roteiro-gancho-tela-' + i));
       const marca = pegar('ugc-roteiro-marca');
       const cor = document.getElementById('ugc-roteiro-marca-cor-ativa').checked ? document.getElementById('ugc-roteiro-marca-cor').value : null;
       const pagina = ugcPaginaDaMarca(marca);
@@ -21851,6 +21852,7 @@ Antes de desistir de [resultado], vê isso.`;
         direcao_figurino: pegar('ugc-roteiro-direcao-figurino') || null,
         direcao_edicao: pegar('ugc-roteiro-direcao-edicao') || null,
         pontos_alinhar: pegar('ugc-roteiro-pontos') || null,
+        ganchos_tela: ganchosTela,
         textos_en: Object.fromEntries(['conceito', 'cenario', 'luz', 'figurino', 'edicao'].map((k) => [k, pegar('ugc-roteiro-en-' + k)]).filter((x) => x[1])),
         cores: ugcModalCores.filter((c) => c.rotulo || c.hex),
         moodboard_imagens: ugcModalMoodboard,
@@ -23003,6 +23005,7 @@ Antes de desistir de [resultado], vê isso.`;
       document.getElementById('ugc-roteiro-tags').value = roteiro ? roteiro.tags_conceito || '' : '';
       [0, 1, 2].forEach((i) => {
         document.getElementById('ugc-roteiro-gancho-' + i).value = roteiro && Array.isArray(roteiro.ganchos) ? roteiro.ganchos[i] || '' : '';
+        document.getElementById('ugc-roteiro-gancho-tela-' + i).value = roteiro && Array.isArray(roteiro.ganchos_tela) ? roteiro.ganchos_tela[i] || '' : '';
       });
 
       // Rascunho e blocos. Roteiro antigo (sem blocos) mostra o texto antigo no rascunho, sem a formatação;
@@ -23226,6 +23229,7 @@ Antes de desistir de [resultado], vê isso.`;
         formatos: ugcRoteiroFormatos,
         tags: document.getElementById('ugc-roteiro-tags').value,
         ganchos: [0, 1, 2].map((i) => document.getElementById('ugc-roteiro-gancho-' + i).value),
+        ganchos_tela: [0, 1, 2].map((i) => document.getElementById('ugc-roteiro-gancho-tela-' + i).value),
         rascunho: document.getElementById('ugc-roteiro-rascunho').value,
         blocos: ugcRoteiroBlocos,
         corAtiva: document.getElementById('ugc-roteiro-marca-cor-ativa').checked,
@@ -23349,6 +23353,7 @@ Antes de desistir de [resultado], vê isso.`;
           ? { rascunho: rascunho.trim() ? rascunho : null, tags_conceito: document.getElementById('ugc-roteiro-tags').value.trim() || null, formatos: ugcRoteiroFormatos, modelo_blocos: usaBlocos }
           : {}),
         ...(conteudo !== undefined ? { conteudo } : {}),
+        ...(ugcRoteirosCache.length && !('ganchos_tela' in ugcRoteirosCache[0]) ? {} : { ganchos_tela: [0, 1, 2].map((i) => document.getElementById('ugc-roteiro-gancho-tela-' + i).value.trim()) }),
         ...(ugcGanchosOk
           ? { ganchos: [0, 1, 2].map((i) => document.getElementById('ugc-roteiro-gancho-' + i).value.trim()).some(Boolean) ? [0, 1, 2].map((i) => document.getElementById('ugc-roteiro-gancho-' + i).value.trim()) : [] }
           : {}),

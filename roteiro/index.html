@@ -957,6 +957,15 @@
   .ficha-pontos{ margin:18px 0 6px; padding:14px 18px; background:var(--card); border:1px solid var(--line); border-left:4px solid var(--marca); border-radius:12px; }
   .ficha-pontos h4{ margin:0 0 6px; font-family:var(--font-display); font-size:1.05rem; }
   .ficha-pontos ul{ margin:0; padding-left:18px; font-size:14.5px; line-height:1.6; }
+  .ficha-gancho-corpo{ display:block; flex:1; min-width:0; }
+  .ficha-gancho-tela{ display:block; margin-top:6px; font-family:var(--font-body); font-size:13px; color:var(--ink-45); font-weight:400; text-align:left; }
+  .ficha-gancho-tela i{ font-style:normal; font-weight:600; }
+  .ficha-gancho-tela i::after{ content:': '; }
+  .ficha-obrig{ list-style:none; margin:0 0 6px; padding:0; display:grid; gap:6px; }
+  .ficha-obrig li{ display:flex; gap:10px; align-items:baseline; padding:10px 14px; background:var(--card); border:1px solid var(--line); border-radius:12px; font-size:14.5px; line-height:1.5; }
+  .ficha-obrig li.ok{ border-color:#3f7d5c; background:#f6fbf8; }
+  .ficha-obrig-marca{ flex:0 0 auto; width:18px; text-align:center; font-weight:700; color:var(--ink-45); }
+  .ficha-obrig li.ok .ficha-obrig-marca{ color:#3f7d5c; }
 </style>
 </head>
 <body>
@@ -1105,7 +1114,7 @@
     'Roteiro': 'Script', 'Roteiro cena a cena': 'Scene by scene script', 'Cena': 'Scene', 'Ação': 'Action', 'Enquadramento': 'Framing',
     'Texto na tela': 'On-screen text', 'O que fazer': 'What to do', 'Referência': 'Reference', 'Entregue': 'Delivered',
     'Aprovado': 'Approved', 'Ajustes pedidos': 'Changes requested', 'Aguardando sua resposta': 'Waiting for your answer',
-    'Bruna respondeu': 'Bruna replied', 'Pontos a alinhar': 'Points to align', 'Fala': 'Line', 'Texto na tela': 'On-screen text',
+    'Bruna respondeu': 'Bruna replied', 'Pontos a alinhar': 'Points to align', 'Obrigatórios da marca': 'Brand requirements', 'Tela': 'On screen', 'Fala': 'Line', 'Texto na tela': 'On-screen text',
     'Aprovar cena': 'Approve scene', '✓ Cena aprovada': '✓ Scene approved', 'Comentar': 'Comment', 'Sugerir outro texto': 'Suggest another text',
     'Enviar': 'Send', 'Cancelar': 'Cancel', 'Aprovada': 'Approved', 'Ajuste pedido': 'Change requested', 'Em revisão': 'In review',
     'Terminou de revisar?': 'Done reviewing?', 'Tudo certo com o roteiro?': 'All good with the script?',
@@ -1524,6 +1533,11 @@
     var marca = tem(roteiro.marca) ? roteiro.marca : '';
     var formatos = roteiro.formatos && roteiro.formatos.length ? roteiro.formatos : tem(roteiro.formato_video) ? [roteiro.formato_video] : [];
     var tags = String(roteiro.tags_conceito || '').split(',').map(function (t) { return t.trim(); }).filter(Boolean);
+    // o que aparece na imagem durante o gancho (campo "Tela" de cada gancho)
+    var telaGancho = function (i) {
+      var t = Array.isArray(roteiro.ganchos_tela) ? roteiro.ganchos_tela[i] : '';
+      return tem(t) ? '<small class="ficha-gancho-tela"><i>Tela</i>' + e(t) + '</small>' : '';
+    };
     var ganchos = (roteiro.ganchos || []).map(function (g, i) { return { t: g, i: i }; }).filter(function (g) { return tem(g.t); });
 
     var titulo = tem(roteiro.campanha) ? roteiro.campanha : 'Vídeo para ' + (marca || 'a marca');
@@ -1549,13 +1563,14 @@
         ganchos.map(function (g, pos) {
           var letra = String.fromCharCode(65 + pos);
           return interativa
-            ? '<button type="button" class="ficha-gancho" data-letra="' + letra + '" data-gancho="' + g.i + '" aria-pressed="' + (roteiro.gancho_escolhido === g.i) + '">“' + e(g.t) + '”</button>'
-            : '<div class="ficha-gancho" data-letra="' + letra + '">“' + e(g.t) + '”</div>';
+            ? '<button type="button" class="ficha-gancho" data-letra="' + letra + '" data-gancho="' + g.i + '" aria-pressed="' + (roteiro.gancho_escolhido === g.i) + '"><span class="ficha-gancho-corpo">“' + e(g.t) + '”' + telaGancho(g.i) + '</span></button>'
+            : '<div class="ficha-gancho" data-letra="' + letra + '"><span class="ficha-gancho-corpo">“' + e(g.t) + '”' + telaGancho(g.i) + '</span></div>';
         }).join('') +
         (interativa ? '<p class="ficha-erro" id="ficha-erro-gancho" hidden></p><div class="ficha-gancho-extra" id="ficha-gancho-extra"></div>' : '') +
         '</section>';
     }
 
+    principal += '<div id="ficha-obrig"></div>';
     principal += abrirSecao('Roteiro');
     if (interativa) principal += '<div class="ficha-nome"><label for="ficha-nome">Seu nome (opcional)</label><input type="text" id="ficha-nome" maxlength="100"></div>';
     principal += '<div class="ficha-roteiro">' + cenas.map(function (c, i) {
@@ -1652,6 +1667,8 @@
     document.getElementById('topo').hidden = true;
     document.getElementById('estado-carregando').hidden = true;
     document.getElementById('conteudo').hidden = false;
+    textosDoRoteiro = temPdf ? null : cenas.map(function (c) { return c.fala || ''; }).concat(ganchos.map(function (g) { return g.t; })).join('\n');
+    pintarObrigatorios();
     folgaDoQuadro(ficha);
     if (rolarParaRoteiro) {
       rolarParaRoteiro = false;
@@ -2090,7 +2107,7 @@
   function semAcento(t) { return String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
 
   function lerBriefing(texto) {
-    var saida = { obs: '', pode: [], nao: [], refs: [], solto: '' };
+    var saida = { obs: '', pode: [], nao: [], refs: [], obrig: [], solto: '' };
     if (!texto) return saida;
     var secao = null;
     var cab = /^\s*(observa[cç][aã]o principal|pode falar|n[aã]o pode falar|refer[eê]ncias|conceito|cores|cen[aá]rio|luz|figurino(?: e beleza)?|edi[cç][aã]o)\s*:?\s*(.*)$/i;
@@ -2099,6 +2116,7 @@
       var item = linha.replace(/^[-•*]\s*/, '').trim();
       if (!item || /^n[aã]o informado\.?$/i.test(item) || /^\(.*\)$/.test(item)) return;
       if (chave === 'obs') saida.obs += (saida.obs ? '\n' : '') + item;
+      else if (chave === 'pode' && /^obrigat[oó]rio\s*:?\s*\S/i.test(item)) saida.obrig.push(item.replace(/^obrigat[oó]rio\s*:?\s*/i, '').replace(/^["“]|["”]$/g, ''));
       else if (chave === 'pode' || chave === 'nao') saida[chave].push(item);
       else if (chave === 'refs') saida.refs.push(item);
       else if (chave === 'ignorar') return;
@@ -2133,6 +2151,20 @@
   }
 
   var briefingDoRoteiro = false;
+  var obrigatoriosBriefing = [];
+  var textosDoRoteiro = null; // falas e ganchos, pra marcar quais obrigatórios já estão no roteiro (null = roteiro em PDF)
+
+  // lista das frases que a marca exige, com ✓ nas que já estão no roteiro (conferência só de texto)
+  function pintarObrigatorios() {
+    var el = document.getElementById('ficha-obrig');
+    if (!el) return;
+    if (!obrigatoriosBriefing.length) { el.innerHTML = ''; return; }
+    var base = textosDoRoteiro === null ? null : semAcento(textosDoRoteiro);
+    el.innerHTML = '<section class="ficha-sec"><h2>Obrigatórios da marca</h2><ul class="ficha-obrig">' + obrigatoriosBriefing.map(function (o) {
+      var achou = base !== null && base.indexOf(semAcento(o)) !== -1;
+      return '<li class="' + (achou ? 'ok' : '') + '"><span class="ficha-obrig-marca">' + (base === null ? '•' : achou ? '✓' : '○') + '</span><span>' + escapeHtml(o) + '</span></li>';
+    }).join('') + '</ul></section>';
+  }
 
   function pintarBriefing(b, proprio) {
     // o briefing do próprio roteiro tem prioridade sobre o geral da marca, mesmo que o geral chegue depois
@@ -2143,6 +2175,8 @@
     obs.hidden = true; obs.innerHTML = '';
     ref.hidden = true; ref.innerHTML = '';
     var l = lerBriefing(b);
+    obrigatoriosBriefing = l.obrig;
+    pintarObrigatorios();
     if (l.obs || l.solto) {
       obs.innerHTML = '<div class="marca-cartao"><h2>Observação principal do briefing</h2><p>' + escapeHtml(l.obs || l.solto) + '</p></div>';
       obs.hidden = false;
@@ -2233,6 +2267,7 @@
   var rolarParaRoteiro = false;
   function limparTela(manterMarca) {
     briefingDoRoteiro = false;
+    obrigatoriosBriefing = [];
     document.body.classList.remove('modo-ficha', 'modo-marca');
     if (!manterMarca) document.body.classList.remove('tem-topo-marca');
     // elemento novo a cada tela: assim os botões do roteiro anterior não ficam ligados duas vezes

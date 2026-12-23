@@ -837,6 +837,24 @@
     .ficha-cena .ficha-grade small{ flex:none; }
   }
 
+  /* direção de cena e identidade visual antes das cenas, em duas colunas */
+  .ficha-corpo.sem-lateral{ max-width:none; }
+  .ficha-direcao{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 48px; }
+  .ficha-direcao > div > div{ margin-bottom:14px; }
+  .ficha-direcao small{ display:block; font-family:var(--font-mono); font-size:10px; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:var(--ink-45); margin-bottom:2px; }
+  .ficha-direcao p{ margin:0; font-size:14.5px; line-height:1.6; white-space:pre-wrap; }
+  .ficha-identidade{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 48px; }
+  .ficha-identidade .ficha-mood{ grid-template-columns:repeat(auto-fill,minmax(88px,1fr)); }
+  .ficha-notas-bloco{ margin-top:8px; }
+  /* fotos de sugestão da cena: menores, centralizadas na largura toda do cartão */
+  .ficha-cena-corpo .ficha-fotos{ display:flex; flex-wrap:wrap; justify-content:center; gap:12px; margin:16px 0 4px; }
+  .ficha-cena-corpo .ficha-fotos figure{ flex:0 1 auto; }
+  .ficha-cena-corpo .ficha-fotos img{ width:auto; max-width:100%; height:auto; max-height:230px; }
+  .ficha-cena-corpo .ficha-fotos.uma{ display:flex; }
+  .rodape{ text-align:right; }
+  @media (max-width:760px){
+    .ficha-direcao, .ficha-identidade{ grid-template-columns:minmax(0,1fr); }
+  }
   [hidden]{ display:none !important; }
 
   @media (max-width:480px){
@@ -978,7 +996,6 @@
 
   <div class="rodape">
     <p><span class="assinatura-mini">Bruna Medeiros</span></p>
-    <p>Dúvidas ou ajustes? É só responder a mensagem que te mandou esse link.</p>
   </div>
 </div>
 
@@ -1393,31 +1410,32 @@
     if (interativa) principal += '<div class="ficha-progresso"><span id="ficha-contagem"></span><span class="ficha-barra"><i id="ficha-barra"></i></span></div><section class="ficha-final" id="ficha-final"></section>';
     principal += '</section>';
 
-    // coluna do lado: direção de cena, moodboard e cores
-    var lateral = '';
-    var direcao = [
-      ['Cenário', roteiro.direcao_cenario],
-      ['Luz', roteiro.direcao_luz],
-      ['Figurino e beleza', roteiro.direcao_figurino],
-      ['Edição', roteiro.direcao_edicao],
-    ].filter(function (par) { return tem(par[1]); });
-    if (direcao.length) {
-      lateral += abrirSecao('Direção de cena') + '<div class="ficha-grade">' + direcao.map(function (par) { return '<div><small>' + par[0] + '</small><p>' + e(par[1]) + '</p></div>'; }).join('') + '</div></section>';
+    // antes das cenas: direção de cena em duas colunas e, ao lado uma da outra, a identidade visual (moodboard e cores)
+    var antes = '';
+    var direcaoPar = function (par) { return '<div><small>' + par[0] + '</small><p>' + e(par[1]) + '</p></div>'; };
+    var colunaEsq = [['Cenário', roteiro.direcao_cenario], ['Luz', roteiro.direcao_luz]].filter(function (par) { return tem(par[1]); });
+    var colunaDir = [['Figurino e beleza', roteiro.direcao_figurino], ['Edição', roteiro.direcao_edicao]].filter(function (par) { return tem(par[1]); });
+    if (colunaEsq.length || colunaDir.length) {
+      antes += abrirSecao('Direção de cena') + '<div class="ficha-direcao"><div>' + colunaEsq.map(direcaoPar).join('') + '</div><div>' + colunaDir.map(direcaoPar).join('') + '</div></div></section>';
     }
     var mood = (roteiro.moodboard_imagens || []).filter(function (m) { return m && (m.url || typeof m === 'string'); });
+    var moodHtml = '';
     if (mood.length) {
-      lateral += abrirSecao('Moodboard') + '<div class="ficha-mood">' + mood.map(function (m) {
+      moodHtml = abrirSecao('Moodboard') + '<div class="ficha-mood">' + mood.map(function (m) {
         var url = m.url || m;
         return '<figure><a href="' + e(url) + '" target="_blank" rel="noopener noreferrer"><img src="' + e(url) + '" alt="' + e(m.rotulo || 'Referência visual') + '" loading="lazy"></a>' + (tem(m.rotulo) ? '<figcaption>' + e(m.rotulo) + '</figcaption>' : '') + '</figure>';
       }).join('') + '</div></section>';
     }
     var cores = (roteiro.cores || []).filter(function (c) { return c && (c.hex || c.rotulo); });
+    var coresHtml = '';
     if (cores.length) {
-      lateral += abrirSecao('Cores') + '<div class="ficha-cores">' + cores.map(function (c) {
+      coresHtml = abrirSecao('Cores') + '<div class="ficha-cores">' + cores.map(function (c) {
         return '<div><div class="ficha-cor-bloco" style="background:' + e(c.hex || '#ccc') + '"></div>' + (c.rotulo ? '<b>' + e(c.rotulo) + '</b>' : '') + (c.hex ? '<small>' + e(c.hex) + '</small>' : '') + '</div>';
       }).join('') + '</div></section>';
     }
+    if (moodHtml || coresHtml) antes += '<div class="ficha-identidade"><div>' + moodHtml + '</div><div>' + coresHtml + '</div></div>';
 
+    var lateral = '';
     var lidoExtra = (extra && extra.lido) || { notas: [], link: '' };
     if (lidoExtra.notas && lidoExtra.notas.length) {
       lateral += abrirSecao('Notas de gravação') + '<ul class="ficha-notas">' + lidoExtra.notas.map(function (n) { return '<li>' + e(n) + '</li>'; }).join('') + '</ul></section>';
@@ -1425,8 +1443,7 @@
     if (lidoExtra.link && /^https?:\/\//i.test(lidoExtra.link)) {
       lateral += abrirSecao('Referência') + '<a class="ficha-ref-link" href="' + e(lidoExtra.link) + '" target="_blank" rel="noopener noreferrer">Abrir a referência</a></section>';
     }
-    h += '<div class="ficha-corpo' + (lateral ? '' : ' sem-lateral') + '"><div class="ficha-principal">' + principal + '</div>' + (lateral ? '<aside class="ficha-lateral">' + lateral + '</aside>' : '') + '</div>';
-    h += '<div class="ficha-assinatura"><strong>Bruna Medeiros</strong>UGC creator · Portfólio: <a href="https://brunamedeiros.com" target="_blank" rel="noopener">brunamedeiros.com</a></div>';
+    h += '<div class="ficha-corpo sem-lateral"><div class="ficha-principal">' + antes + principal + (lateral ? '<div class="ficha-notas-bloco">' + lateral + '</div>' : '') + '</div></div>';
 
     var ficha = document.getElementById('rt-ficha');
     ficha.innerHTML = h;
@@ -1902,59 +1919,94 @@
     });
   }
 
-  var params = new URLSearchParams(window.location.search);
-  var id = params.get('id');
-  var token = params.get('token');
-  var codigoMarca = params.get('m');
+  // Abrir um roteiro a partir da página da marca (e voltar) acontece na mesma página, sem recarregar.
+  function limparTela() {
+    briefingDoRoteiro = false;
+    document.body.classList.remove('modo-ficha', 'modo-marca');
+    var ficha = document.getElementById('rt-ficha');
+    ficha.hidden = true;
+    ficha.innerHTML = '';
+    document.getElementById('conteudo').hidden = true;
+    ['marca-lista', 'marca-obs', 'marca-ref', 'marca-topo', 'estado-erro'].forEach(function (i) { document.getElementById(i).hidden = true; });
+    document.getElementById('mt-voltar').hidden = true;
+    document.getElementById('mt-instr').hidden = false;
+    document.getElementById('estado-carregando').hidden = false;
+  }
 
-  // só o código da marca: a página com todos os roteiros dela
-  if (codigoMarca && !id && !token) {
-    document.body.classList.add('modo-marca');
-    buscarMarca(codigoMarca)
-      .then(function (m) {
-        pintarTopoMarca(m, null);
-        pintarBriefing(m.briefing);
-        pintarListaMarca(m, codigoMarca);
-        document.getElementById('estado-carregando').hidden = true;
+  function iniciar() {
+    limparTela();
+    var params = new URLSearchParams(window.location.search);
+    var id = params.get('id');
+    var token = params.get('token');
+    var codigoMarca = params.get('m');
+
+    // só o código da marca: a página com todos os roteiros dela
+    if (codigoMarca && !id && !token) {
+      document.body.classList.add('modo-marca');
+      buscarMarca(codigoMarca)
+        .then(function (m) {
+          pintarTopoMarca(m, null);
+          pintarBriefing(m.briefing);
+          pintarListaMarca(m, codigoMarca);
+          document.getElementById('estado-carregando').hidden = true;
+        })
+        .catch(function (err) {
+          console.error('Erro ao carregar a página da marca:', err);
+          mostrarErro('Esse link não é válido ou foi desativado. Peça um novo link pra Bruna.');
+        });
+      return;
+    }
+
+    if (!id || !token) {
+      mostrarErro();
+      return;
+    }
+
+    // roteiro aberto a partir da página da marca: mostra a logo, o voltar e o briefing em volta
+    if (codigoMarca) {
+      buscarMarca(codigoMarca)
+        .then(function (m) {
+          pintarTopoMarca(m, '?m=' + encodeURIComponent(codigoMarca));
+          pintarBriefing(m.briefing);
+        })
+        .catch(function (err) { console.error('Erro ao carregar a página da marca:', err); });
+    }
+
+    fetch(FUNCTION_URL + '?id=' + encodeURIComponent(id) + '&token=' + encodeURIComponent(token))
+      .then(function (r) { return r.json(); })
+      .then(function (resp) {
+        if (!resp || !resp.ok) throw new Error(resp && resp.error === 'link expirado' ? 'expirado' : 'invalido');
+        if (resp.briefing) pintarBriefing(resp.briefing, true);
+        var lido = extrairRoteiroDoConteudo(resp.roteiro.conteudo);
+        var cenasJuntas = resp.roteiro.modelo_blocos ? resp.cenas || [] : juntarCenas(lido.cenas, resp.cenas);
+        if (cenasJuntas.length) {
+          resp.lido = resp.roteiro.modelo_blocos ? { notas: [], link: '' } : lido;
+          renderizarFicha(resp.roteiro, cenasJuntas, resp);
+        } else renderizar(resp.roteiro, resp.cenas);
       })
       .catch(function (err) {
-        console.error('Erro ao carregar a página da marca:', err);
-        mostrarErro('Esse link não é válido ou foi desativado. Peça um novo link pra Bruna.');
+        console.error('Erro ao carregar roteiro público:', err);
+        mostrarErro(err.message === 'expirado' ? 'Esse link expirou. Peça um novo link pra Bruna.' : null);
       });
-    return;
   }
 
-  if (!id || !token) {
-    mostrarErro();
-    return;
+  function irPara(href) {
+    history.pushState(null, '', href);
+    window.scrollTo(0, 0);
+    iniciar();
   }
 
-  // roteiro aberto a partir da página da marca: mostra a logo, o voltar e o briefing em volta
-  if (codigoMarca) {
-    buscarMarca(codigoMarca)
-      .then(function (m) {
-        pintarTopoMarca(m, '?m=' + encodeURIComponent(codigoMarca));
-        pintarBriefing(m.briefing);
-      })
-      .catch(function (err) { console.error('Erro ao carregar a página da marca:', err); });
-  }
+  document.addEventListener('click', function (ev) {
+    var link = ev.target.closest && ev.target.closest('a.marca-quadro, a.mt-voltar');
+    if (!link || ev.defaultPrevented || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button !== 0) return;
+    var href = link.getAttribute('href');
+    if (!href || href.charAt(0) !== '?') return;
+    ev.preventDefault();
+    irPara(href);
+  });
+  window.addEventListener('popstate', iniciar);
 
-  fetch(FUNCTION_URL + '?id=' + encodeURIComponent(id) + '&token=' + encodeURIComponent(token))
-    .then(function (r) { return r.json(); })
-    .then(function (resp) {
-      if (!resp || !resp.ok) throw new Error(resp && resp.error === 'link expirado' ? 'expirado' : 'invalido');
-      if (resp.briefing) pintarBriefing(resp.briefing, true);
-      var lido = extrairRoteiroDoConteudo(resp.roteiro.conteudo);
-      var cenasJuntas = resp.roteiro.modelo_blocos ? resp.cenas || [] : juntarCenas(lido.cenas, resp.cenas);
-      if (cenasJuntas.length) {
-        resp.lido = resp.roteiro.modelo_blocos ? { notas: [], link: '' } : lido;
-        renderizarFicha(resp.roteiro, cenasJuntas, resp);
-      } else renderizar(resp.roteiro, resp.cenas);
-    })
-    .catch(function (err) {
-      console.error('Erro ao carregar roteiro público:', err);
-      mostrarErro(err.message === 'expirado' ? 'Esse link expirou. Peça um novo link pra Bruna.' : null);
-    });
+  iniciar();
 })();
 </script>
 

@@ -21708,7 +21708,7 @@ Antes de desistir de [resultado], vê isso.`;
             </div>
             <div class="rt-bloco-resp" id="rt-b-resp-${id}"></div>
             <div class="cal-form-campo"><label for="rt-b-${id}-fala">Fala <span class="rt-lhint">Meu texto: o que eu falo nessa cena.</span></label><textarea id="rt-b-${id}-fala" class="ugc-roteiro-textarea-simples" rows="2" data-f="fala" placeholder="Ex: Vem passar o dia comigo.">${escapeHtml(b.fala)}</textarea></div>
-            <div class="cal-form-campo rt-intencao-campo"><label for="rt-b-${id}-intencao">Intenção <span class="rt-lhint">Como eu falo essa cena (cúmplice, séria, animada...). A marca também vê.</span></label><input type="text" id="rt-b-${id}-intencao" list="rt-intencoes" data-f="intencao" maxlength="40" placeholder="Ex: cúmplice" value="${escapeHtml(b.intencao || '')}"></div>
+            <div class="cal-form-campo rt-intencao-campo"><label for="rt-b-${id}-intencao">Intenção <span class="rt-lhint">Como eu falo essa cena (cúmplice, séria, animada...). A marca também vê.</span></label><input type="text" id="rt-b-${id}-intencao" list="rt-intencoes" data-f="intencao" maxlength="40" placeholder="Ex: cúmplice" value="${escapeHtml(b.intencao || '')}">${ugcRoteiroCenasCache.length && !('intencao' in ugcRoteiroCenasCache[0]) ? '<p class="dash-aviso">O Supabase ainda não tem a coluna da intenção. Rode o arquivo roteiro-cena-intencao.sql e recarregue o painel.</p>' : ''}</div>
             <div class="rt-ed-grade2">
               <div class="cal-form-campo"><label for="rt-b-${id}-acao">Take: ação da criadora</label><textarea id="rt-b-${id}-acao" class="ugc-roteiro-textarea-simples" rows="2" data-f="acao" placeholder="Ex: eu ajeitando a mesa">${escapeHtml(b.acao)}</textarea></div>
               <div class="cal-form-campo"><label for="rt-b-${id}-enq">Enquadramento</label><textarea id="rt-b-${id}-enq" class="ugc-roteiro-textarea-simples" rows="2" data-f="enquadramento" placeholder="Ex: plano médio, vertical">${escapeHtml(b.enquadramento)}</textarea></div>
@@ -23401,6 +23401,7 @@ Antes de desistir de [resultado], vê isso.`;
           });
           // intenção de cada cena: grava direto na cena também, pra não depender da função do Supabase estar atualizada
           if (!erroBlocos) {
+            window.__avisouIntencao = false;
             await Promise.all(
               ugcRoteiroBlocos.map((b) =>
                 Auth.sb.from('ugc_roteiro_cenas').update({ intencao: (b.intencao || '').trim() || null }).eq('id', b.id).then(({ error }) => {
@@ -23414,6 +23415,17 @@ Antes de desistir de [resultado], vê isso.`;
                 })
               )
             );
+            // confere se ficou gravado de verdade
+            const volta = await Auth.sb.from('ugc_roteiro_cenas').select('id, intencao').eq('roteiro_id', roteiroId);
+            if (volta.error) {
+              if (!window.__avisouIntencao) { window.__avisouIntencao = true; alert('Não consegui conferir a intenção das cenas: ' + volta.error.message + '. Rode o arquivo roteiro-cena-intencao.sql no Supabase.'); }
+            } else {
+              const faltou = ugcRoteiroBlocos.filter((b) => (b.intencao || '').trim() && !(volta.data.find((x) => x.id === b.id) || {}).intencao);
+              if (faltou.length && !window.__avisouIntencao) {
+                window.__avisouIntencao = true;
+                alert('A intenção de ' + faltou.length + ' cena(s) não ficou gravada no Supabase. Confira se o arquivo roteiro-cena-intencao.sql foi rodado sem erro.');
+              }
+            }
           }
           if (erroBlocos) {
             console.error('Erro ao salvar as cenas em blocos:', erroBlocos);

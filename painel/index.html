@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../painel-admin/css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261223h">
+<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261223i">
 <link rel="stylesheet" href="../painel-admin/css/planner.css?v=20261215a">
 <link rel="stylesheet" href="../painel-admin/css/gestao.css?v=20261215a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
@@ -3473,6 +3473,7 @@
             <label>Ritmo <input type="number" id="rt-tempo-ritmo" step="0.01" min="1" max="8" value="3.98"> palavras/s</label>
             <button type="button" class="cal-btn" id="rt-tempo-calcular">Calcular tempos das cenas</button>
           </div>
+          <datalist id="rt-intencoes"><option value="cúmplice"><option value="séria"><option value="animada"><option value="firme"><option value="curiosa"><option value="surpresa"><option value="calma"><option value="empolgada"><option value="confidente"><option value="engraçada"></datalist>
           <div id="rt-ed-cenas-lista"></div>
           <div class="rt-ed-acoes"><button type="button" class="cal-btn" id="rt-ed-add-cena">+ Nova cena</button></div>
           <div id="rt-ed-legado" hidden>
@@ -21586,7 +21587,7 @@ Antes de desistir de [resultado], vê isso.`;
     // ---- blocos de cena ----
     function ugcNovoBloco(dados) {
       return Object.assign(
-        { id: crypto.randomUUID(), titulo: '', tempo: '', fala: '', acao: '', enquadramento: '', broll: '', texto: '', fotos: [] },
+        { id: crypto.randomUUID(), titulo: '', tempo: '', intencao: '', fala: '', acao: '', enquadramento: '', broll: '', texto: '', fotos: [] },
         dados || {}
       );
     }
@@ -21606,6 +21607,7 @@ Antes de desistir de [resultado], vê isso.`;
             titulo: ugcRotuloCena(c.funcao_cena) || '',
             tempo: c.faixa_tempo || '',
             fala: c.fala || '',
+            intencao: c.intencao || '',
             acao: c.descricao_cena || '',
             enquadramento: c.enquadramento || '',
             broll: c.broll || '',
@@ -21706,6 +21708,7 @@ Antes de desistir de [resultado], vê isso.`;
             </div>
             <div class="rt-bloco-resp" id="rt-b-resp-${id}"></div>
             <div class="cal-form-campo"><label for="rt-b-${id}-fala">Fala <span class="rt-lhint">Meu texto: o que eu falo nessa cena.</span></label><textarea id="rt-b-${id}-fala" class="ugc-roteiro-textarea-simples" rows="2" data-f="fala" placeholder="Ex: Vem passar o dia comigo.">${escapeHtml(b.fala)}</textarea></div>
+            <div class="cal-form-campo rt-intencao-campo"><label for="rt-b-${id}-intencao">Intenção <span class="rt-lhint">Só pra mim: como eu falo (cúmplice, séria, animada...). A marca não vê.</span></label><input type="text" id="rt-b-${id}-intencao" list="rt-intencoes" data-f="intencao" maxlength="40" placeholder="Ex: cúmplice" value="${escapeHtml(b.intencao || '')}"></div>
             <div class="rt-ed-grade2">
               <div class="cal-form-campo"><label for="rt-b-${id}-acao">Take: ação da criadora</label><textarea id="rt-b-${id}-acao" class="ugc-roteiro-textarea-simples" rows="2" data-f="acao" placeholder="Ex: eu ajeitando a mesa">${escapeHtml(b.acao)}</textarea></div>
               <div class="cal-form-campo"><label for="rt-b-${id}-enq">Enquadramento</label><textarea id="rt-b-${id}-enq" class="ugc-roteiro-textarea-simples" rows="2" data-f="enquadramento" placeholder="Ex: plano médio, vertical">${escapeHtml(b.enquadramento)}</textarea></div>
@@ -21714,8 +21717,7 @@ Antes de desistir de [resultado], vê isso.`;
             </div>
             <div class="rt-bloco-fotos">
               <label>Fotos de referência desta cena</label>
-              <div class="ugc-moodboard-canvas" id="rt-b-canvas-${id}"></div>
-              <div class="ugc-moodboard-controles" id="rt-b-fotos-${id}"></div>
+              <div class="rt-fotos-mini" id="rt-b-fotos-${id}"></div>
               <div class="ugc-moodboard-acoes">
                 <button type="button" class="cal-btn" data-act="foto">+ Anexar foto</button>
                 <input type="file" accept="image/*" multiple class="rt-bloco-foto-input" hidden>
@@ -21732,16 +21734,20 @@ Antes de desistir de [resultado], vê isso.`;
       ugcRenderizarFichaRoteiro();
     }
 
+    // Fotos da cena: só miniaturas com um × (sem quadro grande pra arrastar)
     function ugcRenderizarFotosBloco(b) {
-      const canvas = document.getElementById('rt-b-canvas-' + b.id);
       const lista = document.getElementById('rt-b-fotos-' + b.id);
-      if (!canvas || !lista) return;
-      const refazer = () => {
-        ugcRenderizarFotosBloco(b);
-        ugcRenderizarFichaRoteiro();
-      };
-      renderizarQuadroArrastavel(canvas, b.fotos, refazer, 24);
-      renderizarControlesReferencias(lista, b.fotos, refazer);
+      if (!lista) return;
+      lista.innerHTML = (b.fotos || [])
+        .map((f, i) => `<div class="rt-foto-mini"><img src="${escapeHtml(f.url)}" alt=""><button type="button" data-foto-remover="${i}" aria-label="Remover foto">×</button></div>`)
+        .join('');
+      lista.querySelectorAll('[data-foto-remover]').forEach((el) => {
+        el.addEventListener('click', () => {
+          b.fotos.splice(Number(el.dataset.fotoRemover), 1);
+          ugcRenderizarFotosBloco(b);
+          ugcRenderizarFichaRoteiro();
+        });
+      });
     }
 
     async function ugcAnexarFotoBloco(b, arquivo) {
@@ -21750,7 +21756,7 @@ Antes de desistir de [resultado], vê isso.`;
         const { error } = await Auth.sb.storage.from('ugc-roteiro-referencias').upload(caminho, arquivo);
         if (error) throw error;
         const { data } = Auth.sb.storage.from('ugc-roteiro-referencias').getPublicUrl(caminho);
-        b.fotos.push({ url: data.publicUrl, rotulo: '', ...posicaoInicialReferencia(b.fotos.length) });
+        b.fotos.push({ url: data.publicUrl, rotulo: '' });
       } catch (err) {
         console.error('Erro ao anexar foto de cena:', err);
         alert(tr('ugc_erro_anexar_arquivo'));
@@ -23379,6 +23385,7 @@ Antes de desistir de [resultado], vê isso.`;
               funcao_cena: ugcRotuloCena(b.titulo.trim()) || null,
               faixa_tempo: b.tempo.trim() || null,
               fala: b.fala.trim() || null,
+              intencao: (b.intencao || '').trim() || null,
               descricao_cena: b.acao.trim() || null,
               enquadramento: b.enquadramento.trim() || null,
               broll: b.broll.trim() || null,

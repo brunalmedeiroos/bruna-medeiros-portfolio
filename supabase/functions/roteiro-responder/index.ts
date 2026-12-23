@@ -86,17 +86,26 @@ export default {
       if (erroLer) return jsonResponse({ ok: false, error: "não deu pra salvar" }, 500);
       if (atualExtra?.gancho_extra_em) return jsonResponse({ ok: true, ja_pedido: true, em: atualExtra.gancho_extra_em });
       const quandoExtra = new Date().toISOString();
+      const qtdExtra = Math.min(10, Math.max(1, Math.floor(Number(body.quantidade) || 1)));
+      const obsExtra = String(body.observacao || "").trim().slice(0, 1000);
       // deno-lint-ignore no-explicit-any
-      const { error: erroExtra } = await (db.from("ugc_roteiros") as any).update({ gancho_extra_em: quandoExtra }).eq("id", id);
+      let { error: erroExtra } = await (db.from("ugc_roteiros") as any)
+        .update({ gancho_extra_em: quandoExtra, gancho_extra_qtd: qtdExtra, gancho_extra_obs: obsExtra || null })
+        .eq("id", id);
+      // sem o roteiro-gancho-extra.sql ainda: registra só o pedido, como antes
+      if (erroExtra?.code === "42703") {
+        // deno-lint-ignore no-explicit-any
+        ({ error: erroExtra } = await (db.from("ugc_roteiros") as any).update({ gancho_extra_em: quandoExtra }).eq("id", id));
+      }
       if (erroExtra) {
         console.error("Pedido de gancho extra não salvo (roteiro-etapa3.sql rodado?):", erroExtra.message);
         return jsonResponse({ ok: false, error: "não deu pra salvar" }, 500);
       }
       const autorExtra = String(body.autor || "").trim().slice(0, 100);
       await avisarNovidadeRoteiro(db, id, "comentario", {
-        frase: "pediu um gancho extra (teste A/B) no",
+        frase: `pediu ${qtdExtra} ${qtdExtra === 1 ? "gancho extra" : "ganchos extras"} no`,
         parte: "gancho-extra",
-        corpo: `${autorExtra ? autorExtra + ": " : ""}serviço à parte, combine o valor com a marca.`,
+        corpo: `${autorExtra ? autorExtra + ": " : ""}${obsExtra || "serviço à parte, combine o valor com a marca."}`,
       });
       return jsonResponse({ ok: true, em: quandoExtra });
     }

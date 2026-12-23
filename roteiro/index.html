@@ -837,6 +837,29 @@
     .ficha-cena .ficha-grade small{ flex:none; }
   }
 
+  .ficha-rotulo{ display:block; margin-top:18px; font-family:var(--font-mono); font-size:10.5px; font-weight:600; letter-spacing:.1em; text-transform:uppercase; color:var(--ink-45); }
+  .ficha-rotulo + .ficha-conceito{ margin-top:4px; }
+  body.tem-topo-marca .ficha-cab .ficha-mini{ display:none; }
+  .ficha-como{ max-width:none; }
+  .ficha-direcao small{ padding-bottom:4px; margin-bottom:6px; border-bottom:1px solid var(--line); }
+  /* ganchos extras */
+  .ficha .ficha-gancho-extra{ margin-top:18px; padding:22px 24px; border:1px solid var(--line); border-radius:16px; background:#fff; }
+  .ficha-gancho-extra h3{ margin:0 0 4px; font-size:1.15rem; }
+  .ficha-gancho-extra .ficha-extra-desc{ margin:0 0 16px; }
+  .ficha-extra-linha{ display:flex; align-items:center; flex-wrap:wrap; gap:14px 18px; margin-bottom:16px; }
+  .ficha-extra-preco{ background:var(--marca-08); color:var(--marca-texto-sobre-branco); border-radius:99px; padding:8px 16px; font-weight:800; font-size:1.05rem; }
+  .ficha-extra-preco small{ font-weight:600; font-size:.75rem; opacity:.75; }
+  .ficha-extra-qtd-rotulo{ margin-left:auto; font-size:14px; color:var(--ink-70); }
+  .ficha-extra-qtd{ display:inline-flex; align-items:stretch; border:1px solid var(--line); border-radius:14px; overflow:hidden; background:#fff; }
+  .ficha-extra-qtd b{ display:grid; place-items:center; min-width:52px; font-size:1.05rem; border-left:1px solid var(--line); border-right:1px solid var(--line); }
+  .ficha-gancho-extra .ficha-extra-qtd button{ border:0; border-radius:0; background:#fff; width:46px; height:44px; padding:0; font-size:1.3rem; font-weight:600; color:var(--ink); }
+  .ficha-gancho-extra .ficha-extra-qtd button:disabled{ color:#c5c9d0; opacity:1; }
+  .ficha-extra-obs{ display:block; font-size:13px; font-weight:600; color:var(--ink-70); }
+  .ficha-extra-obs textarea{ display:block; width:100%; margin-top:6px; font:inherit; font-weight:400; font-size:14px; line-height:1.55; padding:10px 12px; border:1px solid var(--line); border-radius:12px; resize:vertical; background:#fff; color:var(--ink); }
+  .ficha-extra-total{ margin:12px 0 0; font-size:14px; }
+  .ficha-gancho-extra .ficha-extra-enviar{ margin-top:14px; padding:10px 22px; font-size:14px; background:var(--marca); border-color:var(--marca); color:var(--marca-texto-capa); }
+  .ficha-gancho-extra .ficha-extra-enviar:disabled{ opacity:.45; }
+  @media (max-width:560px){ .ficha-extra-qtd-rotulo{ margin-left:0; } }
   /* direção de cena e identidade visual antes das cenas, em duas colunas */
   .ficha-corpo.sem-lateral{ max-width:none; }
   .ficha-direcao{ display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px 48px; }
@@ -1358,7 +1381,7 @@
     var h =
       '<header class="ficha-cab"><span class="ficha-mini">' + e(marca || 'Roteiro') + '</span><h1>' + e(titulo) + '</h1>' +
       (sub ? '<p class="ficha-sub">' + sub + '</p>' : '') +
-      (tem(roteiro.conceito) ? '<p class="ficha-texto ficha-conceito">' + e(roteiro.conceito) + '</p>' : '') +
+      (tem(roteiro.conceito) ? '<span class="ficha-rotulo">Conceito</span><p class="ficha-texto ficha-conceito">' + e(roteiro.conceito) + '</p>' : '') +
       (tags.length ? '<div class="ficha-chips tags">' + tags.map(function (t) { return '<span>' + e(t) + '</span>'; }).join('') + '</div>' : '') +
       (interativa
         ? '<p class="ficha-como"><b>Como revisar:</b> escolha o gancho que mais combina com a marca. Em cada cena, toque em <b>Comentar</b> ou em <b>Sugerir outro texto</b> para pedir uma mudança. Quando a cena estiver certa, toque em <b>Aprovar cena</b>. No fim da página, confirme a aprovação ou envie a revisão.</p>'
@@ -1477,7 +1500,8 @@
     });
 
     function enviar(dados) {
-      var params = new URLSearchParams(window.location.search);
+      if (window.PREVIA_DADOS) return Promise.reject(new Error('previa'));
+      var params = new URLSearchParams(buscaAtual());
       dados.id = params.get('id');
       dados.token = params.get('token');
       dados.autor = campoNome.value.trim();
@@ -1497,18 +1521,38 @@
     var temGanchos = textosGanchos.some(Boolean);
     var pedidoExtra = { feito: !!(extra && extra.gancho_extra_em), enviando: false, erro: '' };
 
-    // pedido de um gancho extra para teste A/B: serviço à parte, a Bruna combina os detalhes
+    // pedido de ganchos extras (teste A/B, serviço à parte): quantos, um comentário e o valor combinado
+    var valorExtra = extra && Number(extra.gancho_extra_valor) > 0 ? Number(extra.gancho_extra_valor) : null;
+    pedidoExtra.qtd = 0;
+    pedidoExtra.texto = '';
+    pedidoExtra.feitoQtd = extra && Number(extra.gancho_extra_qtd) > 0 ? Number(extra.gancho_extra_qtd) : 0;
+    function dinheiro(v) { return 'R$ ' + v.toLocaleString('pt-BR', { minimumFractionDigits: v % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
     function pintarGanchoExtra() {
       var caixa = document.getElementById('ficha-gancho-extra');
       if (!caixa) return;
       if (pedidoExtra.feito) {
-        caixa.innerHTML = '<p class="ficha-extra-ok">✓ Pedido de gancho extra enviado. A Bruna vai falar com você sobre os detalhes.</p>';
+        var qtdFeita = pedidoExtra.feitoQtd;
+        caixa.innerHTML = '<p class="ficha-extra-ok">✓ Pedido de ' + (qtdFeita ? qtdFeita + (qtdFeita === 1 ? ' gancho extra' : ' ganchos extras') : 'gancho extra') + ' enviado. A Bruna vai falar com você sobre os detalhes.</p>';
         return;
       }
-      caixa.innerHTML = '<p>Quer testar outro gancho? Dá pra pedir um extra para comparar (serviço à parte, a Bruna combina os detalhes com você).</p>' +
-        '<button type="button" data-gancho-extra' + (pedidoExtra.enviando ? ' disabled' : '') + '>Pedir gancho extra</button>' +
+      var q = pedidoExtra.qtd;
+      caixa.innerHTML =
+        '<h3>Ganchos extras</h3>' +
+        '<p class="ficha-extra-desc">Quer testar outras aberturas para comparar? Peça ganchos extras para este vídeo.</p>' +
+        '<div class="ficha-extra-linha">' +
+        (valorExtra ? '<span class="ficha-extra-preco">' + dinheiro(valorExtra) + ' <small>cada</small></span>' : '') +
+        '<span class="ficha-extra-qtd-rotulo">Quantidade</span>' +
+        '<span class="ficha-extra-qtd"><button type="button" data-extra-menos aria-label="Menos um"' + (q <= 0 ? ' disabled' : '') + '>&minus;</button><b>' + q + '</b><button type="button" data-extra-mais aria-label="Mais um"' + (q >= 10 ? ' disabled' : '') + '>+</button></span>' +
+        '</div>' +
+        '<label class="ficha-extra-obs">Comentário (opcional)<textarea data-extra-obs rows="3" maxlength="1000" placeholder="Como você imagina esses ganchos? Se já tem um gancho em mente que quer que eu grave, escreva aqui.">' + escapeHtml(pedidoExtra.texto) + '</textarea></label>' +
+        (valorExtra && q > 0 ? '<p class="ficha-extra-total">Total dos extras: <b>' + dinheiro(valorExtra * q) + '</b></p>' : '') +
+        '<button type="button" class="ficha-extra-enviar" data-gancho-extra' + (q <= 0 || pedidoExtra.enviando ? ' disabled' : '') + '>' + (pedidoExtra.enviando ? 'Enviando...' : 'Pedir ' + (q > 1 ? q + ' ganchos extras' : 'gancho extra')) + '</button>' +
         (pedidoExtra.erro ? '<p class="ficha-erro">' + escapeHtml(pedidoExtra.erro) + '</p>' : '');
     }
+
+    ficha.addEventListener('input', function (ev) {
+      if (ev.target.matches && ev.target.matches('textarea[data-extra-obs]')) pedidoExtra.texto = ev.target.value;
+    });
 
     function dataHoraCurta(iso) {
       try {
@@ -1610,7 +1654,7 @@
     }
 
     ficha.addEventListener('input', function (ev) {
-      if (ev.target.tagName !== 'TEXTAREA') return;
+      if (ev.target.tagName !== 'TEXTAREA' || ev.target.hasAttribute('data-extra-obs')) return;
       if (ev.target.id === 'ficha-final-texto') {
         envio.comentario = ev.target.value;
         return;
@@ -1641,13 +1685,19 @@
           });
         return;
       }
+      if (ev.target.closest('button[data-extra-mais], button[data-extra-menos]')) {
+        var mais = !!ev.target.closest('button[data-extra-mais]');
+        pedidoExtra.qtd = Math.max(0, Math.min(10, pedidoExtra.qtd + (mais ? 1 : -1)));
+        pintarGanchoExtra();
+        return;
+      }
       if (ev.target.closest('button[data-gancho-extra]')) {
-        if (pedidoExtra.enviando) return;
+        if (pedidoExtra.enviando || pedidoExtra.qtd < 1) return;
         pedidoExtra.enviando = true;
         pedidoExtra.erro = '';
         pintarGanchoExtra();
-        enviar({ tipo: 'gancho_extra' })
-          .then(function () { pedidoExtra.feito = true; })
+        enviar({ tipo: 'gancho_extra', quantidade: pedidoExtra.qtd, observacao: pedidoExtra.texto.trim() })
+          .then(function () { pedidoExtra.feito = true; pedidoExtra.feitoQtd = pedidoExtra.qtd; })
           .catch(function (err) {
             console.error('Erro ao pedir o gancho extra:', err);
             pedidoExtra.erro = 'Não deu pra enviar agora. Tenta de novo em instantes.';
@@ -1880,6 +1930,7 @@
     var logo = document.getElementById('mt-logo');
     logo.innerHTML = m.logo_url ? '<img src="' + escapeHtml(m.logo_url) + '" alt="' + escapeHtml(m.marca || '') + '">' : '<span class="mt-nome">' + escapeHtml(m.marca || '') + '</span>';
     document.getElementById('topo').hidden = true;
+    document.body.classList.add('tem-topo-marca');
     var voltar = document.getElementById('mt-voltar');
     if (voltarHref) {
       voltar.href = voltarHref;
@@ -1913,7 +1964,8 @@
   }
 
   function buscarMarca(codigo) {
-    return fetch(MARCA_URL + '?m=' + encodeURIComponent(codigo)).then(function (r) { return r.json(); }).then(function (resp) {
+    var pedido = window.PREVIA_DADOS ? Promise.resolve(window.PREVIA_DADOS.marca) : fetch(MARCA_URL + '?m=' + encodeURIComponent(codigo)).then(function (r) { return r.json(); });
+    return pedido.then(function (resp) {
       if (!resp || !resp.ok) throw new Error('invalido');
       return resp;
     });
@@ -1922,10 +1974,12 @@
   // Abrir um roteiro a partir da página da marca (e voltar) acontece na mesma página, sem recarregar.
   function limparTela() {
     briefingDoRoteiro = false;
-    document.body.classList.remove('modo-ficha', 'modo-marca');
+    document.body.classList.remove('modo-ficha', 'modo-marca', 'tem-topo-marca');
+    // elemento novo a cada tela: assim os botões do roteiro anterior não ficam ligados duas vezes
     var ficha = document.getElementById('rt-ficha');
-    ficha.hidden = true;
-    ficha.innerHTML = '';
+    var novaFicha = ficha.cloneNode(false);
+    novaFicha.hidden = true;
+    ficha.parentNode.replaceChild(novaFicha, ficha);
     document.getElementById('conteudo').hidden = true;
     ['marca-lista', 'marca-obs', 'marca-ref', 'marca-topo', 'estado-erro'].forEach(function (i) { document.getElementById(i).hidden = true; });
     document.getElementById('mt-voltar').hidden = true;
@@ -1935,7 +1989,7 @@
 
   function iniciar() {
     limparTela();
-    var params = new URLSearchParams(window.location.search);
+    var params = new URLSearchParams(buscaAtual());
     var id = params.get('id');
     var token = params.get('token');
     var codigoMarca = params.get('m');
@@ -1972,8 +2026,7 @@
         .catch(function (err) { console.error('Erro ao carregar a página da marca:', err); });
     }
 
-    fetch(FUNCTION_URL + '?id=' + encodeURIComponent(id) + '&token=' + encodeURIComponent(token))
-      .then(function (r) { return r.json(); })
+    (window.PREVIA_DADOS ? Promise.resolve(window.PREVIA_DADOS.roteiro) : fetch(FUNCTION_URL + '?id=' + encodeURIComponent(id) + '&token=' + encodeURIComponent(token)).then(function (r) { return r.json(); }))
       .then(function (resp) {
         if (!resp || !resp.ok) throw new Error(resp && resp.error === 'link expirado' ? 'expirado' : 'invalido');
         if (resp.briefing) pintarBriefing(resp.briefing, true);
@@ -1990,8 +2043,14 @@
       });
   }
 
+  // endereço atual; na prévia do painel ele vem de window.PREVIA_BUSCA (a página roda dentro de um quadro)
+  function buscaAtual() {
+    return window.PREVIA_BUSCA !== undefined ? window.PREVIA_BUSCA : window.location.search;
+  }
+
   function irPara(href) {
-    history.pushState(null, '', href);
+    if (window.PREVIA_BUSCA !== undefined) window.PREVIA_BUSCA = href;
+    else history.pushState(null, '', href);
     window.scrollTo(0, 0);
     iniciar();
   }

@@ -108,6 +108,20 @@ export default {
       }
     }
 
+    // quantos ganchos extras a marca pediu (roteiro-gancho-extra.sql) e o valor de cada um (seu pacote "adicional" com "gancho" no nome)
+    let gancho_extra_qtd: number | null = null;
+    {
+      const r = await ctx.supabaseAdmin.from("ugc_roteiros").select("gancho_extra_qtd").eq("id", id).maybeSingle();
+      if (!r.error && r.data) gancho_extra_qtd = r.data.gancho_extra_qtd ?? null;
+    }
+    let gancho_extra_valor: number | null = null;
+    {
+      const r = await ctx.supabaseAdmin.from("ugc_pacotes").select("nome, valor_final").eq("tipo", "adicional").ilike("nome", "%gancho%").limit(1);
+      if (!r.error && r.data?.length && Number(r.data[0].valor_final) > 0) gancho_extra_valor = Number(r.data[0].valor_final);
+      // sem pacote cadastrado, vale o mesmo valor padrão do orçamento
+      else if (!r.error) gancho_extra_valor = 47;
+    }
+
     // briefing próprio do roteiro (roteiro-briefing.sql). Sem o SQL, a página usa o briefing da marca.
     let briefing: string | null = null;
     {
@@ -116,6 +130,6 @@ export default {
     }
 
     const { share_token: _descartado, share_expira_em: _tambemDescartado, ...roteiroSeguro } = roteiro;
-    return jsonResponse({ ok: true, roteiro: roteiroSeguro, cenas, respostas, respostas_ativas: respostasAtivas, envio, briefing, gancho_extra_em });
+    return jsonResponse({ ok: true, roteiro: roteiroSeguro, cenas, respostas, respostas_ativas: respostasAtivas, envio, briefing, gancho_extra_em, gancho_extra_qtd, gancho_extra_valor });
   }),
 };

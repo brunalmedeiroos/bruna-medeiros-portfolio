@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../painel-admin/css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261223a">
+<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261223b">
 <link rel="stylesheet" href="../painel-admin/css/planner.css?v=20261215a">
 <link rel="stylesheet" href="../painel-admin/css/gestao.css?v=20261215a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
@@ -3437,19 +3437,14 @@
       </div>
     </div>
 
-    <!-- Prévia: a ficha como a marca recebe -->
+    <!-- Prévia: a própria página da marca, montada com o que está na tela -->
     <div id="rt-previa-overlay" class="rt-previa-overlay" hidden>
-      <div class="rt-previa-caixa">
-        <div class="rt-previa-topo">
-          <strong>Prévia: como a marca recebe este roteiro</strong>
-          <button type="button" id="rt-previa-fechar" class="cal-btn">Fechar</button>
-        </div>
-        <div class="rt-f-papel">
-          <div class="rt-f-cab">Ficha para a marca</div>
-          <div class="rt-f-corpo" id="rt-f-corpo"></div>
-          <div class="rt-f-rodape" id="rt-f-rodape"></div>
-        </div>
+      <div class="rt-previa-topo">
+        <strong>Prévia: como a marca recebe este roteiro</strong>
+        <span>Os botões aqui não enviam nada.</span>
+        <button type="button" id="rt-previa-fechar" class="cal-btn">Fechar</button>
       </div>
+      <iframe id="rt-previa-frame" class="rt-previa-frame" title="Prévia da página da marca"></iframe>
     </div>
 
     <!-- Modal: pasta de ferramentas -->
@@ -8972,9 +8967,6 @@
       });
       document.getElementById('rt-ed-previa').addEventListener('click', ugcAbrirPrevia);
       document.getElementById('rt-previa-fechar').addEventListener('click', ugcFecharPrevia);
-      document.getElementById('rt-previa-overlay').addEventListener('click', (e) => {
-        if (e.target.id === 'rt-previa-overlay') ugcFecharPrevia();
-      });
       document.getElementById('rt-ed-cenas-lista').addEventListener('input', (e) => {
         const caixa = e.target.closest('.rt-bloco');
         const campo = e.target.getAttribute('data-f');
@@ -21679,15 +21671,84 @@ Antes de desistir de [resultado], vê isso.`;
       ugcRenderizarBlocosRoteiro();
     }
 
-    // "Ver prévia": a ficha como a marca recebe o roteiro, montada na hora com o que está na tela
-    function ugcAbrirPrevia() {
-      ugcRenderizarFichaRoteiro();
-      document.getElementById('rt-previa-overlay').hidden = false;
-      document.getElementById('rt-previa-overlay').scrollTop = 0;
+    // "Ver prévia": abre a página da marca de verdade (o mesmo arquivo /roteiro/), alimentada com o que está na tela,
+    // mesmo sem salvar. Assim a prévia nunca fica diferente do que a marca vê.
+    function ugcDadosPrevia() {
+      const pegar = (id) => document.getElementById(id).value.trim();
+      let blocos = ugcRoteiroBlocos;
+      if (!blocos.length) blocos = ugcParseRascunhoRoteiro(document.getElementById('ugc-roteiro-rascunho').value);
+      const cenas = blocos.map((b, i) => ({
+        id: b.id || 'previa-' + i,
+        ordem: i,
+        funcao_cena: ugcRotuloCena(b.titulo) || null,
+        faixa_tempo: b.tempo || null,
+        fala: b.fala || null,
+        descricao_cena: b.acao || null,
+        enquadramento: b.enquadramento || null,
+        broll: b.broll || null,
+        texto_tela: b.texto || null,
+        referencias_imagens: b.fotos || [],
+        status_marca: null,
+      }));
+      const ganchos = [0, 1, 2].map((i) => pegar('ugc-roteiro-gancho-' + i));
+      const marca = pegar('ugc-roteiro-marca');
+      const cor = document.getElementById('ugc-roteiro-marca-cor-ativa').checked ? document.getElementById('ugc-roteiro-marca-cor').value : null;
+      const pagina = ugcPaginaDaMarca(marca);
+      const pacoteGancho = ugcPacotesCache.find((p) => p.tipo === 'adicional' && /gancho/i.test(p.nome || ''));
+      const roteiro = {
+        marca,
+        produto: pegar('ugc-roteiro-produto') || null,
+        campanha: pegar('ugc-roteiro-campanha') || null,
+        conceito: pegar('ugc-roteiro-conceito') || null,
+        direcao_cenario: pegar('ugc-roteiro-direcao-cenario') || null,
+        direcao_luz: pegar('ugc-roteiro-direcao-luz') || null,
+        direcao_figurino: pegar('ugc-roteiro-direcao-figurino') || null,
+        direcao_edicao: pegar('ugc-roteiro-direcao-edicao') || null,
+        cores: ugcModalCores.filter((c) => c.rotulo || c.hex),
+        moodboard_imagens: ugcModalMoodboard,
+        ganchos: ganchos.some(Boolean) ? ganchos : [],
+        formatos: ugcRoteiroFormatos,
+        marca_cor: cor,
+        status: document.getElementById('ugc-roteiro-status').value,
+        modelo_blocos: true,
+        gancho_escolhido: ugcRoteiroGanchoEscolhido,
+      };
+      const aviso = pegar('ugc-roteiro-briefing');
+      return {
+        roteiro: { ok: true, roteiro, cenas, respostas: [], respostas_ativas: true, envio: null, briefing: aviso || null, gancho_extra_em: null, gancho_extra_valor: pacoteGancho ? Number(pacoteGancho.valor_final) || null : null },
+        marca: {
+          ok: true,
+          marca,
+          logo_url: pagina && pagina.logo_url ? pagina.logo_url : null,
+          cor,
+          briefing: pagina && pagina.briefing ? pagina.briefing : null,
+          roteiros: [{ id: 'previa', token: 'previa', numero: 1, produto: roteiro.produto, campanha: roteiro.campanha, status: roteiro.status, cenas: cenas.length, aprovadas: 0, gancho_escolhido: null }],
+        },
+      };
+    }
+
+    async function ugcAbrirPrevia() {
+      const overlay = document.getElementById('rt-previa-overlay');
+      const quadro = document.getElementById('rt-previa-frame');
+      overlay.hidden = false;
+      quadro.srcdoc = '<p style="font:15px sans-serif;padding:24px;color:#555">Montando a prévia...</p>';
+      try {
+        const resposta = await fetch('../roteiro/index.html', { cache: 'no-cache' });
+        if (!resposta.ok) throw new Error('página da marca indisponível');
+        let html = await resposta.text();
+        const dados = JSON.stringify(ugcDadosPrevia()).replace(/</g, '\\u003c');
+        const gancho = '<script>window.PREVIA_BUSCA = "?id=previa&token=previa&m=previa"; window.PREVIA_DADOS = ' + dados + ';<' + '/script>';
+        const i = html.lastIndexOf('<script>');
+        quadro.srcdoc = html.slice(0, i) + gancho + html.slice(i);
+      } catch (err) {
+        console.error('Erro ao montar a prévia:', err);
+        quadro.srcdoc = '<p style="font:15px sans-serif;padding:24px;color:#a33">Não deu para montar a prévia agora. Tente de novo.</p>';
+      }
     }
 
     function ugcFecharPrevia() {
       document.getElementById('rt-previa-overlay').hidden = true;
+      document.getElementById('rt-previa-frame').srcdoc = '';
     }
 
     function ugcInserirModeloCena() {
@@ -21862,6 +21923,7 @@ Antes de desistir de [resultado], vê isso.`;
     let ugcRoteiroSituacoes = {}; // id da cena -> 'aprovada' | 'ajuste'
     let ugcRoteiroGanchoEscolhido = null;
     let ugcRoteiroEnvio = null; // último botão final da marca (roteiro-envio-final.sql)
+    let ugcRoteiroGanchoExtraDetalhe = { qtd: null, obs: '' };
     let ugcRoteiroGanchoExtra = null; // quando a marca pediu um gancho extra (roteiro-etapa3.sql)
     let ugcRoteiroGanchosIniciais = '';
     let ugcRoteiroStatusInicial = '';
@@ -21893,6 +21955,7 @@ Antes de desistir de [resultado], vê isso.`;
       ugcRoteiroGanchoEscolhido = dados.roteiro && Number.isInteger(dados.roteiro.gancho_escolhido) ? dados.roteiro.gancho_escolhido : null;
       ugcRoteiroEnvio = dados.roteiro && dados.roteiro.marca_envio_em ? { em: dados.roteiro.marca_envio_em, tipo: dados.roteiro.marca_envio_tipo, autor: dados.roteiro.marca_envio_autor, gancho: dados.roteiro.marca_envio_gancho } : null;
       ugcRoteiroGanchoExtra = dados.roteiro && dados.roteiro.gancho_extra_em ? dados.roteiro.gancho_extra_em : null;
+      ugcRoteiroGanchoExtraDetalhe = dados.roteiro ? { qtd: dados.roteiro.gancho_extra_qtd || null, obs: dados.roteiro.gancho_extra_obs || '' } : { qtd: null, obs: '' };
     }
 
     const ugcSeloSituacao = (situacao) =>
@@ -21947,7 +22010,8 @@ Antes de desistir de [resultado], vê isso.`;
           h += `<p><b>${ugcRoteiroEnvio.tipo === 'aprovado' ? 'A marca confirmou a aprovação' : 'A marca enviou a revisão'}</b> em ${escapeHtml(quando)}${ugcRoteiroEnvio.autor ? ' (' + escapeHtml(ugcRoteiroEnvio.autor) + ')' : ''}.${ugcRoteiroEnvio.gancho ? ' Gancho escolhido: “' + escapeHtml(ugcRoteiroEnvio.gancho) + '”.' : ''}</p>`;
         }
         if (ugcRoteiroGanchoExtra) {
-          h += `<p><b>A marca pediu um gancho extra (teste A/B)</b> em ${escapeHtml(formatarDataHora(new Date(ugcRoteiroGanchoExtra)))}. Serviço à parte, combine o valor com ela. <button type="button" class="cal-btn" id="rt-ed-gancho-extra-ok">Pedido atendido</button></p>`;
+          const qtdExtra = ugcRoteiroGanchoExtraDetalhe.qtd;
+          h += `<p><b>A marca pediu ${qtdExtra ? qtdExtra + (qtdExtra === 1 ? ' gancho extra' : ' ganchos extras') : 'um gancho extra'}</b> em ${escapeHtml(formatarDataHora(new Date(ugcRoteiroGanchoExtra)))}.${ugcRoteiroGanchoExtraDetalhe.obs ? ' Comentário: “' + escapeHtml(ugcRoteiroGanchoExtraDetalhe.obs) + '”.' : ''} Serviço à parte. <button type="button" class="cal-btn" id="rt-ed-gancho-extra-ok">Pedido atendido</button></p>`;
         }
         ugcRoteiroRespostas.filter((r) => !r.cena_id).forEach((r) => {
           h += `<p><b>Comentário geral${r.autor ? ' de ' + escapeHtml(r.autor) : ''}:</b> ${escapeHtml(r.texto)}</p>`;
@@ -22595,7 +22659,7 @@ Antes de desistir de [resultado], vê isso.`;
     function fecharModalRoteiroForcado() {
       ugcRoteiroAbertoId = null;
       document.getElementById('ugc-modal-roteiro-overlay').hidden = true;
-      document.getElementById('rt-previa-overlay').hidden = true;
+      ugcFecharPrevia();
       ugcCarregarRespostasTodas();
     }
 

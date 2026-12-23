@@ -1082,7 +1082,7 @@
     'Roteiro': 'Script', 'Roteiro cena a cena': 'Scene by scene script', 'Cena': 'Scene', 'Ação': 'Action', 'Enquadramento': 'Framing',
     'Texto na tela': 'On-screen text', 'O que fazer': 'What to do', 'Referência': 'Reference', 'Entregue': 'Delivered',
     'Aprovado': 'Approved', 'Ajustes pedidos': 'Changes requested', 'Aguardando sua resposta': 'Waiting for your answer',
-    'Bruna respondeu': 'Bruna replied',
+    'Bruna respondeu': 'Bruna replied', 'Eu': 'Me',
     'Aprovar cena': 'Approve scene', '✓ Cena aprovada': '✓ Scene approved', 'Comentar': 'Comment', 'Sugerir outro texto': 'Suggest another text',
     'Enviar': 'Send', 'Cancelar': 'Cancel', 'Aprovada': 'Approved', 'Ajuste pedido': 'Change requested', 'Em revisão': 'In review',
     'Terminou de revisar?': 'Done reviewing?', 'Tudo certo com o roteiro?': 'All good with the script?',
@@ -1533,7 +1533,7 @@
         '</section>';
     }
 
-    principal += abrirSecao('Roteiro cena a cena');
+    principal += abrirSecao('Roteiro');
     if (interativa) principal += '<div class="ficha-nome"><label for="ficha-nome">Seu nome (opcional)</label><input type="text" id="ficha-nome" maxlength="100"></div>';
     principal += '<div class="ficha-roteiro">' + cenas.map(function (c, i) {
       var notas = [
@@ -1548,12 +1548,11 @@
       var tipo = c.tipo || c.tipo_cena;
       return (
         '<article class="ficha-cena" data-cena="' + e(c.id || '') + '">' +
-        '<div class="ficha-cena-topo"><span class="ficha-cena-n">' + String(i + 1).padStart(2, '0') + '</span><h3>' + e(rotuloCena(c.funcao_cena) || 'Cena ' + (i + 1)) + '</h3>' +
-        (tem(tempo) ? '<span class="ficha-pilula">' + e(tempo) + '</span>' : '') +
-        (tem(tipo) ? '<span class="ficha-pilula">' + e(tipo) + '</span>' : '') + '</div>' +
+        '<div class="ficha-cena-topo"><span class="ficha-cena-n">' + String(i + 1).padStart(2, '0') + '</span><h3>' + (tem(c.fala) ? 'Eu' : 'Take') + '</h3>' +
+        (tem(tempo) ? '<span class="ficha-pilula">' + e(tempo) + '</span>' : '') + '</div>' +
         '<div class="ficha-cena-corpo">' +
         (tem(c.fala) ? '<p class="ficha-fala">' + e(c.fala) + '</p>' : '') +
-        (notas.length ? '<p class="ficha-tela"><b>Tela</b>' + notas.map(function (par) { return '<span><i>' + par[0] + ':</i> ' + e(par[1]) + '</span>'; }).join('') + '</p>' : '') +
+        (notas.length ? '<p class="ficha-tela"><b>Take</b>' + notas.map(function (par) { return '<span><i>' + par[0] + ':</i> ' + e(par[1]) + '</span>'; }).join('') + '</p>' : '') +
         fotos(c.referencias_imagens) +
         (interativa ? '<div class="ficha-acoes"></div>' : '') +
         '</div></article>'

@@ -1591,7 +1591,8 @@
     var pedidoExtra = { feito: !!(extra && extra.gancho_extra_em), enviando: false, erro: '' };
 
     // pedido de ganchos extras (teste A/B, serviço à parte): quantos, um comentário e o valor combinado
-    var valorExtra = extra && Number(extra.gancho_extra_valor) > 0 ? Number(extra.gancho_extra_valor) : null;
+    // valor de cada gancho extra: o do seu pacote (vem do servidor); se não vier, vale o padrão do orçamento (R$ 47)
+    var valorExtra = extra && Number(extra.gancho_extra_valor) > 0 ? Number(extra.gancho_extra_valor) : 47;
     pedidoExtra.qtd = 0;
     pedidoExtra.texto = '';
     pedidoExtra.feitoQtd = extra && Number(extra.gancho_extra_qtd) > 0 ? Number(extra.gancho_extra_qtd) : 0;

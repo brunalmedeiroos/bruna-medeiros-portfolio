@@ -122,7 +122,7 @@ export default {
       const r = await ctx.supabaseAdmin.from("ugc_pacotes").select("nome, valor_final").eq("tipo", "adicional").ilike("nome", "%gancho%").limit(1);
       if (!r.error && r.data?.length && Number(r.data[0].valor_final) > 0) gancho_extra_valor = Number(r.data[0].valor_final);
       // sem pacote cadastrado, vale o mesmo valor padrão do orçamento
-      else if (!r.error) gancho_extra_valor = 47;
+      else gancho_extra_valor = 47;
     }
 
     // briefing próprio do roteiro (roteiro-briefing.sql). Sem o SQL, a página usa o briefing da marca.

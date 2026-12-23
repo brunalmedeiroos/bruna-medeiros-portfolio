@@ -1542,7 +1542,8 @@
     var ganchos = (roteiro.ganchos || []).map(function (g, i) { return { t: g, i: i }; }).filter(function (g) { return tem(g.t); });
 
     var titulo = tem(roteiro.campanha) ? roteiro.campanha : 'Vídeo para ' + (marca || 'a marca');
-    var sub = [roteiro.produto].concat(formatos).filter(tem).map(e).join(' · ');
+    var destinoTxt = roteiro.destino === 'anuncio' ? (LANG === 'en' ? 'Brand ad' : 'Anúncio da marca') : roteiro.destino === 'organico' ? (LANG === 'en' ? 'Organic, on the profile' : 'Perfil, orgânico') : '';
+    var sub = [roteiro.produto].concat(formatos).concat([destinoTxt]).filter(tem).map(e).join(' · ');
     var h =
       '<header class="ficha-cab"><span class="ficha-mini">' + e(marca || 'Roteiro') + '</span><h1>' + e(titulo) + '</h1>' +
       (sub ? '<p class="ficha-sub">' + sub + '</p>' : '') +

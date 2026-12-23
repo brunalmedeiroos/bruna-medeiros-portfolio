@@ -48,11 +48,14 @@ export default {
     // pontos a alinhar (roteiro-pontos-alinhar.sql)
     const CAMPOS_FICHA_PONTOS = CAMPOS_FICHA_EN + ", pontos_alinhar";
     // tela de cada gancho (roteiro-gancho-tela.sql)
-    const CAMPOS_FICHA = CAMPOS_FICHA_PONTOS + ", ganchos_tela";
+    const CAMPOS_FICHA_TELA = CAMPOS_FICHA_PONTOS + ", ganchos_tela";
+    // onde o vídeo vai rodar (roteiro-destino.sql)
+    const CAMPOS_FICHA = CAMPOS_FICHA_TELA + ", destino";
     const buscarRoteiro = (campos: string) => ctx.supabaseAdmin.from("ugc_roteiros").select(campos).eq("id", id).maybeSingle();
 
     let resposta = await buscarRoteiro(CAMPOS_FICHA);
     // coluna que ainda não existe no banco (42703): mostra como antes em vez de quebrar o link
+    if (resposta.error?.code === "42703") resposta = await buscarRoteiro(CAMPOS_FICHA_TELA);
     if (resposta.error?.code === "42703") resposta = await buscarRoteiro(CAMPOS_FICHA_PONTOS);
     if (resposta.error?.code === "42703") resposta = await buscarRoteiro(CAMPOS_FICHA_EN);
     if (resposta.error?.code === "42703") resposta = await buscarRoteiro(CAMPOS_FICHA_PDF);

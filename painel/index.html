@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../painel-admin/css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261223j">
+<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261223k">
 <link rel="stylesheet" href="../painel-admin/css/planner.css?v=20261215a">
 <link rel="stylesheet" href="../painel-admin/css/gestao.css?v=20261215a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
@@ -1384,7 +1384,10 @@
                 <h3 class="card-titulo" data-i18n="ugc_roteiros">Roteiros</h3>
                 <p class="cal-todas-resumo" id="ugc-roteiros-resumo" data-i18n="ugc_nenhum_roteiro">Nenhum roteiro ainda.</p>
               </div>
-              <button id="btn-ugc-novo-roteiro" class="cal-btn cal-btn-primario" type="button">+ Nova marca</button>
+              <div class="rt-topo-botoes">
+                <button id="btn-ugc-biblioteca" class="cal-btn" type="button">Biblioteca de exemplos</button>
+                <button id="btn-ugc-novo-roteiro" class="cal-btn cal-btn-primario" type="button">+ Nova marca</button>
+              </div>
             </div>
 
             <div class="ugc-roteiros-filtros">
@@ -3219,6 +3222,22 @@
       </div>
     </div>
 
+    <!-- Biblioteca de exemplos aprovados -->
+    <div id="ugc-biblioteca-overlay" class="pl-modal-overlay" hidden>
+      <div class="pl-modal">
+        <div class="pl-modal-topo">
+          <span class="pl-modal-titulo-fixo">Biblioteca de exemplos</span>
+          <button id="ugc-biblioteca-fechar" class="cal-btn cal-btn-icon" type="button" aria-label="Fechar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <p class="rt-ed-desc">Roteiros que a marca aprovou e você guardou. Use "Copiar para a skill" e cole na seção "Exemplos aprovados" da skill /roteiro-ugc, para ela aprender com o que funcionou.</p>
+        <p class="dash-aviso" id="ugc-biblioteca-aviso" hidden>Falta rodar o arquivo roteiro-biblioteca.sql no Supabase.</p>
+        <input type="search" id="ugc-biblioteca-busca" placeholder="Buscar por marca, produto ou nota" autocomplete="off">
+        <div id="ugc-biblioteca-lista" class="rt-biblioteca-lista"></div>
+      </div>
+    </div>
+
     <!-- Nova marca -->
     <div id="ugc-nova-marca-overlay" class="pl-modal-overlay" hidden>
       <div class="pl-modal">
@@ -3271,6 +3290,17 @@
         </div>
         <div class="rt-conferir" id="rt-conferir-caixa" hidden></div>
 
+        <div class="pl-modal-linha">
+          <div class="cal-form-campo">
+            <label for="ugc-roteiro-destino">Onde o vídeo vai rodar</label>
+            <select id="ugc-roteiro-destino">
+              <option value="">Não definido</option>
+              <option value="anuncio">Anúncio da marca (30 a 40 s)</option>
+              <option value="organico">Perfil, orgânico (pode ser mais longo)</option>
+            </select>
+            <p class="dash-aviso" id="rt-destino-aviso" hidden>Rode o arquivo roteiro-destino.sql no Supabase e recarregue o painel.</p>
+          </div>
+        </div>
         <div class="pl-modal-linha">
           <div class="cal-form-campo">
             <label for="ugc-roteiro-status" data-i18n="ugc_roteiro_status_label">Status</label>
@@ -3502,6 +3532,11 @@
             <p id="rt-ed-respostas-texto"></p>
             <div class="rt-ed-respostas-extra" id="rt-ed-respostas-extra"></div>
             <button type="button" class="cal-btn" id="rt-ed-zerar-respostas" hidden>Zerar respostas da marca</button>
+          </div>
+          <div class="rt-exemplo" id="rt-exemplo" hidden>
+            <p class="rt-ed-desc" id="rt-exemplo-estado"></p>
+            <input type="text" id="rt-exemplo-nota" maxlength="300" placeholder="Por que funcionou? (opcional, ex: gancho direto na dor, produto cedo)">
+            <button type="button" class="cal-btn" id="rt-exemplo-guardar">Guardar como exemplo</button>
           </div>
         <div id="ugc-roteiro-comentarios-secao" hidden>
           <h4 class="ugc-modal-secao-titulo" data-i18n="ugc_comentarios_titulo">Comentários da marca</h4>
@@ -8923,6 +8958,7 @@
       document.getElementById('rt-ed-conferir').addEventListener('click', ugcConferirRoteiro);
       document.getElementById('rt-conferir-caixa').addEventListener('click', (e) => { if (e.target.closest('[data-conferir-fechar]')) e.currentTarget.hidden = true; });
       ugcNovaMarcaLigar();
+      ugcBibliotecaLigar();
       ugcPdfLigar();
       ugcTelaMarcaLigar();
       document.getElementById('ugc-roteiros-busca').addEventListener('input', (e) => {
@@ -21853,6 +21889,7 @@ Antes de desistir de [resultado], vê isso.`;
         direcao_figurino: pegar('ugc-roteiro-direcao-figurino') || null,
         direcao_edicao: pegar('ugc-roteiro-direcao-edicao') || null,
         pontos_alinhar: pegar('ugc-roteiro-pontos') || null,
+        destino: pegar('ugc-roteiro-destino') || null,
         ganchos_tela: ganchosTela,
         textos_en: Object.fromEntries(['conceito', 'cenario', 'luz', 'figurino', 'edicao'].map((k) => [k, pegar('ugc-roteiro-en-' + k)]).filter((x) => x[1])),
         cores: ugcModalCores.filter((c) => c.rotulo || c.hex),
@@ -22526,6 +22563,119 @@ Antes de desistir de [resultado], vê isso.`;
       }
     }
 
+    // ---- Biblioteca de exemplos aprovados ----
+    const ugcExemploColunaOk = () => (ugcRoteirosCache.length ? 'exemplo_guardado_em' in ugcRoteirosCache[0] : null);
+    const ugcRotuloDestino = (d) => (d === 'anuncio' ? 'Anúncio' : d === 'organico' ? 'Orgânico' : '');
+
+    function ugcAtualizarExemploEditor() {
+      const caixa = document.getElementById('rt-exemplo');
+      if (!caixa) return;
+      const r = ugcRoteirosCache.find((x) => x.id === ugcRoteiroAbertoId);
+      caixa.hidden = !r || ugcExemploColunaOk() === false;
+      if (caixa.hidden) return;
+      const guardado = !!r.exemplo_guardado_em;
+      document.getElementById('rt-exemplo-estado').textContent = guardado
+        ? '★ Guardado na biblioteca de exemplos. Você pode mudar a nota e guardar de novo, ou remover na biblioteca.'
+        : 'Quando a marca aprovar, guarde este roteiro para a skill aprender com ele.';
+      document.getElementById('rt-exemplo-nota').value = r.exemplo_nota || '';
+      document.getElementById('rt-exemplo-guardar').textContent = guardado ? 'Atualizar nota' : 'Guardar como exemplo';
+    }
+
+    async function ugcGuardarExemplo() {
+      const r = ugcRoteirosCache.find((x) => x.id === ugcRoteiroAbertoId);
+      if (!r) return;
+      const botao = document.getElementById('rt-exemplo-guardar');
+      botao.disabled = true;
+      const campos = { exemplo_guardado_em: r.exemplo_guardado_em || new Date().toISOString(), exemplo_nota: document.getElementById('rt-exemplo-nota').value.trim() || null };
+      const { error } = await Auth.sb.from('ugc_roteiros').update(campos).eq('id', r.id);
+      botao.disabled = false;
+      if (error) { alert('Não consegui guardar: ' + error.message + '. Rode o arquivo roteiro-biblioteca.sql no Supabase.'); return; }
+      Object.assign(r, campos);
+      ugcAtualizarExemploEditor();
+    }
+
+    function ugcAbrirBiblioteca() {
+      document.getElementById('ugc-biblioteca-aviso').hidden = ugcExemploColunaOk() !== false;
+      document.getElementById('ugc-biblioteca-busca').value = '';
+      ugcRenderizarBiblioteca();
+      document.getElementById('ugc-biblioteca-overlay').hidden = false;
+    }
+
+    function ugcRenderizarBiblioteca() {
+      const q = ugcSemAcento(document.getElementById('ugc-biblioteca-busca').value.trim());
+      const itens = ugcRoteirosCache
+        .filter((r) => r.exemplo_guardado_em)
+        .filter((r) => !q || ugcSemAcento([r.marca, r.produto, r.campanha, r.exemplo_nota, r.categoria].filter(Boolean).join(' ')).includes(q))
+        .sort((a, b) => String(b.exemplo_guardado_em).localeCompare(String(a.exemplo_guardado_em)));
+      const lista = document.getElementById('ugc-biblioteca-lista');
+      if (!itens.length) {
+        lista.innerHTML = '<p class="rt-ed-desc">' + (q ? 'Nada encontrado.' : 'Nenhum exemplo guardado ainda. Abra um roteiro aprovado e use "Guardar como exemplo".') + '</p>';
+        return;
+      }
+      lista.innerHTML = itens.map((r) => {
+        const g = Array.isArray(r.ganchos) && r.gancho_escolhido !== null && r.gancho_escolhido !== undefined ? r.ganchos[r.gancho_escolhido] : '';
+        const meta = [r.produto, ugcRotuloDestino(r.destino), r.status].filter(Boolean).map(escapeHtml).join(' · ');
+        return '<div class="rt-biblioteca-item" data-id="' + r.id + '">' +
+          '<b>' + escapeHtml(r.marca || 'Sem marca') + '</b>' + (meta ? '<span>' + meta + '</span>' : '') +
+          (g ? '<p>Gancho escolhido: “' + escapeHtml(g) + '”</p>' : '') +
+          (r.exemplo_nota ? '<p class="rt-biblioteca-nota">Por que funcionou: ' + escapeHtml(r.exemplo_nota) + '</p>' : '') +
+          '<div class="rt-biblioteca-acoes"><button type="button" class="cal-btn" data-bib-copiar="' + r.id + '">Copiar para a skill</button>' +
+          '<button type="button" class="cal-btn" data-bib-remover="' + r.id + '">Remover</button></div></div>';
+      }).join('');
+    }
+
+    async function ugcCopiarExemplo(id, botao) {
+      const r = ugcRoteirosCache.find((x) => x.id === id);
+      if (!r) return;
+      botao.disabled = true;
+      const { data, error } = await Auth.sb.from('ugc_roteiro_cenas').select('ordem, fala, o_que_fazer, texto_tela').eq('roteiro_id', id).order('ordem', { ascending: true });
+      botao.disabled = false;
+      if (error) { alert('Não consegui ler as cenas: ' + error.message); return; }
+      const ganchos = Array.isArray(r.ganchos) ? r.ganchos.filter((g) => g && g.trim()) : [];
+      const esc = r.gancho_escolhido !== null && r.gancho_escolhido !== undefined && Array.isArray(r.ganchos) ? r.ganchos[r.gancho_escolhido] : '';
+      const falas = (data || []).map((c) => (c.fala || '').trim()).filter(Boolean);
+      const palavras = falas.reduce((a, t) => a + ugcContarPalavras(t), 0);
+      const linhas = [
+        '### ' + (r.marca || 'Marca') + (r.produto ? ' · ' + r.produto : '') + (r.destino ? ' (' + ugcRotuloDestino(r.destino).toLowerCase() + ', ~' + Math.round(palavras / ugcRitmo()) + ' s)' : ''),
+        r.conceito ? 'Conceito: ' + r.conceito : '',
+        ganchos.length ? 'Ganchos: ' + ganchos.map((g, i) => (i + 1) + ') ' + g).join(' | ') : '',
+        esc ? 'Gancho que a marca escolheu: ' + esc : '',
+        'Roteiro aprovado:',
+        ...(data || []).map((c, i) => (c.fala ? (i + 1) + '. ' + c.fala.trim() : '') + (c.o_que_fazer ? '\n   Take: ' + c.o_que_fazer.trim() : '') + (c.texto_tela ? '\n   Texto na tela: ' + c.texto_tela.trim() : '')).filter((t) => t.trim()),
+        r.exemplo_nota ? 'Por que funcionou: ' + r.exemplo_nota : '',
+      ].filter(Boolean);
+      try {
+        await navigator.clipboard.writeText(linhas.join('\n'));
+        botao.textContent = 'Copiado ✓';
+        setTimeout(() => { botao.textContent = 'Copiar para a skill'; }, 2000);
+      } catch (e) {
+        window.prompt('Copie o texto abaixo:', linhas.join('\n'));
+      }
+    }
+
+    async function ugcRemoverExemplo(id) {
+      const r = ugcRoteirosCache.find((x) => x.id === id);
+      if (!r || !confirm('Tirar este roteiro da biblioteca? O roteiro em si não é apagado.')) return;
+      const { error } = await Auth.sb.from('ugc_roteiros').update({ exemplo_guardado_em: null, exemplo_nota: null }).eq('id', id);
+      if (error) { alert('Não consegui remover: ' + error.message); return; }
+      r.exemplo_guardado_em = null;
+      r.exemplo_nota = null;
+      ugcRenderizarBiblioteca();
+    }
+
+    function ugcBibliotecaLigar() {
+      document.getElementById('btn-ugc-biblioteca').addEventListener('click', ugcAbrirBiblioteca);
+      document.getElementById('ugc-biblioteca-fechar').addEventListener('click', () => { document.getElementById('ugc-biblioteca-overlay').hidden = true; });
+      document.getElementById('ugc-biblioteca-busca').addEventListener('input', ugcRenderizarBiblioteca);
+      document.getElementById('rt-exemplo-guardar').addEventListener('click', ugcGuardarExemplo);
+      document.getElementById('ugc-biblioteca-lista').addEventListener('click', (ev) => {
+        const c = ev.target.closest('[data-bib-copiar]');
+        if (c) return ugcCopiarExemplo(c.dataset.bibCopiar, c);
+        const r = ev.target.closest('[data-bib-remover]');
+        if (r) ugcRemoverExemplo(r.dataset.bibRemover);
+      });
+    }
+
     function ugcNovaMarcaLigar() {
       document.getElementById('ugc-nova-marca-fechar').addEventListener('click', () => { document.getElementById('ugc-nova-marca-overlay').hidden = true; });
       document.getElementById('ugc-nova-marca-salvar').addEventListener('click', ugcSalvarNovaMarca);
@@ -22982,6 +23132,9 @@ Antes de desistir de [resultado], vê isso.`;
       document.getElementById('ugc-roteiro-conceito').value = roteiro ? roteiro.conceito || '' : '';
       document.getElementById('ugc-roteiro-briefing').value = roteiro ? roteiro.briefing || '' : '';
       document.getElementById('ugc-roteiro-pontos').value = (roteiro && roteiro.pontos_alinhar) || '';
+      document.getElementById('ugc-roteiro-destino').value = (roteiro && roteiro.destino) || '';
+      ugcAtualizarExemploEditor();
+      document.getElementById('rt-destino-aviso').hidden = !(ugcRoteirosCache.length && !('destino' in ugcRoteirosCache[0]));
       document.getElementById('rt-pontos-aviso').hidden = !(ugcRoteirosCache.length && !('pontos_alinhar' in ugcRoteirosCache[0]));
       document.getElementById('rt-conferir-caixa').hidden = true;
       ugcRoteiroPdf = { url: (roteiro && roteiro.roteiro_pdf_url) || '', nome: (roteiro && roteiro.roteiro_pdf_nome) || '' };
@@ -23135,6 +23288,15 @@ Antes de desistir de [resultado], vê isso.`;
       nao.forEach((n) => { if (ugcAcha(tudo, ugcSemAcento(n))) problemas.push('O briefing proíbe "' + n + '" e essa palavra aparece no roteiro.'); });
       obrig.filter((o) => o.length > 3 && !ugcSemAcento(tudo).includes(ugcSemAcento(o))).forEach((o) => problemas.push('Obrigatório não encontrado, letra por letra: "' + o + '".'));
       const palavras = ugcRoteiroBlocos.reduce((a, b) => a + ugcContarPalavras(b.fala), 0);
+      const destino = pegar('ugc-roteiro-destino');
+      const segundos = palavras / ugcRitmo();
+      if (!destino) problemas.push('Defina onde o vídeo vai rodar (anúncio ou orgânico). Isso muda o tamanho, o gancho e a hora do produto.');
+      if (destino === 'anuncio' && palavras) {
+        if (segundos > 42) problemas.push('Anúncio com ' + ugcFmt(segundos) + ' s de fala. O ideal é 30 a 40 s: encurte.');
+        else if (segundos < 25) problemas.push('Anúncio com só ' + ugcFmt(segundos) + ' s de fala. O ideal é 30 a 40 s.');
+        if (!/link|cupom|whatsapp|clica|acessa|comenta|c[oó]digo|oferta|bio/i.test(ugcRoteiroBlocos.slice(-2).map((b) => b.fala).join(' '))) problemas.push('Anúncio sem fechamento de venda nas últimas cenas (link, cupom, oferta ou comentar uma palavra).');
+      }
+      if (destino === 'organico' && palavras && !/comenta|salva|compartilha|manda|me conta|conta pra mim|marca (uma|a) amig/i.test(ugcRoteiroBlocos.slice(-2).map((b) => b.fala).join(' '))) problemas.push('Orgânico sem convite de conexão no fim (comentar, salvar, compartilhar ou mandar pra alguém).');
       caixa.innerHTML =
         '<div class="rt-conferir-topo"><b>Conferência do roteiro</b><button type="button" class="cal-btn" data-conferir-fechar>Fechar</button></div>' +
         (problemas.length
@@ -23221,6 +23383,7 @@ Antes de desistir de [resultado], vê isso.`;
         briefing: document.getElementById('ugc-roteiro-briefing').value,
         pdf: ugcRoteiroPdf.url,
         pontos: document.getElementById('ugc-roteiro-pontos').value,
+        destino: document.getElementById('ugc-roteiro-destino').value,
         direcao_cenario: document.getElementById('ugc-roteiro-direcao-cenario').value,
         direcao_luz: document.getElementById('ugc-roteiro-direcao-luz').value,
         direcao_figurino: document.getElementById('ugc-roteiro-direcao-figurino').value,
@@ -23332,6 +23495,7 @@ Antes de desistir de [resultado], vê isso.`;
         categoria: document.getElementById('ugc-roteiro-categoria').value.trim() || null,
         conceito: document.getElementById('ugc-roteiro-conceito').value.trim() || null,
         ...(ugcBriefingRoteiroOk() === true ? { briefing: document.getElementById('ugc-roteiro-briefing').value.trim() || null } : {}),
+        ...(ugcRoteirosCache.length && !('destino' in ugcRoteirosCache[0]) ? {} : { destino: document.getElementById('ugc-roteiro-destino').value || null }),
         ...(ugcRoteirosCache.length && !('pontos_alinhar' in ugcRoteirosCache[0]) ? {} : { pontos_alinhar: document.getElementById('ugc-roteiro-pontos').value.trim() || null }),
         ...(ugcPdfColunaOk() !== false ? { roteiro_pdf_url: ugcRoteiroPdf.url || null, roteiro_pdf_nome: ugcRoteiroPdf.url ? ugcRoteiroPdf.nome || null : null } : {}),
         direcao_cenario: document.getElementById('ugc-roteiro-direcao-cenario').value.trim() || null,

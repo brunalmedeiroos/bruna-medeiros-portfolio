@@ -935,16 +935,30 @@
   .ficha-enviado p{ margin:2px 0 0; font-size:14.5px; line-height:1.5; white-space:pre-wrap; }
   .ficha-enviado-quem{ display:block; color:var(--ink-45); font-size:12px; }
   .ficha-resposta-bruna{ margin:10px 0 0 14px; padding:8px 12px; border-left:3px solid var(--marca); background:rgba(0,0,0,.03); border-radius:6px; }
-  /* fotos de referência: ao lado direito da cena, todas do mesmo tamanho, na horizontal */
-  .ficha-cena-corpo.com-fotos{ display:grid; grid-template-columns:minmax(0,1fr) 280px; gap:0 26px; align-items:start; }
-  .ficha-cena-corpo .ficha-fotos, .ficha-cena-corpo .ficha-fotos.uma{ display:grid; grid-template-columns:minmax(0,1fr); gap:10px; margin:0; justify-content:stretch; }
-  .ficha-cena-corpo .ficha-fotos figure{ margin:0; }
-  .ficha-cena-corpo .ficha-fotos img{ width:100%; height:auto; max-height:none; aspect-ratio:16/10; object-fit:cover; border-radius:12px; }
-  @media (max-width:760px){ .ficha-cena-corpo.com-fotos{ grid-template-columns:minmax(0,1fr); } .ficha-cena-corpo.com-fotos .ficha-fotos{ margin-top:14px; } }
+  /* Fala e Take lado a lado com o rótulo; texto na tela embaixo do take */
+  .ficha-linha{ display:flex; gap:14px; align-items:baseline; margin:0 0 6px; }
+  .ficha-rot{ flex:0 0 46px; font-family:var(--font-mono); font-size:10.5px; font-weight:600; letter-spacing:.09em; text-transform:uppercase; color:var(--ink-45); }
+  .ficha-linha .ficha-fala, .ficha-linha .ficha-tela{ flex:1; min-width:0; margin:0; }
+  .ficha-tela i::after{ content:': '; }
+  .ficha-tela i{ font-style:normal; font-weight:600; }
+  .ficha-tela span{ margin-right:10px; }
+  /* fotos de referência: ao lado direito da cena, uma ao lado da outra, inteiras (sem cortar) */
+  .ficha-cena-corpo.com-fotos{ display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 24px; align-items:start; }
+  .ficha-cena-corpo .ficha-fotos, .ficha-cena-corpo .ficha-fotos.uma{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; margin:0; max-width:440px; }
+  .ficha-foto-btn{ border:0; padding:0; background:none; cursor:zoom-in; border-radius:10px; overflow:hidden; line-height:0; }
+  .ficha-cena-corpo .ficha-fotos img{ display:block; width:auto; max-width:100%; height:100px; max-height:none; aspect-ratio:auto; object-fit:contain; border-radius:10px; }
+  @media (max-width:760px){ .ficha-cena-corpo.com-fotos{ grid-template-columns:minmax(0,1fr); } .ficha-cena-corpo .ficha-fotos{ justify-content:flex-start; max-width:none; margin-top:12px; } }
+  /* foto aberta na mesma página: todas as fotos da cena enfileiradas */
+  .rt-lightbox{ position:fixed; inset:0; z-index:60; display:flex; align-items:center; justify-content:center; padding:24px; background:rgba(20,18,17,.78); }
+  .rt-lightbox[hidden]{ display:none; }
+  .rt-lightbox-quadro{ position:relative; display:flex; gap:10px; max-width:100%; max-height:100%; padding:14px; background:#fff; border-radius:16px; }
+  .rt-lightbox-quadro img{ display:block; flex:1 1 0; min-width:0; max-width:100%; max-height:calc(100vh - 110px); width:auto; object-fit:contain; border-radius:10px; }
+  .rt-lightbox-fechar{ position:absolute; top:-14px; right:-14px; width:34px; height:34px; border:0; border-radius:50%; background:#1a1a1a; color:#fff; font-size:18px; line-height:1; cursor:pointer; }
 </style>
 </head>
 <body>
 
+<div class="rt-lightbox" id="rt-lightbox" hidden><div class="rt-lightbox-quadro" id="rt-lightbox-quadro"></div></div>
 <div class="rt-idioma" id="rt-idioma" role="group" aria-label="Idioma">
   <button type="button" data-idioma="pt" class="ativo">PT</button><button type="button" data-idioma="en">EN</button>
 </div>
@@ -1088,7 +1102,7 @@
     'Roteiro': 'Script', 'Roteiro cena a cena': 'Scene by scene script', 'Cena': 'Scene', 'Ação': 'Action', 'Enquadramento': 'Framing',
     'Texto na tela': 'On-screen text', 'O que fazer': 'What to do', 'Referência': 'Reference', 'Entregue': 'Delivered',
     'Aprovado': 'Approved', 'Ajustes pedidos': 'Changes requested', 'Aguardando sua resposta': 'Waiting for your answer',
-    'Bruna respondeu': 'Bruna replied', 'Eu': 'Me',
+    'Bruna respondeu': 'Bruna replied', 'Fala': 'Line', 'Texto na tela': 'On-screen text',
     'Aprovar cena': 'Approve scene', '✓ Cena aprovada': '✓ Scene approved', 'Comentar': 'Comment', 'Sugerir outro texto': 'Suggest another text',
     'Enviar': 'Send', 'Cancelar': 'Cancel', 'Aprovada': 'Approved', 'Ajuste pedido': 'Change requested', 'Em revisão': 'In review',
     'Terminou de revisar?': 'Done reviewing?', 'Tudo certo com o roteiro?': 'All good with the script?',
@@ -1493,11 +1507,11 @@
       var validas = (lista || []).filter(function (f) { return f && (f.url || typeof f === 'string'); });
       if (!validas.length) return '';
       return (
-        '<div class="ficha-fotos' + (validas.length === 1 ? ' uma' : '') + '">' +
+        '<div class="ficha-fotos">' +
         validas
-          .map(function (f) {
+          .map(function (f, k) {
             var url = f.url || f;
-            return '<figure><a href="' + e(url) + '" target="_blank" rel="noopener noreferrer"><img src="' + e(url) + '" alt="' + e(f.rotulo || 'Referência visual da cena') + '" loading="lazy"></a>' + (tem(f.rotulo) ? '<figcaption>' + e(f.rotulo) + '</figcaption>' : '') + '</figure>';
+            return '<button type="button" class="ficha-foto-btn" data-foto="' + k + '" aria-label="Ver a foto de referência"><img src="' + e(url) + '" alt="' + e(f.rotulo || 'Referência visual da cena') + '" loading="lazy"></button>';
           })
           .join('') +
         '</div>'
@@ -1542,24 +1556,26 @@
     principal += abrirSecao('Roteiro');
     if (interativa) principal += '<div class="ficha-nome"><label for="ficha-nome">Seu nome (opcional)</label><input type="text" id="ficha-nome" maxlength="100"></div>';
     principal += '<div class="ficha-roteiro">' + cenas.map(function (c, i) {
+      // Take: a ação aparece sem rótulo; os outros itens trazem o nome. O texto na tela fica numa linha embaixo.
       var notas = [
-        ['Ação', c.descricao_cena],
+        ['', c.descricao_cena],
         ['O que fazer', c.o_que_fazer],
         ['Enquadramento', c.enquadramento],
         ['B-roll', c.broll],
-        ['Texto na tela', c.texto_tela],
         ['Referência', c.referencia],
       ].filter(function (par) { return tem(par[1]); });
+      var textoTela = tem(c.texto_tela) ? c.texto_tela : '';
       var tempo = c.faixa_tempo || c.tempo;
       var tipo = c.tipo || c.tipo_cena;
       return (
         '<article class="ficha-cena" data-cena="' + e(c.id || '') + '">' +
-        '<div class="ficha-cena-topo"><span class="ficha-cena-n">' + String(i + 1).padStart(2, '0') + '</span><h3>' + (tem(c.fala) ? 'Eu' : 'Take') + '</h3>' +
+        '<div class="ficha-cena-topo"><span class="ficha-cena-n">' + String(i + 1).padStart(2, '0') + '</span>' +
         (tem(tempo) ? '<span class="ficha-pilula">' + e(tempo) + '</span>' : '') + '</div>' +
         '<div class="ficha-cena-corpo' + ((c.referencias_imagens || []).some(function (f) { return f && (f.url || typeof f === 'string'); }) ? ' com-fotos' : '') + '">' +
         '<div class="ficha-cena-texto">' +
-        (tem(c.fala) ? '<p class="ficha-fala">' + e(c.fala) + '</p>' : '') +
-        (notas.length ? '<p class="ficha-tela"><b>Take</b>' + notas.map(function (par) { return '<span><i>' + par[0] + ':</i> ' + e(par[1]) + '</span>'; }).join('') + '</p>' : '') +
+        (tem(c.fala) ? '<div class="ficha-linha"><span class="ficha-rot">Fala</span><p class="ficha-fala">' + e(c.fala) + '</p></div>' : '') +
+        (notas.length ? '<div class="ficha-linha"><span class="ficha-rot">Take</span><p class="ficha-tela">' + notas.map(function (par) { return '<span>' + (par[0] ? '<i>' + par[0] + '</i>' : '') + e(par[1]) + '</span>'; }).join('') + '</p></div>' : '') +
+        (textoTela ? '<div class="ficha-linha"><span class="ficha-rot"></span><p class="ficha-tela"><span><i>Texto na tela</i>' + e(textoTela) + '</span></p></div>' : '') +
         (interativa ? '<div class="ficha-acoes"></div>' : '') +
         '</div>' +
         fotos(c.referencias_imagens) +
@@ -2310,6 +2326,21 @@
     irPara(href);
   });
   window.addEventListener('popstate', iniciar);
+
+  // foto da cena abre na mesma página, com todas as fotos da cena enfileiradas
+  function fecharFoto() { document.getElementById('rt-lightbox').hidden = true; document.getElementById('rt-lightbox-quadro').innerHTML = ''; }
+  document.addEventListener('click', function (ev) {
+    var lb = document.getElementById('rt-lightbox');
+    if (!lb.hidden && (ev.target === lb || ev.target.closest('.rt-lightbox-fechar'))) { fecharFoto(); return; }
+    var botao = ev.target.closest && ev.target.closest('.ficha-foto-btn');
+    if (!botao) return;
+    var imgs = botao.parentNode.querySelectorAll('img');
+    var quadro = document.getElementById('rt-lightbox-quadro');
+    quadro.innerHTML = '<button type="button" class="rt-lightbox-fechar" aria-label="Fechar">&times;</button>' +
+      Array.prototype.map.call(imgs, function (im) { return '<img src="' + escapeHtml(im.getAttribute('src')) + '" alt="' + escapeHtml(im.getAttribute('alt') || '') + '">'; }).join('');
+    lb.hidden = false;
+  });
+  document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') fecharFoto(); });
 
   function pintarIdioma() {
     document.documentElement.lang = LANG === 'en' ? 'en' : 'pt-BR';

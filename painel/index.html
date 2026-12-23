@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../painel-admin/css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261223k">
+<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261223l">
 <link rel="stylesheet" href="../painel-admin/css/planner.css?v=20261215a">
 <link rel="stylesheet" href="../painel-admin/css/gestao.css?v=20261215a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
@@ -3515,6 +3515,17 @@
         </div>
 
           </div>
+        </section>
+
+        <section class="rt-ed-cartao" data-rt-sec="prazos">
+          <h4>Prazos</h4>
+          <p class="rt-ed-desc">O prazo do roteiro é 3 dias depois do briefing (você pode mudar). O prazo do vídeo vem do trabalho vinculado ou, se a marca aprovou, 5 dias depois da aprovação.</p>
+          <p class="dash-aviso" id="rt-prazos-aviso" hidden>Falta rodar o arquivo roteiro-prazos.sql no Supabase para guardar as datas.</p>
+          <div class="pl-modal-linha">
+            <div class="cal-form-campo"><label for="ugc-roteiro-data-briefing">Data do briefing</label><input type="date" id="ugc-roteiro-data-briefing"></div>
+            <div class="cal-form-campo"><label for="ugc-roteiro-prazo-roteiro">Prazo do roteiro</label><input type="date" id="ugc-roteiro-prazo-roteiro"></div>
+          </div>
+          <p class="rt-ed-desc" id="rt-prazos-info"></p>
         </section>
 
         <section class="rt-ed-cartao" data-rt-sec="pontos">
@@ -20850,6 +20861,7 @@ Antes de desistir de [resultado], vê isso.`;
         <span class="ugc-roteiro-card-marca">${escapeHtml(roteiro.marca || tr('ugc_sem_marca'))}</span>
         <span class="ugc-roteiro-card-info">${escapeHtml([roteiro.produto, roteiro.categoria].filter(Boolean).join(' · ') || tr('ugc_sem_detalhes_ainda'))}</span>
         ${comentarios > 0 ? `<span class="ugc-roteiro-card-comentarios">${comentarios} ${tr(comentarios === 1 ? 'ugc_comentario_singular' : 'ugc_comentario_plural')}</span>` : ''}
+        ${ugcPrazoEtiqueta(roteiro)}
       `;
       card.addEventListener('click', () => abrirModalRoteiro(roteiro));
       return card;
@@ -22663,7 +22675,71 @@ Antes de desistir de [resultado], vê isso.`;
       ugcRenderizarBiblioteca();
     }
 
+    // ---- Prazos do roteiro e do vídeo ----
+    const ugcSomarDias = (iso, n) => {
+      const d = new Date(iso + 'T12:00:00');
+      d.setDate(d.getDate() + n);
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    };
+    const ugcDiasAte = (iso) => Math.round((new Date(iso + 'T12:00:00') - new Date(new Date().toDateString() + ' 12:00:00')) / 86400000);
+    const ugcPrazoRoteiroDe = (r) => r.prazo_roteiro || (r.data_briefing ? ugcSomarDias(r.data_briefing, 3) : '');
+    function ugcPrazoVideoDe(r) {
+      const t = r.trabalho_id ? ugcTrabalhosCache.find((x) => x.id === r.trabalho_id) : null;
+      if (t && t.data_entrega) return { data: t.data_entrega, de: 'do trabalho vinculado' };
+      if (r.status === 'Aprovado' && r.marca_envio_em && r.marca_envio_tipo !== 'ajustes') return { data: ugcSomarDias(String(r.marca_envio_em).slice(0, 10), 5), de: '5 dias depois da aprovação' };
+      return null;
+    }
+    function ugcDescreverPrazo(iso) {
+      const n = ugcDiasAte(iso);
+      const dia = iso.split('-').reverse().slice(0, 2).join('/');
+      if (n < 0) return { t: 'atrasado ' + Math.abs(n) + (Math.abs(n) === 1 ? ' dia' : ' dias') + ' (era ' + dia + ')', c: 'atrasado' };
+      if (n === 0) return { t: 'vence hoje (' + dia + ')', c: 'perto' };
+      if (n === 1) return { t: 'vence amanhã (' + dia + ')', c: 'perto' };
+      return { t: 'vence em ' + n + ' dias (' + dia + ')', c: n <= 2 ? 'perto' : 'ok' };
+    }
+    // o que ainda falta fazer: roteiro (rascunho ou ajustes) ou vídeo (aprovado e ainda não entregue)
+    function ugcPrazoPendente(r) {
+      const st = r.status || 'Rascunho';
+      if (st === 'Rascunho' || st === 'Ajustes pedidos') {
+        const d = ugcPrazoRoteiroDe(r);
+        return d ? { rotulo: 'Roteiro', ...ugcDescreverPrazo(d) } : null;
+      }
+      if (st === 'Aprovado') {
+        const v = ugcPrazoVideoDe(r);
+        return v ? { rotulo: 'Vídeo', ...ugcDescreverPrazo(v.data) } : null;
+      }
+      return null;
+    }
+    function ugcPrazoEtiqueta(r) {
+      const p = ugcPrazoPendente(r);
+      return p ? `<span class="ugc-roteiro-card-prazo prazo-${p.c}">${escapeHtml(p.rotulo)} ${escapeHtml(p.t)}</span>` : '';
+    }
+    function ugcPrazosInfoEditor() {
+      const el = document.getElementById('rt-prazos-info');
+      if (!el) return;
+      const r = ugcRoteirosCache.find((x) => x.id === ugcRoteiroAbertoId) || {};
+      const atual = { ...r, data_briefing: document.getElementById('ugc-roteiro-data-briefing').value, prazo_roteiro: document.getElementById('ugc-roteiro-prazo-roteiro').value, status: document.getElementById('ugc-roteiro-status').value };
+      const partes = [];
+      const d = ugcPrazoRoteiroDe(atual);
+      if (d) partes.push('Roteiro: ' + ugcDescreverPrazo(d).t + (['Rascunho', 'Ajustes pedidos'].includes(atual.status) ? '' : ' (já enviado)'));
+      const v = ugcPrazoVideoDe(atual);
+      if (v) partes.push('Vídeo: ' + ugcDescreverPrazo(v.data).t + ', ' + v.de);
+      el.textContent = partes.join('  ·  ') || 'Preencha a data do briefing para calcular os prazos.';
+    }
+    function ugcBriefingDataMudou() {
+      const b = document.getElementById('ugc-roteiro-data-briefing').value;
+      const campo = document.getElementById('ugc-roteiro-prazo-roteiro');
+      const anterior = campo.dataset.auto || '';
+      if (b && (!campo.value || campo.value === anterior)) {
+        campo.value = ugcSomarDias(b, 3);
+        campo.dataset.auto = campo.value;
+      }
+      ugcPrazosInfoEditor();
+    }
+
     function ugcBibliotecaLigar() {
+      ['ugc-roteiro-data-briefing', 'ugc-roteiro-prazo-roteiro'].forEach((id) => document.getElementById(id).addEventListener('input', id.includes('briefing') ? ugcBriefingDataMudou : ugcPrazosInfoEditor));
+      document.getElementById('ugc-roteiro-status').addEventListener('change', ugcPrazosInfoEditor);
       document.getElementById('btn-ugc-biblioteca').addEventListener('click', ugcAbrirBiblioteca);
       document.getElementById('ugc-biblioteca-fechar').addEventListener('click', () => { document.getElementById('ugc-biblioteca-overlay').hidden = true; });
       document.getElementById('ugc-biblioteca-busca').addEventListener('input', ugcRenderizarBiblioteca);
@@ -23135,6 +23211,11 @@ Antes de desistir de [resultado], vê isso.`;
       document.getElementById('ugc-roteiro-destino').value = (roteiro && roteiro.destino) || '';
       ugcAtualizarExemploEditor();
       document.getElementById('rt-destino-aviso').hidden = !(ugcRoteirosCache.length && !('destino' in ugcRoteirosCache[0]));
+      document.getElementById('ugc-roteiro-data-briefing').value = (roteiro && roteiro.data_briefing) || '';
+      document.getElementById('ugc-roteiro-prazo-roteiro').value = (roteiro && roteiro.prazo_roteiro) || '';
+      document.getElementById('ugc-roteiro-prazo-roteiro').dataset.auto = '';
+      document.getElementById('rt-prazos-aviso').hidden = !(ugcRoteirosCache.length && !('data_briefing' in ugcRoteirosCache[0]));
+      ugcPrazosInfoEditor();
       document.getElementById('rt-pontos-aviso').hidden = !(ugcRoteirosCache.length && !('pontos_alinhar' in ugcRoteirosCache[0]));
       document.getElementById('rt-conferir-caixa').hidden = true;
       ugcRoteiroPdf = { url: (roteiro && roteiro.roteiro_pdf_url) || '', nome: (roteiro && roteiro.roteiro_pdf_nome) || '' };
@@ -23384,6 +23465,8 @@ Antes de desistir de [resultado], vê isso.`;
         pdf: ugcRoteiroPdf.url,
         pontos: document.getElementById('ugc-roteiro-pontos').value,
         destino: document.getElementById('ugc-roteiro-destino').value,
+        data_briefing: document.getElementById('ugc-roteiro-data-briefing').value,
+        prazo_roteiro: document.getElementById('ugc-roteiro-prazo-roteiro').value,
         direcao_cenario: document.getElementById('ugc-roteiro-direcao-cenario').value,
         direcao_luz: document.getElementById('ugc-roteiro-direcao-luz').value,
         direcao_figurino: document.getElementById('ugc-roteiro-direcao-figurino').value,
@@ -23495,6 +23578,7 @@ Antes de desistir de [resultado], vê isso.`;
         categoria: document.getElementById('ugc-roteiro-categoria').value.trim() || null,
         conceito: document.getElementById('ugc-roteiro-conceito').value.trim() || null,
         ...(ugcBriefingRoteiroOk() === true ? { briefing: document.getElementById('ugc-roteiro-briefing').value.trim() || null } : {}),
+        ...(ugcRoteirosCache.length && !('data_briefing' in ugcRoteirosCache[0]) ? {} : { data_briefing: document.getElementById('ugc-roteiro-data-briefing').value || null, prazo_roteiro: document.getElementById('ugc-roteiro-prazo-roteiro').value || null }),
         ...(ugcRoteirosCache.length && !('destino' in ugcRoteirosCache[0]) ? {} : { destino: document.getElementById('ugc-roteiro-destino').value || null }),
         ...(ugcRoteirosCache.length && !('pontos_alinhar' in ugcRoteirosCache[0]) ? {} : { pontos_alinhar: document.getElementById('ugc-roteiro-pontos').value.trim() || null }),
         ...(ugcPdfColunaOk() !== false ? { roteiro_pdf_url: ugcRoteiroPdf.url || null, roteiro_pdf_nome: ugcRoteiroPdf.url ? ugcRoteiroPdf.nome || null : null } : {}),

@@ -2064,14 +2064,15 @@
     var saida = { obs: '', pode: [], nao: [], refs: [], solto: '' };
     if (!texto) return saida;
     var secao = null;
-    var cab = /^\s*(observa[cç][aã]o principal|pode falar|n[aã]o pode falar|refer[eê]ncias)\s*:?\s*(.*)$/i;
-    var nomes = { 'observacao principal': 'obs', 'pode falar': 'pode', 'nao pode falar': 'nao', 'referencias': 'refs' };
+    var cab = /^\s*(observa[cç][aã]o principal|pode falar|n[aã]o pode falar|refer[eê]ncias|conceito|cores|cen[aá]rio|luz|figurino(?: e beleza)?|edi[cç][aã]o)\s*:?\s*(.*)$/i;
+    var nomes = { 'observacao principal': 'obs', 'pode falar': 'pode', 'nao pode falar': 'nao', 'referencias': 'refs', 'conceito': 'ignorar', 'cores': 'ignorar', 'cenario': 'ignorar', 'luz': 'ignorar', 'figurino': 'ignorar', 'figurino e beleza': 'ignorar', 'edicao': 'ignorar' };
     function adicionar(chave, linha) {
       var item = linha.replace(/^[-•*]\s*/, '').trim();
       if (!item || /^n[aã]o informado\.?$/i.test(item) || /^\(.*\)$/.test(item)) return;
       if (chave === 'obs') saida.obs += (saida.obs ? '\n' : '') + item;
       else if (chave === 'pode' || chave === 'nao') saida[chave].push(item);
       else if (chave === 'refs') saida.refs.push(item);
+      else if (chave === 'ignorar') return;
       else saida.solto += (saida.solto ? '\n' : '') + linha;
     }
     texto.split('\n').forEach(function (bruta) {

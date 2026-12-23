@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../painel-admin/css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261223f">
+<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261223g">
 <link rel="stylesheet" href="../painel-admin/css/planner.css?v=20261215a">
 <link rel="stylesheet" href="../painel-admin/css/gestao.css?v=20261215a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
@@ -3311,6 +3311,7 @@
             <textarea id="ugc-roteiro-briefing" rows="9" aria-label="Briefing deste roteiro" placeholder="Cole aqui o que o Claude devolver: observação principal, o que pode e não pode falar e as referências."></textarea>
             <div class="rt-marca-pg-acoes">
               <button type="button" class="cal-btn" id="rt-briefing-prompt">Copiar prompt</button>
+              <button type="button" class="cal-btn" id="rt-briefing-preencher">Preencher conceito, cores e direção</button>
               <span class="rt-ed-desc" id="rt-briefing-msg" aria-live="polite"></span>
             </div>
           </div>
@@ -22642,6 +22643,24 @@ Antes de desistir de [resultado], vê isso.`;
       'OBSERVAÇÃO PRINCIPAL:',
       '(2 a 4 frases com o ponto mais importante do briefing: o que a marca mais quer que o vídeo transmita)',
       '',
+      'CONCEITO:',
+      '(1 a 2 frases: a ideia central do vídeo, em tom de conversa)',
+      '',
+      'CORES:',
+      '- Nome da cor | #CÓDIGO (um item por linha, só as cores que o briefing ou a marca trazem)',
+      '',
+      'CENÁRIO:',
+      '(onde o vídeo acontece, em 1 frase)',
+      '',
+      'LUZ:',
+      '(tipo de luz, em 1 frase)',
+      '',
+      'FIGURINO:',
+      '(roupa e beleza, em 1 frase)',
+      '',
+      'EDIÇÃO:',
+      '(ritmo, legenda, música e o que deve aparecer na tela, em 1 a 2 frases)',
+      '',
       'PODE FALAR:',
       '- (um item por linha: mensagens, benefícios, palavras e frases que a marca quer)',
       '',
@@ -22651,7 +22670,7 @@ Antes de desistir de [resultado], vê isso.`;
       'REFERÊNCIAS:',
       '- Nome da referência | link (um item por linha; se não tiver link, escreva só o nome)',
       '',
-      'Regras: se o briefing não trouxer alguma parte, escreva "não informado" no lugar. Frases obrigatórias, hashtags, @ e avisos legais entram em PODE FALAR com a palavra OBRIGATÓRIO no começo. Não resuma o que é regra, copie a regra.',
+      'Regras: use exatamente estes títulos, um por linha, seguidos de dois pontos. Se o briefing não trouxer alguma parte, escreva "não informado" no lugar. Frases obrigatórias, hashtags, @ e avisos legais entram em PODE FALAR com a palavra OBRIGATÓRIO no começo. Não resuma o que é regra, copie a regra.',
     ].join('\n');
     let ugcMarcaPaginas = [];
     let ugcMarcaPaginasOk = null;
@@ -22805,7 +22824,68 @@ Antes de desistir de [resultado], vê isso.`;
       }
     }
 
+    // Lê as seções CONCEITO, CORES, CENÁRIO, LUZ, FIGURINO e EDIÇÃO do que o Claude devolveu (sem IA, só lendo o texto)
+    function ugcLerBriefingDados(texto) {
+      const saida = { conceito: '', cenario: '', luz: '', figurino: '', edicao: '', cores: [] };
+      const semAcentos = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+      const mapa = { conceito: 'conceito', cores: 'cores', cenario: 'cenario', luz: 'luz', figurino: 'figurino', 'figurino e beleza': 'figurino', edicao: 'edicao' };
+      const outros = /^(observacao principal|pode falar|nao pode falar|referencias)\s*:?\s*$/;
+      let atual = null;
+      String(texto || '').split('\n').forEach((bruta) => {
+        const linha = bruta.replace(/\*\*/g, '').replace(/^#+\s*/, '').trim();
+        if (!linha) return;
+        const m = linha.match(/^([^:]{3,22}?)\s*:\s*(.*)$/);
+        const chave = m ? mapa[semAcentos(m[1].trim())] : mapa[semAcentos(linha)];
+        if (chave) {
+          atual = chave;
+          const resto = m ? m[2].trim() : '';
+          if (resto) ugcBriefingAdicionar(saida, atual, resto);
+          return;
+        }
+        if (outros.test(semAcentos(linha.replace(/:$/, '')) + ':') || /^(observacao principal|pode falar|nao pode falar|referencias)\s*:/.test(semAcentos(linha))) { atual = null; return; }
+        if (atual) ugcBriefingAdicionar(saida, atual, linha);
+      });
+      return saida;
+    }
+
+    function ugcBriefingAdicionar(saida, chave, linha) {
+      const item = linha.replace(/^[-•*]\s*/, '').trim();
+      if (!item || /^n[aã]o informado\.?$/i.test(item) || /^\(.*\)$/.test(item)) return;
+      if (chave === 'cores') {
+        const hex = (item.match(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/) || [''])[0];
+        if (!hex) return;
+        const rotulo = item.replace(hex, '').replace(/[|:()\s-]+$/g, '').replace(/^[|:()\s-]+/g, '').trim();
+        saida.cores.push({ hex: hex.length === 4 ? '#' + hex.slice(1).split('').map((c) => c + c).join('') : hex.toLowerCase(), rotulo });
+      } else {
+        saida[chave] += (saida[chave] ? ' ' : '') + item;
+      }
+    }
+
+    function ugcPreencherPeloBriefing() {
+      const msg = document.getElementById('rt-briefing-msg');
+      const dados = ugcLerBriefingDados(document.getElementById('ugc-roteiro-briefing').value);
+      const preenchidos = [];
+      const campos = { conceito: 'ugc-roteiro-conceito', cenario: 'ugc-roteiro-direcao-cenario', luz: 'ugc-roteiro-direcao-luz', figurino: 'ugc-roteiro-direcao-figurino', edicao: 'ugc-roteiro-direcao-edicao' };
+      Object.keys(campos).forEach((k) => {
+        const el = document.getElementById(campos[k]);
+        if (dados[k] && !el.value.trim()) {
+          el.value = dados[k];
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          preenchidos.push(k === 'cenario' ? 'cenário' : k === 'edicao' ? 'edição' : k);
+        }
+      });
+      if (dados.cores.length && !ugcModalCores.some((c) => c.hex || c.rotulo)) {
+        ugcModalCores = dados.cores.slice(0, 8);
+        renderizarCoresModal();
+        preenchidos.push('cores');
+      }
+      msg.textContent = preenchidos.length
+        ? 'Preenchi: ' + preenchidos.join(', ') + '. Só entram campos que estavam vazios. Confira e clique em Salvar.'
+        : 'Não achei nada novo para preencher (ou os campos já têm texto). Use o prompt atualizado para o Claude devolver CONCEITO, CORES, CENÁRIO, LUZ, FIGURINO e EDIÇÃO.';
+    }
+
     function ugcMarcaPaginaLigar() {
+      document.getElementById('rt-briefing-preencher').addEventListener('click', ugcPreencherPeloBriefing);
       document.getElementById('ugc-roteiro-marca').addEventListener('change', ugcMarcaPaginaPreencher);
       document.getElementById('rt-ed-respostas-extra').addEventListener('click', async (ev) => {
         if (!ev.target.closest('#rt-ed-gancho-extra-ok') || !ugcRoteiroAbertoId) return;

@@ -77,11 +77,12 @@ export default {
     // o que a própria marca já respondeu neste roteiro
     let respostas: unknown[] = [];
     if (respostasAtivas) {
-      const r = await ctx.supabaseAdmin
-        .from("ugc_roteiro_respostas")
-        .select("cena_id, tipo, texto, autor, created_at")
-        .eq("roteiro_id", id)
-        .order("created_at", { ascending: true });
+      const buscarRespostas = (campos: string) =>
+        ctx.supabaseAdmin.from("ugc_roteiro_respostas").select(campos).eq("roteiro_id", id).order("created_at", { ascending: true });
+      // as respostas da Bruna (roteiro-respostas-bruna.sql) vêm com id e resposta_a; sem o SQL, volta ao básico
+      // deno-lint-ignore no-explicit-any
+      let r: any = await buscarRespostas("id, cena_id, tipo, texto, autor, created_at, resposta_a");
+      if (r.error?.code === "42703") r = await buscarRespostas("cena_id, tipo, texto, autor, created_at");
       if (r.error) respostasAtivas = false;
       else respostas = r.data || [];
     }

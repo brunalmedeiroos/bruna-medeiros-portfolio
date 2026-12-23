@@ -931,6 +931,10 @@
   .kit-motion div{ padding:10px 14px 12px; }
   .kit-motion b{ display:block; font-size:13.5px; }
   .kit-motion small{ display:block; margin-top:2px; color:var(--ink-45); font-size:12.5px; }
+  .ficha-enviado{ background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 14px; margin-top:10px; }
+  .ficha-enviado p{ margin:2px 0 0; font-size:14.5px; line-height:1.5; white-space:pre-wrap; }
+  .ficha-enviado-quem{ display:block; color:var(--ink-45); font-size:12px; }
+  .ficha-resposta-bruna{ margin:10px 0 0 14px; padding:8px 12px; border-left:3px solid var(--marca); background:rgba(0,0,0,.03); border-radius:6px; }
 </style>
 </head>
 <body>
@@ -1078,6 +1082,7 @@
     'Roteiro': 'Script', 'Roteiro cena a cena': 'Scene by scene script', 'Cena': 'Scene', 'Ação': 'Action', 'Enquadramento': 'Framing',
     'Texto na tela': 'On-screen text', 'O que fazer': 'What to do', 'Referência': 'Reference', 'Entregue': 'Delivered',
     'Aprovado': 'Approved', 'Ajustes pedidos': 'Changes requested', 'Aguardando sua resposta': 'Waiting for your answer',
+    'Bruna respondeu': 'Bruna replied',
     'Aprovar cena': 'Approve scene', '✓ Cena aprovada': '✓ Scene approved', 'Comentar': 'Comment', 'Sugerir outro texto': 'Suggest another text',
     'Enviar': 'Send', 'Cancelar': 'Cancel', 'Aprovada': 'Approved', 'Ajuste pedido': 'Change requested', 'Em revisão': 'In review',
     'Terminou de revisar?': 'Done reviewing?', 'Tudo certo com o roteiro?': 'All good with the script?',
@@ -1809,8 +1814,15 @@
         h += '<div class="ficha-resp"><textarea maxlength="2000" aria-label="' + (s.modo === 'sugestao' ? 'Seu texto sugerido' : 'Seu comentário') + '" placeholder="' + (s.modo === 'sugestao' ? 'Escreva como ficaria a fala' : 'Escreva seu comentário') + '">' + escapeHtml(s.texto) + '</textarea>' +
           '<div class="ficha-botoes"><button type="button" data-acao="enviar" class="cheio">Enviar</button><button type="button" data-acao="cancelar">Cancelar</button></div></div>';
       }
-      respostas.filter(function (r) { return r.cena_id === id; }).forEach(function (r) {
-        h += '<div class="ficha-enviado"><b>' + (r.tipo === 'sugestao' ? 'Texto sugerido' : 'Comentário') + (r.autor ? ' de ' + escapeHtml(r.autor) : '') + ':</b> ' + escapeHtml(r.texto) + '</div>';
+      respostas.filter(function (r) { return r.cena_id === id && r.tipo !== 'resposta'; }).forEach(function (r) {
+        var en = LANG === 'en';
+        var quem = r.autor ? escapeHtml(r.autor) + (en ? (r.tipo === 'sugestao' ? ' suggested a text' : ' commented') : (r.tipo === 'sugestao' ? ' sugeriu um texto' : ' comentou')) : (r.tipo === 'sugestao' ? (en ? 'Suggested text' : 'Texto sugerido') : (en ? 'Comment' : 'Comentário'));
+        h += '<div class="ficha-enviado"><small class="ficha-enviado-quem">' + quem + (r.created_at ? ' · ' + escapeHtml(dataHoraCurta(r.created_at)) : '') + '</small><p>' + escapeHtml(r.texto) + '</p>';
+        // sua resposta (da Bruna) aparece embaixo do comentário
+        respostas.filter(function (x) { return x.tipo === 'resposta' && x.resposta_a && x.resposta_a === r.id; }).forEach(function (x) {
+          h += '<div class="ficha-resposta-bruna"><small class="ficha-enviado-quem">' + (en ? 'Bruna replied' : 'Bruna respondeu') + (x.created_at ? ' · ' + escapeHtml(dataHoraCurta(x.created_at)) : '') + '</small><p>' + escapeHtml(x.texto) + '</p></div>';
+        });
+        h += '</div>';
       });
       if (s.erro) h += '<p class="ficha-erro">' + escapeHtml(s.erro) + '</p>';
       var acoes = artigo.querySelector('.ficha-acoes');

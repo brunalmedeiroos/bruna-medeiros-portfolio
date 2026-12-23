@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../painel-admin/css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261223d">
+<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261223e">
 <link rel="stylesheet" href="../painel-admin/css/planner.css?v=20261215a">
 <link rel="stylesheet" href="../painel-admin/css/gestao.css?v=20261215a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
@@ -9029,6 +9029,27 @@
       document.getElementById('rt-ed-cenas-lista').addEventListener('click', (e) => {
         const botao = e.target.closest('[data-aplicar], [data-resolver]');
         if (botao) ugcCliqueResposta(botao);
+        const responder = e.target.closest('[data-responder]');
+        if (responder) {
+          const form = document.querySelector('[data-form-resposta="' + responder.dataset.responder + '"]');
+          if (!form) return;
+          form.innerHTML = '<textarea rows="2" maxlength="2000" placeholder="Escreva sua resposta para a marca"></textarea><div class="rt-ed-acoes"><button type="button" class="cal-btn cal-btn-primario" data-enviar-resposta="' + escapeHtml(responder.dataset.responder) + '">Enviar resposta</button><button type="button" class="cal-btn" data-cancelar-resposta>Cancelar</button><span class="rt-ed-msg"></span></div>';
+          form.querySelector('textarea').focus();
+          return;
+        }
+        if (e.target.closest('[data-cancelar-resposta]')) { e.target.closest('.rt-resp-form').innerHTML = ''; return; }
+        const enviar = e.target.closest('[data-enviar-resposta]');
+        if (enviar) {
+          const form = enviar.closest('.rt-resp-form');
+          const texto = form.querySelector('textarea').value.trim();
+          if (!texto) return;
+          enviar.disabled = true;
+          ugcEnviarRespostaBruna(enviar.dataset.enviarResposta, texto).catch((err) => {
+            console.error('Erro ao responder a marca:', err);
+            enviar.disabled = false;
+            form.querySelector('.rt-ed-msg').textContent = 'Não deu. Falta rodar o roteiro-respostas-bruna.sql?';
+          });
+        }
       });
       document.getElementById('rt-ed-previa').addEventListener('click', ugcAbrirPrevia);
       document.getElementById('rt-previa-fechar').addEventListener('click', ugcFecharPrevia);
@@ -22060,11 +22081,33 @@ Antes de desistir de [resultado], vê isso.`;
     const ugcSeloSituacao = (situacao) =>
       situacao === 'aprovada' ? '<span class="rt-selo ok">Aprovada</span>' : situacao === 'ajuste' ? '<span class="rt-selo adj">Ajuste pedido</span>' : '<span class="rt-selo">Aguardando</span>';
 
+    // "26/11, 08:13": quando a marca (ou você) escreveu
+    function ugcQuandoResposta(iso) {
+      const d = new Date(iso);
+      if (isNaN(d)) return '';
+      return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ', ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    // Responder um comentário da marca: a resposta aparece embaixo do comentário, na página dela (roteiro-respostas-bruna.sql)
+    async function ugcEnviarRespostaBruna(respostaAId, texto) {
+      const original = ugcRoteiroRespostas.find((r) => r.id === respostaAId);
+      if (!original) return;
+      const { data, error } = await Auth.sb
+        .from('ugc_roteiro_respostas')
+        .insert({ roteiro_id: original.roteiro_id, cena_id: original.cena_id, tipo: 'resposta', texto, autor: 'Bruna', resposta_a: original.id })
+        .select()
+        .single();
+      if (error) throw error;
+      ugcRoteiroRespostas.push(data);
+      const bloco = ugcRoteiroBlocos.find((b) => b.id === original.cena_id);
+      if (bloco) ugcRenderizarRespostasDoBloco(bloco);
+    }
+
     function ugcRenderizarRespostasDoBloco(b) {
       const caixa = document.getElementById('rt-b-resp-' + b.id);
       if (!caixa) return;
       const situacao = ugcRoteiroSituacoes[b.id];
-      const lista = ugcRoteiroRespostas.filter((r) => r.cena_id === b.id);
+      const lista = ugcRoteiroRespostas.filter((r) => r.cena_id === b.id && r.tipo !== 'resposta');
       if (!situacao && !lista.length) {
         caixa.innerHTML = '';
         return;
@@ -22073,15 +22116,21 @@ Antes de desistir de [resultado], vê isso.`;
         `<div class="rt-resp-topo">${ugcSeloSituacao(situacao)}${situacao === 'aprovada' ? '<span class="rt-ed-msg">A marca aprovou: melhor não mudar o texto desta cena.</span>' : ''}</div>` +
         lista
           .map((r) => {
-            const quem = `${r.tipo === 'sugestao' ? 'Texto sugerido' : 'Comentário'}${r.autor ? ' de ' + escapeHtml(r.autor) : ''}`;
+            const quando = r.created_at ? ' · ' + escapeHtml(ugcQuandoResposta(r.created_at)) : '';
+            const quem = `${r.autor ? escapeHtml(r.autor) + (r.tipo === 'sugestao' ? ' sugeriu um texto' : ' comentou') : r.tipo === 'sugestao' ? 'Texto sugerido' : 'Comentário'}${quando}`;
+            const respostasBruna = ugcRoteiroRespostas
+              .filter((x) => x.tipo === 'resposta' && x.resposta_a === r.id)
+              .map((x) => `<div class="rt-resp-bruna"><small>Você respondeu${x.created_at ? ' · ' + escapeHtml(ugcQuandoResposta(x.created_at)) : ''}</small><p>${escapeHtml(x.texto)}</p></div>`)
+              .join('');
+            const responder = `<button type="button" class="cal-btn" data-responder="${escapeHtml(r.id)}">Responder</button>`;
             const botoes = r.resolvida_em
-              ? '<span class="rt-ed-msg">Resolvido</span>'
-              : `${r.tipo === 'sugestao' ? `<button type="button" class="cal-btn" data-aplicar="${escapeHtml(r.id)}">Aplicar sugestão</button>` : ''}<button type="button" class="cal-btn" data-resolver="${escapeHtml(r.id)}">Marcar como resolvido</button>`;
+              ? '<span class="rt-ed-msg">Resolvido</span>' + responder
+              : `${r.tipo === 'sugestao' ? `<button type="button" class="cal-btn" data-aplicar="${escapeHtml(r.id)}">Aplicar sugestão</button>` : ''}${responder}<button type="button" class="cal-btn" data-resolver="${escapeHtml(r.id)}">Marcar como resolvido</button>`;
             if (r.tipo === 'sugestao' && !r.resolvida_em) {
               const atual = String(b.fala || '').trim();
-              return `<div class="rt-resp"><p><b>${quem}</b></p><div class="rt-resp-comp"><div><small>Texto atual</small><p>${atual ? escapeHtml(atual) : '(sem fala)'}</p></div><div><small>Sugestão da marca</small><p>${escapeHtml(r.texto)}</p></div></div><div class="rt-ed-acoes">${botoes}</div></div>`;
+              return `<div class="rt-resp"><p><b>${quem}</b></p><div class="rt-resp-comp"><div><small>Texto atual</small><p>${atual ? escapeHtml(atual) : '(sem fala)'}</p></div><div><small>Sugestão da marca</small><p>${escapeHtml(r.texto)}</p></div></div>${respostasBruna}<div class="rt-ed-acoes">${botoes}</div><div class="rt-resp-form" data-form-resposta="${escapeHtml(r.id)}"></div></div>`;
             }
-            return `<div class="rt-resp${r.resolvida_em ? ' resolvida' : ''}"><p><b>${quem}:</b> ${escapeHtml(r.texto)}</p><div class="rt-ed-acoes">${botoes}</div></div>`;
+            return `<div class="rt-resp${r.resolvida_em ? ' resolvida' : ''}"><p><b>${quem}:</b> ${escapeHtml(r.texto)}</p>${respostasBruna}<div class="rt-ed-acoes">${botoes}</div><div class="rt-resp-form" data-form-resposta="${escapeHtml(r.id)}"></div></div>`;
           })
           .join('');
     }
@@ -22112,7 +22161,7 @@ Antes de desistir de [resultado], vê isso.`;
           const qtdExtra = ugcRoteiroGanchoExtraDetalhe.qtd;
           h += `<p><b>A marca pediu ${qtdExtra ? qtdExtra + (qtdExtra === 1 ? ' gancho extra' : ' ganchos extras') : 'um gancho extra'}</b> em ${escapeHtml(formatarDataHora(new Date(ugcRoteiroGanchoExtra)))}.${ugcRoteiroGanchoExtraDetalhe.obs ? ' Comentário: “' + escapeHtml(ugcRoteiroGanchoExtraDetalhe.obs) + '”.' : ''} Serviço à parte. <button type="button" class="cal-btn" id="rt-ed-gancho-extra-ok">Pedido atendido</button></p>`;
         }
-        ugcRoteiroRespostas.filter((r) => !r.cena_id).forEach((r) => {
+        ugcRoteiroRespostas.filter((r) => !r.cena_id && r.tipo !== 'resposta').forEach((r) => {
           h += `<p><b>Comentário geral${r.autor ? ' de ' + escapeHtml(r.autor) : ''}:</b> ${escapeHtml(r.texto)}</p>`;
         });
         extra.innerHTML = h;

@@ -70,7 +70,9 @@ export default {
 
     const CENAS = "ordem, fala, o_que_fazer, tipo_cena, descricao_cena, faixa_tempo, funcao_cena, referencias_imagens";
     const buscarCenas = (campos: string) => ctx.supabaseAdmin.from("ugc_roteiro_cenas").select(campos).eq("roteiro_id", id).order("ordem", { ascending: true });
-    let respostaCenas = await buscarCenas(CENAS + ", id, enquadramento, broll, texto_tela, status_marca");
+    // intenção de cada cena (roteiro-cena-intencao.sql); sem o SQL, volta ao básico
+    let respostaCenas = await buscarCenas(CENAS + ", id, enquadramento, broll, texto_tela, status_marca, intencao");
+    if (respostaCenas.error?.code === "42703") respostaCenas = await buscarCenas(CENAS + ", id, enquadramento, broll, texto_tela, status_marca");
     // sem roteiro-respostas.sql a ficha aparece só pra leitura
     let respostasAtivas = !respostaCenas.error;
     if (respostaCenas.error?.code === "42703") respostaCenas = await buscarCenas(CENAS + ", id, enquadramento, broll, texto_tela");

@@ -966,6 +966,7 @@
   .ficha-obrig li.ok{ border-color:#3f7d5c; background:#f6fbf8; }
   .ficha-obrig-marca{ flex:0 0 auto; width:18px; text-align:center; font-weight:700; color:var(--ink-45); }
   .ficha-obrig li.ok .ficha-obrig-marca{ color:#3f7d5c; }
+  .ficha-intencao{ background:rgba(var(--marca-rgb),.12); color:var(--marca-texto-sobre-branco); font-style:italic; }
 </style>
 </head>
 <body>
@@ -1114,7 +1115,7 @@
     'Roteiro': 'Script', 'Roteiro cena a cena': 'Scene by scene script', 'Cena': 'Scene', 'Ação': 'Action', 'Enquadramento': 'Framing',
     'Texto na tela': 'On-screen text', 'O que fazer': 'What to do', 'Referência': 'Reference', 'Entregue': 'Delivered',
     'Aprovado': 'Approved', 'Ajustes pedidos': 'Changes requested', 'Aguardando sua resposta': 'Waiting for your answer',
-    'Bruna respondeu': 'Bruna replied', 'Pontos a alinhar': 'Points to align', 'Obrigatórios da marca': 'Brand requirements', 'Tela': 'On screen', 'Fala': 'Line', 'Texto na tela': 'On-screen text',
+    'Bruna respondeu': 'Bruna replied', 'Pontos a alinhar': 'Points to align', 'Obrigatórios da marca': 'Brand requirements', 'cúmplice': 'knowing', 'séria': 'serious', 'animada': 'upbeat', 'firme': 'firm', 'curiosa': 'curious', 'surpresa': 'surprised', 'calma': 'calm', 'empolgada': 'excited', 'confidente': 'confiding', 'engraçada': 'funny', 'Tela': 'On screen', 'Fala': 'Line', 'Texto na tela': 'On-screen text',
     'Aprovar cena': 'Approve scene', '✓ Cena aprovada': '✓ Scene approved', 'Comentar': 'Comment', 'Sugerir outro texto': 'Suggest another text',
     'Enviar': 'Send', 'Cancelar': 'Cancel', 'Aprovada': 'Approved', 'Ajuste pedido': 'Change requested', 'Em revisão': 'In review',
     'Terminou de revisar?': 'Done reviewing?', 'Tudo certo com o roteiro?': 'All good with the script?',
@@ -1151,7 +1152,7 @@
   function traduzirTexto(t) {
     var base = t.trim();
     if (!base) return t;
-    var novo = EN[base];
+    var novo = EN[base] !== undefined ? EN[base] : EN[base.toLowerCase()];
     if (novo === undefined) {
       for (var i = 0; i < EN_REGRAS.length; i++) {
         var m = EN_REGRAS[i][0].exec(base);
@@ -1588,7 +1589,8 @@
       return (
         '<article class="ficha-cena" data-cena="' + e(c.id || '') + '">' +
         '<div class="ficha-cena-topo"><span class="ficha-cena-n">' + String(i + 1).padStart(2, '0') + '</span>' +
-        (tem(tempo) ? '<span class="ficha-pilula">' + e(tempo) + '</span>' : '') + '</div>' +
+        (tem(tempo) ? '<span class="ficha-pilula">' + e(tempo) + '</span>' : '') +
+        (tem(c.intencao) ? '<span class="ficha-pilula ficha-intencao">' + e(c.intencao) + '</span>' : '') + '</div>' +
         '<div class="ficha-cena-corpo' + ((c.referencias_imagens || []).some(function (f) { return f && (f.url || typeof f === 'string'); }) ? ' com-fotos' : '') + '">' +
         '<div class="ficha-cena-texto">' +
         (tem(c.fala) ? '<div class="ficha-linha"><span class="ficha-rot">Fala</span><p class="ficha-fala">' + e(c.fala) + '</p></div>' : '') +

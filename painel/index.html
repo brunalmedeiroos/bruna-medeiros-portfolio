@@ -23404,7 +23404,13 @@ Antes de desistir de [resultado], vê isso.`;
             await Promise.all(
               ugcRoteiroBlocos.map((b) =>
                 Auth.sb.from('ugc_roteiro_cenas').update({ intencao: (b.intencao || '').trim() || null }).eq('id', b.id).then(({ error }) => {
-                  if (error) console.error('Intenção da cena não gravada (roteiro-cena-intencao.sql rodado?):', error.message);
+                  if (error) {
+                    console.error('Intenção da cena não gravada (roteiro-cena-intencao.sql rodado?):', error.message);
+                    if (!window.__avisouIntencao) {
+                      window.__avisouIntencao = true;
+                      alert('O roteiro foi salvo, mas a intenção das cenas não. Motivo: ' + error.message + '. Confira se o arquivo roteiro-cena-intencao.sql foi rodado no Supabase.');
+                    }
+                  }
                 })
               )
             );

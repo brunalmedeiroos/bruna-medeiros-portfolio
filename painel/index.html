@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../painel-admin/css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261223l">
+<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261223m">
 <link rel="stylesheet" href="../painel-admin/css/planner.css?v=20261215a">
 <link rel="stylesheet" href="../painel-admin/css/gestao.css?v=20261215a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
@@ -3346,6 +3346,15 @@
               <button type="button" class="cal-btn" id="rt-briefing-preencher">Preencher conceito, cores e direção</button>
               <span class="rt-ed-desc" id="rt-briefing-msg" aria-live="polite"></span>
             </div>
+            <details class="rt-id-detalhes">
+              <summary>Puxar da identidade visual da marca</summary>
+              <p class="rt-ed-desc">Cole o texto da identidade visual (o que o Claude devolveu, ou copiado do PDF). Eu acho o conceito, as cores (códigos #...) e a direção de cenário, luz, figurino e edição. Só entram campos que estão vazios.</p>
+              <textarea id="rt-id-texto" rows="7" aria-label="Texto da identidade visual" placeholder="Cole aqui o texto da identidade visual da marca."></textarea>
+              <div class="rt-marca-pg-acoes">
+                <button type="button" class="cal-btn" id="rt-id-preencher">Preencher pela identidade</button>
+                <span class="rt-ed-desc" id="rt-id-msg" aria-live="polite"></span>
+              </div>
+            </details>
           </div>
         </section>
 
@@ -23086,10 +23095,12 @@ Antes de desistir de [resultado], vê isso.`;
     }
 
     // Lê as seções CONCEITO, CORES, CENÁRIO, LUZ, FIGURINO e EDIÇÃO do que o Claude devolveu (sem IA, só lendo o texto)
-    function ugcLerBriefingDados(texto) {
+    function ugcLerBriefingDados(texto, identidade) {
       const saida = { conceito: '', cenario: '', luz: '', figurino: '', edicao: '', cores: [] };
       const semAcentos = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-      const mapa = { conceito: 'conceito', cores: 'cores', cenario: 'cenario', luz: 'luz', figurino: 'figurino', 'figurino e beleza': 'figurino', edicao: 'edicao' };
+      const mapa = { conceito: 'conceito', cores: 'cores', cenario: 'cenario', luz: 'luz', figurino: 'figurino', 'figurino e beleza': 'figurino', edicao: 'edicao',
+        essencia: 'conceito', 'conceito da marca': 'conceito', posicionamento: 'conceito', 'ideia central': 'conceito', 'paleta de cores': 'cores', paleta: 'cores', 'cores da marca': 'cores',
+        ambiente: 'cenario', 'cenario e ambiente': 'cenario', iluminacao: 'luz', roupas: 'figurino', estilo: 'figurino', 'edicao e ritmo': 'edicao', ritmo: 'edicao' };
       const outros = /^(observacao principal|pode falar|nao pode falar|referencias)\s*:?\s*$/;
       let atual = null;
       String(texto || '').split('\n').forEach((bruta) => {
@@ -23104,8 +23115,19 @@ Antes de desistir de [resultado], vê isso.`;
           return;
         }
         if (outros.test(semAcentos(linha.replace(/:$/, '')) + ':') || /^(observacao principal|pode falar|nao pode falar|referencias)\s*:/.test(semAcentos(linha))) { atual = null; return; }
+        // na identidade visual há títulos que não conheço: eles encerram a seção em andamento
+        if (identidade && (/^#{1,4}\s/.test(bruta.trim()) || (/^[^:]{3,40}:\s*$/.test(linha) && !/#[0-9a-f]{3}/i.test(linha)))) { atual = null; return; }
         if (atual) ugcBriefingAdicionar(saida, atual, linha);
       });
+      if (identidade && !saida.cores.length) {
+        // sem seção de cores: pega qualquer linha com código hex
+        String(texto || '').split('\n').forEach((l) => {
+          const limpa = l.replace(/\*\*/g, '').trim();
+          const achados = limpa.match(/#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b/g) || [];
+          if (achados.length < 2) return ugcBriefingAdicionar(saida, 'cores', limpa);
+          achados.forEach((h) => ugcBriefingAdicionar(saida, 'cores', h));
+        });
+      }
       return saida;
     }
 
@@ -23122,9 +23144,10 @@ Antes de desistir de [resultado], vê isso.`;
       }
     }
 
-    function ugcPreencherPeloBriefing() {
-      const msg = document.getElementById('rt-briefing-msg');
-      const dados = ugcLerBriefingDados(document.getElementById('ugc-roteiro-briefing').value);
+    function ugcPreencherPeloBriefing(origem) {
+      const daIdentidade = origem === 'identidade';
+      const msg = document.getElementById(daIdentidade ? 'rt-id-msg' : 'rt-briefing-msg');
+      const dados = ugcLerBriefingDados(document.getElementById(daIdentidade ? 'rt-id-texto' : 'ugc-roteiro-briefing').value, daIdentidade);
       const preenchidos = [];
       const campos = { conceito: 'ugc-roteiro-conceito', cenario: 'ugc-roteiro-direcao-cenario', luz: 'ugc-roteiro-direcao-luz', figurino: 'ugc-roteiro-direcao-figurino', edicao: 'ugc-roteiro-direcao-edicao' };
       Object.keys(campos).forEach((k) => {
@@ -23142,11 +23165,14 @@ Antes de desistir de [resultado], vê isso.`;
       }
       msg.textContent = preenchidos.length
         ? 'Preenchi: ' + preenchidos.join(', ') + '. Só entram campos que estavam vazios. Confira e clique em Salvar.'
-        : 'Não achei nada novo para preencher (ou os campos já têm texto). Use o prompt atualizado para o Claude devolver CONCEITO, CORES, CENÁRIO, LUZ, FIGURINO e EDIÇÃO.';
+        : daIdentidade
+          ? 'Não achei nada novo (ou os campos já têm texto). Procuro títulos como Conceito, Cores, Cenário, Luz, Figurino e Edição, e códigos de cor como #A1B2C3.'
+          : 'Não achei nada novo para preencher (ou os campos já têm texto). Use o prompt atualizado para o Claude devolver CONCEITO, CORES, CENÁRIO, LUZ, FIGURINO e EDIÇÃO.';
     }
 
     function ugcMarcaPaginaLigar() {
-      document.getElementById('rt-briefing-preencher').addEventListener('click', ugcPreencherPeloBriefing);
+      document.getElementById('rt-briefing-preencher').addEventListener('click', () => ugcPreencherPeloBriefing());
+      document.getElementById('rt-id-preencher').addEventListener('click', () => ugcPreencherPeloBriefing('identidade'));
       document.getElementById('ugc-roteiro-marca').addEventListener('change', ugcMarcaPaginaPreencher);
       document.getElementById('rt-ed-respostas-extra').addEventListener('click', async (ev) => {
         if (!ev.target.closest('#rt-ed-gancho-extra-ok') || !ugcRoteiroAbertoId) return;

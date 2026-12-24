@@ -3354,6 +3354,7 @@
             <p class="dash-aviso" id="rt-briefing-aviso" hidden>Falta rodar o arquivo roteiro-briefing.sql no Supabase para guardar o briefing de cada roteiro.</p>
             <textarea id="ugc-roteiro-briefing" rows="9" aria-label="Briefing deste roteiro" placeholder="Cole aqui o que o Claude devolver: observação principal, o que pode e não pode falar e as referências."></textarea>
             <div class="rt-marca-pg-acoes">
+              <button type="button" class="cal-btn cal-btn-primario" id="rt-claude-abrir">Criar roteiro no Claude</button>
               <button type="button" class="cal-btn" id="rt-briefing-prompt">Copiar prompt</button>
               <button type="button" class="cal-btn" id="rt-briefing-preencher">Preencher conceito, cores e direção</button>
               <span class="rt-ed-desc" id="rt-briefing-msg" aria-live="polite"></span>
@@ -23278,6 +23279,17 @@ Antes de desistir de [resultado], vê isso.`;
     function ugcMarcaPaginaLigar() {
       document.getElementById('rt-briefing-preencher').addEventListener('click', () => ugcPreencherPeloBriefing());
       document.getElementById('rt-id-preencher').addEventListener('click', () => ugcPreencherPeloBriefing('identidade'));
+      // abre o chat do Claude com a conversa pronta: marca, produto e as 5 perguntas
+      document.getElementById('rt-claude-abrir').addEventListener('click', () => {
+        const marca = document.getElementById('ugc-roteiro-marca').value.trim() || '[marca]';
+        const produto = document.getElementById('ugc-roteiro-produto').value.trim() || '[produto]';
+        const destino = document.getElementById('ugc-roteiro-destino').value;
+        const onde = destino === 'anuncio' ? ' Vai rodar como anúncio da marca.' : destino === 'organico' ? ' Vai rodar no meu perfil (orgânico).' : '';
+        const texto = 'Use a skill roteiro-ugc. Vou criar um roteiro para a marca ' + marca + ', produto ' + produto + '.' + onde +
+          ' Antes do roteiro, me faça as 5 perguntas, uma de cada vez: 1) qual é a dor, 2) qual é a solução (2 ou 3 diferenciais), 3) qual é a ação, 4) o que ela já sabe, 5) o que ela não sabe.' +
+          ' Depois escreva 5 ganchos, um de cada tipo (dor direta, filtro, dado, confissão e quebra), para eu escolher 2 para mandar à marca. Se fizer sentido, sugira um formato de vídeo, sem obrigar.';
+        window.open('https://claude.ai/new?q=' + encodeURIComponent(texto), '_blank', 'noopener');
+      });
       document.getElementById('ugc-roteiro-marca').addEventListener('change', ugcMarcaPaginaPreencher);
       document.getElementById('rt-ed-respostas-extra').addEventListener('click', async (ev) => {
         if (!ev.target.closest('#rt-ed-gancho-extra-ok') || !ugcRoteiroAbertoId) return;

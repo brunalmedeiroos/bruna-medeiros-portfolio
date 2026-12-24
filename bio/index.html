@@ -53,7 +53,7 @@ svg{ display:block; }
 :focus-visible{ outline:3px solid var(--butter); outline-offset:3px; }
 
 /* ===================== LAYOUT (celular primeiro) ===================== */
-.page{ width:100%; max-width:480px; margin:0 auto; position:relative; padding-bottom:calc(28px + env(safe-area-inset-bottom)); }
+.page{ display:flex; flex-direction:column; width:100%; max-width:480px; margin:0 auto; position:relative; padding-bottom:calc(28px + env(safe-area-inset-bottom)); }
 
 /* ---------- perfil ---------- */
 .profile{ position:relative; padding-top:350px; text-align:center; }
@@ -163,21 +163,21 @@ svg{ display:block; }
 
 /* ===================== DESKTOP ===================== */
 @media (min-width:900px){
-  body{ background:#6b5a50; }
+  body{ background:#6b5a50; position:relative; }
   body::before{
-    content:""; position:fixed; inset:0; z-index:-2;
+    content:""; position:absolute; inset:0; z-index:-2;
     background:url('assets/fundo.jpg') center / cover no-repeat;
   }
   body::after{
-    content:""; position:fixed; inset:0; z-index:-1;
+    content:""; position:absolute; inset:0; z-index:-1;
     background:linear-gradient(110deg, rgba(59,74,107,.62) 0%, rgba(92,110,145,.28) 48%, rgba(75,57,53,.38) 100%);
   }
   .page{
     max-width:1120px; padding:48px 28px 56px; display:grid; grid-template-columns:minmax(300px,.8fr) minmax(0,1.5fr);
-    gap:28px; align-items:start;
+    gap:14px 28px; align-items:start;
   }
   .profile{
-    position:sticky; top:32px; padding:34px 28px 30px; border-radius:30px;
+    padding:34px 28px 30px; border-radius:30px;
     background:linear-gradient(170deg, #667aa0 0%, var(--blue-dark) 45%, #4d5d7f 100%);
     color:#f1f1f1; border:1px solid rgba(245,225,180,.35); box-shadow:0 30px 70px rgba(30,40,70,.4);
   }
@@ -215,12 +215,11 @@ svg{ display:block; }
   .card.featured h3{ font-size:1.55rem; }
   .card.featured p{ font-size:.88rem; }
   .card h3{ font-size:1.25rem; }
-  .profile{ grid-row:1 / span 2; }
-  .contact{ grid-column:2; margin:0; padding:26px; }
-  .contact-list{ display:grid; grid-template-columns:1fr 1fr; }
+  .profile{ grid-column:1; grid-row:1; }
+  .contact{ grid-column:1; grid-row:2; margin:0; padding:22px 20px 20px; }
+  .offers{ grid-column:2; grid-row:1 / span 2; }
   .footer{ grid-column:1 / -1; color:rgba(255,255,255,.85); text-shadow:0 1px 8px rgba(20,30,60,.5); }
 }
-@media (min-width:900px) and (max-height:700px){ .profile{ position:relative; top:0; } }
 
 /* ===================== CHAT ===================== */
 .modal{

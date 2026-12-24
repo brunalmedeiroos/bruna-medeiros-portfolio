@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../painel-admin/css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261224c">
+<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261224d">
 <link rel="stylesheet" href="../painel-admin/css/planner.css?v=20261215a">
 <link rel="stylesheet" href="../painel-admin/css/gestao.css?v=20261215a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
@@ -3220,6 +3220,24 @@
           <button type="button" id="instagram-modal-automacao-excluir" class="cal-btn pl-btn-excluir" data-i18n="excluir">Excluir</button>
           <button type="button" id="instagram-modal-automacao-salvar" class="cal-btn cal-btn-primario" data-i18n="salvar">Salvar</button>
         </div>
+      </div>
+    </div>
+
+    <!-- Proposta e moodboard -->
+    <div id="ugc-proposta-overlay" class="pl-modal-overlay" hidden>
+      <div class="pl-modal">
+        <div class="pl-modal-topo">
+          <span class="pl-modal-titulo-fixo" id="ugc-proposta-titulo-janela">Proposta</span>
+          <button id="ugc-proposta-fechar" class="cal-btn cal-btn-icon" type="button" aria-label="Fechar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div id="ugc-proposta-corpo" class="rt-prop-form"></div>
+        <p class="rt-ed-desc" id="ugc-proposta-msg" aria-live="polite"></p>
+        <div class="cal-form-acoes">
+          <button type="button" id="ugc-proposta-salvar" class="cal-btn cal-btn-primario">Salvar</button>
+        </div>
+        <input type="file" accept="image/*" hidden id="ugc-proposta-arquivo" multiple>
       </div>
     </div>
 
@@ -8982,6 +9000,7 @@
       document.getElementById('rt-conferir-caixa').addEventListener('click', (e) => { if (e.target.closest('[data-conferir-fechar]')) e.currentTarget.hidden = true; });
       ugcNovaMarcaLigar();
       ugcBibliotecaLigar();
+      ugcPropostaLigar();
       ugcPdfLigar();
       ugcTelaMarcaLigar();
       document.getElementById('ugc-roteiros-busca').addEventListener('input', (e) => {
@@ -19060,6 +19079,7 @@ Antes de desistir de [resultado], vê isso.`;
         renderizarUGC();
         ugcCarregarRespostasTodas();
         ugcCarregarMarcaPaginas();
+        ugcCarregarPropostas();
       } catch (err) {
         console.error('Erro ao carregar UGC/Publi:', err);
       }
@@ -22453,6 +22473,8 @@ Antes de desistir de [resultado], vê isso.`;
           : '<p class="rt-ed-desc">Nenhuma campanha ainda. Clique em + Nova campanha: ela já entra com o nome da marca e o contato.</p>') +
         '</div>';
 
+      h += ugcPropostasHtml(ugcTelaMarcaChave);
+
       if (!roteiros.length) {
         h += '<p class="texto-vazio">Esta marca ainda não tem roteiro. Use o botão + Roteiro dentro de uma campanha.</p>';
       } else {
@@ -22779,6 +22801,201 @@ Antes de desistir de [resultado], vê isso.`;
       ugcPrazosInfoEditor();
     }
 
+    // ---- Propostas e moodboard (página com link próprio para a marca) ----
+    let ugcPropostas = [];
+    let ugcPropostasOk = null;
+    let ugcPropostaAberta = null; // linha em edição (null = nova)
+    let ugcPropFotos = [];
+    let ugcPropTrab = [];
+    let ugcPropSobreFoto = '';
+    let ugcPropUploadAlvo = '';
+    const ugcLinkProposta = (pr) => 'https://brunamedeiros.com/proposta/?p=' + pr.token;
+
+    async function ugcCarregarPropostas() {
+      try {
+        const { data, error } = await Auth.sb.from('ugc_propostas').select('*').order('created_at', { ascending: false });
+        if (error) throw error;
+        ugcPropostas = data || [];
+        ugcPropostasOk = true;
+      } catch (err) {
+        console.error('Propostas ainda não disponíveis (proposta-marca.sql):', err);
+        ugcPropostas = [];
+        ugcPropostasOk = false;
+      }
+      if (ugcTelaMarcaChave) ugcRenderizarTelaMarca();
+    }
+
+    function ugcPropostasHtml(chave) {
+      const itens = ugcPropostas.filter((x) => x.marca_chave === chave);
+      return '<div class="rt-tela-cartao"><div class="rt-camp-topo"><h3>Moodboard e propostas</h3><button type="button" class="cal-btn"' + (ugcPropostasOk === false ? ' disabled' : '') + ' data-prop-nova>+ Nova proposta</button></div>' +
+        (ugcPropostasOk === false ? '<p class="dash-aviso">Falta rodar o arquivo proposta-marca.sql no Supabase (e publicar a função proposta-publica).</p>' : '') +
+        (itens.length
+          ? itens.map((x) => '<div class="rt-camp-linha"><div><b>' + escapeHtml(x.titulo || x.marca || 'Proposta') + '</b><span>' + (x.tipo === 'plataforma' ? 'Plataforma, sem preço' : 'Marca de fora, com investimento') + ' · ' +
+              (x.aberturas ? 'aberta ' + x.aberturas + 'x' + (x.ultima_abertura ? ', última em ' + ugcDataHoraCurta(x.ultima_abertura) : '') : 'ainda não abriu') + '</span></div>' +
+              '<div class="rt-camp-acoes"><button type="button" class="cal-btn" data-prop-link="' + escapeHtml(x.id) + '">Copiar link</button><button type="button" class="cal-btn" data-prop-editar="' + escapeHtml(x.id) + '">Editar</button><button type="button" class="cal-btn" data-prop-excluir="' + escapeHtml(x.id) + '">Excluir</button></div></div>').join('')
+          : '<p class="rt-ed-desc">Nenhuma proposta ainda. Crie uma para mandar o moodboard e a proposta da campanha num link só.</p>') +
+        '</div>';
+    }
+
+    function ugcPropCampo(id, rotulo, tipo, valor, dica) {
+      const v = escapeHtml(valor || '');
+      const campo = tipo === 'area' ? '<textarea id="' + id + '" rows="3" placeholder="' + escapeHtml(dica || '') + '">' + v + '</textarea>' : '<input type="text" id="' + id + '" value="' + v + '" placeholder="' + escapeHtml(dica || '') + '">';
+      return '<div class="cal-form-campo"><label for="' + id + '">' + rotulo + '</label>' + campo + '</div>';
+    }
+
+    function ugcPropRenderMidia() {
+      const f = document.getElementById('pp-fotos');
+      if (!f) return;
+      f.innerHTML = ugcPropFotos.map((x, i) => '<span class="rt-foto-mini"><img src="' + escapeHtml(x.url) + '" alt=""><button type="button" data-pp-foto-del="' + i + '" aria-label="Remover foto">×</button></span>').join('');
+      document.getElementById('pp-sobre-foto').innerHTML = ugcPropSobreFoto ? '<span class="rt-foto-mini"><img src="' + escapeHtml(ugcPropSobreFoto) + '" alt=""><button type="button" data-pp-sobre-del aria-label="Remover foto">×</button></span>' : '';
+      document.getElementById('pp-trabalhos').innerHTML = ugcPropTrab.map((x, i) => '<div class="rt-prop-trab"><span class="rt-foto-mini"><img src="' + escapeHtml(x.url) + '" alt=""><button type="button" data-pp-trab-del="' + i + '" aria-label="Remover">×</button></span><input type="url" data-pp-trab-link="' + i + '" placeholder="Link do vídeo (opcional)" value="' + escapeHtml(x.link || '') + '"></div>').join('');
+    }
+
+    function ugcAbrirProposta(pr) {
+      ugcPropostaAberta = pr || null;
+      const d = (pr && pr.dados) || {};
+      const marca = ugcNomeDaMarcaTela();
+      const pagina = ugcPaginaDaMarca(marca) || {};
+      ugcPropFotos = (d.fotos || []).map((x) => ({ ...x }));
+      ugcPropTrab = (d.trabalhos || []).map((x) => ({ ...x }));
+      ugcPropSobreFoto = d.sobre_mim_foto || '';
+      const sobrePadrao = pr ? d.sobre_mim : localStorage.getItem('prop-sobre-mim') || '';
+      const tipo = pr ? pr.tipo : 'marca';
+      document.getElementById('ugc-proposta-titulo-janela').textContent = pr ? 'Editar proposta' : 'Nova proposta · ' + marca;
+      document.getElementById('ugc-proposta-corpo').innerHTML =
+        '<div class="cal-form-campo"><label for="pp-tipo">Para quem é</label><select id="pp-tipo"><option value="marca"' + (tipo === 'marca' ? ' selected' : '') + '>Marca de fora (com investimento)</option><option value="plataforma"' + (tipo === 'plataforma' ? ' selected' : '') + '>Plataforma (sem preço)</option></select></div>' +
+        ugcPropCampo('pp-titulo', 'Título da capa', 'texto', pr ? pr.titulo : marca, 'Nome da marca') +
+        '<div class="cal-form-campo"><label>Fotos do moodboard <small>(até 6)</small></label><div class="rt-fotos-mini" id="pp-fotos"></div><button type="button" class="cal-btn" data-pp-subir="fotos">+ Adicionar fotos</button></div>' +
+        '<div class="cal-form-campo"><label><input type="checkbox" id="pp-mostrar-sobre"' + (d.mostrar_sobre === false ? '' : ' checked') + '> Mostrar "Sobre mim"</label></div>' +
+        ugcPropCampo('pp-sobre', 'Sobre mim', 'area', sobrePadrao, 'Uma apresentação curta. Fica guardada para as próximas propostas.') +
+        '<div class="cal-form-campo"><label>Foto do "Sobre mim"</label><div class="rt-fotos-mini" id="pp-sobre-foto"></div><button type="button" class="cal-btn" data-pp-subir="sobre">Escolher foto</button></div>' +
+        ugcPropCampo('pp-ideia', 'A ideia (o gancho, sem a estrutura do roteiro)', 'texto', d.ideia, 'Ex: Qual foi a última vez que você teve um momento só seu?') +
+        ugcPropCampo('pp-produto', 'Produto', 'texto', d.produto, '') +
+        ugcPropCampo('pp-objetivo', 'Objetivo', 'area', d.objetivo, 'O que o vídeo precisa fazer pela marca') +
+        ugcPropCampo('pp-proposta', 'Minha proposta', 'area', d.proposta, 'Como eu faria o vídeo') +
+        ugcPropCampo('pp-entregaveis', 'Entregáveis (um por linha)', 'area', d.entregaveis, '1 vídeo UGC vertical, de 30 a 40 s\nVersão convencional e legendada\n1 rodada de ajuste') +
+        ugcPropCampo('pp-prazos', 'Prazo (um por linha)', 'area', pr ? d.prazos : 'Roteiro em 3 dias após o briefing\nVídeo em 5 dias após a aprovação', '') +
+        ugcPropCampo('pp-estetica', 'Estética e produção (um por linha, opcional)', 'area', d.estetica, 'Edição clean, com atenção à estética da marca') +
+        '<div class="cal-form-campo"><label>Conheça meu trabalho <small>(capas dos seus vídeos, com link opcional)</small></label><div id="pp-trabalhos"></div><button type="button" class="cal-btn" data-pp-subir="trabalhos">+ Adicionar capas</button></div>' +
+        '<div id="pp-bloco-invest">' +
+        ugcPropCampo('pp-invest-itens', 'Investimento: o que está incluso (um por linha)', 'area', d.investimento_itens, 'Roteirização estratégica\nCaptação profissional\nEdição e finalização') +
+        ugcPropCampo('pp-valor', 'Valor total', 'texto', d.valor, 'R$ 250,00') +
+        ugcPropCampo('pp-pagamento', 'Pagamento', 'texto', pr ? d.pagamento : '50% na assinatura e 50% na entrega final.', '') + '</div>';
+      document.getElementById('ugc-proposta-msg').textContent = '';
+      ugcPropRenderMidia();
+      ugcPropMostrarInvest();
+      document.getElementById('ugc-proposta-overlay').hidden = false;
+    }
+
+    function ugcPropMostrarInvest() {
+      const el = document.getElementById('pp-bloco-invest');
+      if (el) el.hidden = document.getElementById('pp-tipo').value === 'plataforma';
+    }
+
+    async function ugcSalvarProposta() {
+      const msg = document.getElementById('ugc-proposta-msg');
+      const v = (id) => document.getElementById(id).value.trim();
+      const marca = ugcNomeDaMarcaTela();
+      const tipo = v('pp-tipo');
+      ugcPropTrab.forEach((t, i) => { const c = document.querySelector('[data-pp-trab-link="' + i + '"]'); if (c) t.link = c.value.trim(); });
+      const dados = {
+        mostrar_sobre: document.getElementById('pp-mostrar-sobre').checked, sobre_mim: v('pp-sobre'), sobre_mim_foto: ugcPropSobreFoto,
+        fotos: ugcPropFotos, ideia: v('pp-ideia'), produto: v('pp-produto'), objetivo: v('pp-objetivo'), proposta: v('pp-proposta'),
+        entregaveis: v('pp-entregaveis'), prazos: v('pp-prazos'), estetica: v('pp-estetica'), trabalhos: ugcPropTrab,
+        ...(tipo === 'plataforma' ? {} : { investimento_itens: v('pp-invest-itens'), valor: v('pp-valor'), pagamento: v('pp-pagamento') }),
+      };
+      const botao = document.getElementById('ugc-proposta-salvar');
+      botao.disabled = true;
+      try {
+        const campos = { titulo: v('pp-titulo') || marca, tipo, dados, updated_at: new Date().toISOString() };
+        if (ugcPropostaAberta) {
+          const { data, error } = await Auth.sb.from('ugc_propostas').update(campos).eq('id', ugcPropostaAberta.id).select().single();
+          if (error) throw error;
+          ugcPropostas = ugcPropostas.map((x) => (x.id === data.id ? data : x));
+        } else {
+          const { data, error } = await Auth.sb.from('ugc_propostas').insert({ ...campos, marca_chave: ugcTelaMarcaChave, marca }).select().single();
+          if (error) throw error;
+          ugcPropostas.unshift(data);
+        }
+        if (dados.sobre_mim) localStorage.setItem('prop-sobre-mim', dados.sobre_mim);
+        document.getElementById('ugc-proposta-overlay').hidden = true;
+        ugcRenderizarTelaMarca();
+      } catch (err) {
+        console.error('Erro ao salvar a proposta:', err);
+        msg.textContent = 'Não consegui salvar. Confira se o arquivo proposta-marca.sql foi rodado no Supabase.';
+      } finally {
+        botao.disabled = false;
+      }
+    }
+
+    async function ugcCopiarLinkProposta(pr, botao) {
+      if (!pr) return;
+      const link = ugcLinkProposta(pr);
+      try {
+        await navigator.clipboard.writeText(link);
+        botao.textContent = 'Link copiado';
+        setTimeout(() => { botao.textContent = 'Copiar link'; }, 2000);
+      } catch (err) {
+        window.prompt('Copie o link da proposta:', link);
+      }
+    }
+
+    async function ugcExcluirProposta(id) {
+      if (!(await confirmarAcao('Excluir esta proposta? O link dela deixa de funcionar.'))) return;
+      const { error } = await Auth.sb.from('ugc_propostas').delete().eq('id', id);
+      if (error) { alert(tr('erro_excluir_generico')); return; }
+      ugcPropostas = ugcPropostas.filter((x) => x.id !== id);
+      ugcRenderizarTelaMarca();
+    }
+
+    function ugcPropostaLigar() {
+      const sobre = document.getElementById('ugc-proposta-overlay');
+      document.getElementById('ugc-proposta-fechar').addEventListener('click', () => { sobre.hidden = true; });
+      document.getElementById('ugc-proposta-salvar').addEventListener('click', ugcSalvarProposta);
+      document.getElementById('ugc-proposta-corpo').addEventListener('change', (ev) => { if (ev.target.id === 'pp-tipo') ugcPropMostrarInvest(); });
+      const arquivo = document.getElementById('ugc-proposta-arquivo');
+      document.getElementById('ugc-proposta-corpo').addEventListener('click', (ev) => {
+        const sub = ev.target.closest('[data-pp-subir]');
+        if (sub) {
+          ugcPropUploadAlvo = sub.dataset.ppSubir;
+          arquivo.multiple = ugcPropUploadAlvo !== 'sobre';
+          arquivo.value = '';
+          arquivo.click();
+          return;
+        }
+        const f = ev.target.closest('[data-pp-foto-del]');
+        if (f) { ugcPropFotos.splice(Number(f.dataset.ppFotoDel), 1); ugcPropRenderMidia(); return; }
+        if (ev.target.closest('[data-pp-sobre-del]')) { ugcPropSobreFoto = ''; ugcPropRenderMidia(); return; }
+        const t = ev.target.closest('[data-pp-trab-del]');
+        if (t) { ugcPropTrab.splice(Number(t.dataset.ppTrabDel), 1); ugcPropRenderMidia(); }
+      });
+      arquivo.addEventListener('change', async () => {
+        const msg = document.getElementById('ugc-proposta-msg');
+        const arquivos = [...arquivo.files];
+        for (const a of arquivos) {
+          if (!a.type.startsWith('image/')) { msg.textContent = 'Use só imagens.'; continue; }
+          if (a.size > 8 * 1024 * 1024) { msg.textContent = 'A imagem "' + a.name + '" passa de 8 MB.'; continue; }
+          if (ugcPropUploadAlvo === 'fotos' && ugcPropFotos.length >= 6) { msg.textContent = 'O moodboard aceita até 6 fotos.'; break; }
+          try {
+            msg.textContent = 'Subindo...';
+            const base = a.name.replace(/\.[^.]*$/, '').replace(/[^a-zA-Z0-9_-]/g, '_') || 'foto';
+            const caminho = 'proposta/' + Date.now() + '-' + base + '.' + (a.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '');
+            const { error } = await Auth.sb.storage.from('ugc-roteiro-referencias').upload(caminho, a, { contentType: a.type });
+            if (error) throw error;
+            const url = Auth.sb.storage.from('ugc-roteiro-referencias').getPublicUrl(caminho).data.publicUrl;
+            if (ugcPropUploadAlvo === 'fotos') ugcPropFotos.push({ url });
+            else if (ugcPropUploadAlvo === 'sobre') ugcPropSobreFoto = url;
+            else ugcPropTrab.push({ url, link: '' });
+            msg.textContent = '';
+          } catch (err) {
+            console.error('Erro ao subir imagem da proposta:', err);
+            msg.textContent = 'Não deu para subir a imagem. Tente de novo.';
+          }
+        }
+        ugcPropRenderMidia();
+      });
+    }
+
     function ugcBibliotecaLigar() {
       ['ugc-roteiro-data-briefing', 'ugc-roteiro-prazo-roteiro'].forEach((id) => document.getElementById(id).addEventListener('input', id.includes('briefing') ? ugcBriefingDataMudou : ugcPrazosInfoEditor));
       document.getElementById('ugc-roteiro-status').addEventListener('change', ugcPrazosInfoEditor);
@@ -22891,6 +23108,13 @@ Antes de desistir de [resultado], vê isso.`;
         if (e.target.closest('[data-tela-voltar]')) { ugcFecharTelaMarca(); return; }
         if (e.target.closest('[data-tela-novo]')) { ugcNovoRoteiroDaMarca(); return; }
         if (e.target.closest('[data-tela-nova-campanha]')) { ugcNovaCampanhaDaMarca(); return; }
+        if (e.target.closest('[data-prop-nova]')) { ugcAbrirProposta(null); return; }
+        const propEd = e.target.closest('[data-prop-editar]');
+        if (propEd) { ugcAbrirProposta(ugcPropostas.find((x) => x.id === propEd.dataset.propEditar)); return; }
+        const propLink = e.target.closest('[data-prop-link]');
+        if (propLink) { ugcCopiarLinkProposta(ugcPropostas.find((x) => x.id === propLink.dataset.propLink), propLink); return; }
+        const propEx = e.target.closest('[data-prop-excluir]');
+        if (propEx) { ugcExcluirProposta(propEx.dataset.propExcluir); return; }
         if (e.target.closest('[data-tela-excluir-marca]')) { ugcExcluirMarca(); return; }
         const campAbrir = e.target.closest('[data-camp-abrir]');
         if (campAbrir) { const t = ugcTrabalhosCache.find((x) => x.id === campAbrir.dataset.campAbrir); if (t) abrirModalTrabalho(t); return; }

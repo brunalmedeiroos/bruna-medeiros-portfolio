@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Proposta — Bruna Medeiros</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" href="../favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#f7f4ef; --ink:#2b2522; --mut:#7d716b; --acc:#8a5a44; --line:#e6dfd6; --card:#fff; --serif:'Fraunces',Georgia,serif; --sans:'Manrope','Segoe UI',sans-serif; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--ink); font-family:var(--sans); }
+  h1,h2{ font-family:var(--serif); font-weight:400; margin:0; }
+  .pagina{ max-width:980px; margin:0 auto; padding:24px 16px 64px; }
+  .bloco{ background:var(--card); border:1px solid var(--line); border-radius:18px; overflow:hidden; margin-bottom:20px; }
+  .capa{ display:grid; grid-template-columns:1fr 1.15fr; min-height:420px; }
+  .capa-tx{ padding:48px 40px; display:flex; flex-direction:column; justify-content:center; }
+  .capa-tx img.logo{ max-height:46px; max-width:160px; object-fit:contain; align-self:flex-start; margin-bottom:22px; }
+  .capa h1{ font-size:clamp(38px,6vw,56px); line-height:1.05; }
+  .capa small{ letter-spacing:.14em; text-transform:uppercase; color:var(--mut); font-size:12px; margin-top:12px; }
+  .capa p{ margin-top:40px; color:var(--mut); }
+  .mood{ display:grid; grid-template-columns:repeat(3,1fr); grid-auto-rows:150px; gap:8px; padding:8px; }
+  .mood div{ border-radius:8px; background:#e8dccd center/cover no-repeat; }
+  .mood div:nth-child(1){ grid-row:span 2; } .mood div:nth-child(4){ grid-row:span 2; } .mood div:nth-child(2){ grid-column:span 2; }
+  .sec{ padding:40px; display:grid; grid-template-columns:1fr 1fr; gap:32px; align-items:start; }
+  .sec.uma{ grid-template-columns:1fr; }
+  .sec h2{ font-size:clamp(26px,4vw,34px); line-height:1.15; }
+  .texto{ color:var(--mut); line-height:1.75; font-size:15px; white-space:pre-line; margin-top:14px; }
+  .texto b{ color:var(--ink); }
+  .foto{ border-radius:12px; min-height:240px; background:#d8c5b3 center/cover no-repeat; }
+  .gancho{ font-family:var(--serif); font-size:clamp(22px,3.4vw,28px); line-height:1.3; color:var(--acc); margin-top:16px; }
+  .lista{ list-style:none; padding:0; margin:14px 0 0; }
+  .lista li{ padding:12px 0; border-top:1px solid var(--line); display:flex; gap:14px; line-height:1.5; }
+  .lista li:first-child{ border-top:0; }
+  .lista b{ color:var(--acc); min-width:28px; }
+  .trab{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; padding:0 40px 40px; }
+  .trab a, .trab div{ aspect-ratio:3/4; border-radius:10px; background:#d3b9a5 center/cover no-repeat; position:relative; display:block; }
+  .trab a::after{ content:"▶"; position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#fff; font-size:22px; text-shadow:0 1px 8px rgba(0,0,0,.4); }
+  .invest{ background:#8a6a55; color:#fff; display:grid; grid-template-columns:1fr 1.3fr; gap:32px; padding:44px 40px; }
+  .invest h2{ font-size:clamp(30px,5vw,40px); letter-spacing:.04em; text-transform:uppercase; }
+  .invest .lista li{ border-color:rgba(255,255,255,.25); } .invest .lista b{ color:#f0dcc9; }
+  .preco{ font-size:22px; margin:16px 0; }
+  .estado{ text-align:center; padding:80px 20px; color:var(--mut); }
+  .rodape{ text-align:center; color:var(--mut); font-size:12px; margin-top:24px; }
+  @media (max-width:760px){ .capa,.sec,.invest{ grid-template-columns:1fr; } .trab{ grid-template-columns:repeat(2,1fr); padding:0 20px 28px; } .sec{ padding:28px 20px; } .capa-tx{ padding:32px 24px; } .invest{ padding:32px 24px; } }
+</style>
+</head>
+<body>
+<div class="pagina" id="pagina"><p class="estado">Carregando…</p></div>
+<script>
+(function () {
+  var URL_FUNCAO = 'https://trfoymytrvdbslwizfqs.supabase.co/functions/v1/proposta-publica';
+  var raiz = document.getElementById('pagina');
+  var e = function (t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var tem = function (t) { return t != null && String(t).trim() !== ''; };
+  var linhas = function (t) { return String(t || '').split('\n').map(function (l) { return l.replace(/^[-•*]\s*/, '').trim(); }).filter(Boolean); };
+  var seguro = function (u) { return /^https?:\/\//i.test(u || '') ? u : ''; };
+  var lista = function (t, numerada) { return '<ul class="lista">' + linhas(t).map(function (l, i) { return '<li><b>' + (numerada ? String(i + 1).padStart(2, '0') : '•') + '</b><span>' + e(l) + '</span></li>'; }).join('') + '</ul>'; };
+
+  function erro(msg) { raiz.innerHTML = '<p class="estado">' + e(msg) + '</p>'; }
+
+  var token = new URLSearchParams(location.search).get('p');
+  if (!token) { erro('Link inválido.'); return; }
+
+  fetch(URL_FUNCAO + '?p=' + encodeURIComponent(token)).then(function (r) { return r.json(); }).then(function (j) {
+    if (!j.ok) { erro('Esta proposta não foi encontrada. Confira o link.'); return; }
+    var p = j.proposta, d = p.dados || {}, marca = p.marca || '';
+    document.title = 'Proposta' + (marca ? ' — ' + marca : '') + ' — Bruna Medeiros';
+    var h = '';
+    var fotos = (d.fotos || []).map(function (f) { return seguro(f.url); }).filter(Boolean).slice(0, 6);
+
+    h += '<section class="bloco capa"><div class="capa-tx">' + (p.logo_url ? '<img class="logo" src="' + e(p.logo_url) + '" alt="">' : '') +
+      '<h1>' + e(p.titulo || marca) + '</h1><small>Moodboard · proposta criativa</small><p>O que podemos criar juntas?</p></div>' +
+      (fotos.length ? '<div class="mood">' + fotos.map(function (u) { return '<div style="background-image:url(\'' + e(u) + '\')"></div>'; }).join('') + '</div>' : '<div></div>') + '</section>';
+
+    if (tem(d.sobre_mim) && d.mostrar_sobre !== false) {
+      var fotoMim = seguro(d.sobre_mim_foto);
+      h += '<section class="bloco"><div class="sec"><div><h2>Muito prazer, time ' + e(marca) + '!</h2><p class="texto">' + e(d.sobre_mim) + '</p></div>' + (fotoMim ? '<div class="foto" style="background-image:url(\'' + e(fotoMim) + '\')"></div>' : '') + '</div></section>';
+    }
+    if (tem(d.ideia)) {
+      h += '<section class="bloco"><div class="sec uma"><div><h2>A ideia</h2><p class="gancho">“' + e(String(d.ideia).replace(/^["“]|["”]$/g, '')) + '”</p></div></div></section>';
+    }
+    if (tem(d.produto) || tem(d.objetivo) || tem(d.proposta)) {
+      h += '<section class="bloco"><div class="sec uma"><div><h2>Produto e ideia</h2><p class="texto">' +
+        (tem(d.produto) ? '<b>Produto:</b> ' + e(d.produto) + '\n\n' : '') +
+        (tem(d.objetivo) ? '<b>Objetivo</b>\n' + e(d.objetivo) + '\n\n' : '') +
+        (tem(d.proposta) ? '<b>Minha proposta</b>\n' + e(d.proposta) : '') + '</p></div></div></section>';
+    }
+    if (tem(d.entregaveis) || tem(d.prazos)) {
+      h += '<section class="bloco"><div class="sec">' +
+        (tem(d.entregaveis) ? '<div><h2>Entregáveis</h2>' + lista(d.entregaveis, true) + '</div>' : '<div></div>') +
+        (tem(d.prazos) ? '<div><h2>Prazo</h2>' + lista(d.prazos, true) + '</div>' : '') + '</div></section>';
+    }
+    if (tem(d.estetica)) {
+      h += '<section class="bloco"><div class="sec uma"><div><h2>Estética e objetivo</h2>' + lista(d.estetica, false) + '</div></div></section>';
+    }
+    var trabalhos = (d.trabalhos || []).filter(function (t) { return seguro(t.url); });
+    if (trabalhos.length) {
+      h += '<section class="bloco"><div class="sec uma"><h2>Conheça meu trabalho</h2></div><div class="trab">' + trabalhos.map(function (t) {
+        var estilo = ' style="background-image:url(\'' + e(seguro(t.url)) + '\')"';
+        return seguro(t.link) ? '<a href="' + e(seguro(t.link)) + '" target="_blank" rel="noopener noreferrer"' + estilo + '></a>' : '<div' + estilo + '></div>';
+      }).join('') + '</div></section>';
+    }
+    if (p.tipo !== 'plataforma' && (tem(d.investimento_itens) || tem(d.valor))) {
+      h += '<section class="bloco"><div class="invest"><h2>Investimento</h2><div>' + (tem(d.investimento_itens) ? lista(d.investimento_itens, false) : '') +
+        (tem(d.valor) ? '<p class="preco">Investimento total: <b>' + e(d.valor) + '</b></p>' : '') +
+        (tem(d.pagamento) ? '<p>' + e(d.pagamento) + '</p>' : '') + '</div></div></section>';
+    }
+    h += '<p class="rodape">Bruna Medeiros · criadora de conteúdo</p>';
+    raiz.innerHTML = h;
+  }).catch(function () { erro('Não consegui abrir agora. Tente de novo em instantes.'); });
+})();
+</script>
+</body>
+</html>

@@ -66,7 +66,7 @@
   if (!token) { erro('Link inválido.'); return; }
 
   fetch(URL_FUNCAO + '?p=' + encodeURIComponent(token)).then(function (r) { return r.json(); }).then(function (j) {
-    if (!j.ok) { erro('Esta proposta não foi encontrada. Confira o link.'); return; }
+    if (!j.ok) { erro(j.error === 'link inválido' ? 'Esta proposta não foi encontrada. Confira o link.' : 'Não consegui abrir a proposta (' + (j.error || 'erro') + ').'); return; }
     var p = j.proposta, d = p.dados || {}, marca = p.marca || '';
     document.title = 'Proposta' + (marca ? ' — ' + marca : '') + ' — Bruna Medeiros';
     var h = '';

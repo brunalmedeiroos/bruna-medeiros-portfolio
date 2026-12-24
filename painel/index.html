@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../painel-admin/css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261223m">
+<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261224a">
 <link rel="stylesheet" href="../painel-admin/css/planner.css?v=20261215a">
 <link rel="stylesheet" href="../painel-admin/css/gestao.css?v=20261215a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
@@ -1304,9 +1304,9 @@
               <svg class="olho-fechado" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.9 17.9A10.6 10.6 0 0 1 12 19c-6.4 0-10-7-10-7a17.7 17.7 0 0 1 4.1-5M9.9 5.2A9.9 9.9 0 0 1 12 5c6.4 0 10 7 10 7a17.8 17.8 0 0 1-2.1 3.1M14.1 14.1a3 3 0 1 1-4.2-4.2M2 2l20 20"/></svg>
             </button>
             <button class="ugc-subnav-btn ativo" data-ugc-pagina="visao-geral" type="button">Visão Geral</button>
-            <button class="ugc-subnav-btn" data-ugc-pagina="trabalhos" type="button">Campanhas</button>
-            <button class="ugc-subnav-btn" data-ugc-pagina="roteiros" type="button">Roteiros</button>
-            <button class="ugc-subnav-btn" data-ugc-pagina="ganchos" type="button">Ganchos</button>
+            <button class="ugc-subnav-btn" data-ugc-pagina="trabalhos" type="button" hidden>Campanhas</button>
+            <button class="ugc-subnav-btn" data-ugc-pagina="roteiros" type="button">Marcas</button>
+            <button class="ugc-subnav-btn" data-ugc-pagina="ganchos" type="button" hidden>Ganchos</button>
             <button class="ugc-subnav-btn" data-ugc-pagina="prospeccao" type="button">Prospecção</button>
             <button class="ugc-subnav-btn" data-ugc-pagina="abordagem" type="button">Abordagem</button>
             <button class="ugc-subnav-btn" data-ugc-pagina="contratos" type="button">Contratos</button>
@@ -1322,6 +1322,18 @@
               <div class="card-numero">
                 <span class="card-label" data-i18n="ugc_em_producao">Em produção</span>
                 <span class="card-valor" id="ugc-num-producao">0</span>
+              </div>
+              <div class="card-numero">
+                <span class="card-label">Marcas trabalhadas</span>
+                <span class="card-valor" id="ugc-num-marcas">0</span>
+              </div>
+              <div class="card-numero">
+                <span class="card-label">Campanhas feitas</span>
+                <span class="card-valor" id="ugc-num-campanhas">0</span>
+              </div>
+              <div class="card-numero">
+                <span class="card-label">Vídeos (roteiros para marcas)</span>
+                <span class="card-valor" id="ugc-num-videos">0</span>
               </div>
             </div>
 
@@ -1381,7 +1393,7 @@
           <div id="ugc-pagina-roteiros" class="ugc-pagina" hidden>
             <div class="cal-todas-topo">
               <div>
-                <h3 class="card-titulo" data-i18n="ugc_roteiros">Roteiros</h3>
+                <h3 class="card-titulo">Marcas</h3>
                 <p class="cal-todas-resumo" id="ugc-roteiros-resumo" data-i18n="ugc_nenhum_roteiro">Nenhum roteiro ainda.</p>
               </div>
               <div class="rt-topo-botoes">
@@ -2679,7 +2691,7 @@
             <label for="ugc-modal-origem" data-i18n="ugc_col_origem">Origem</label>
             <select id="ugc-modal-origem"></select>
           </div>
-          <div class="cal-form-campo">
+          <div class="cal-form-campo" id="ugc-modal-plataforma-campo">
             <label for="ugc-modal-plataforma" data-i18n="ugc_plataforma">Plataforma</label>
             <input type="text" id="ugc-modal-plataforma" list="ugc-plataformas-sugeridas" placeholder="Ex: Miss, Creator Ads, TikTok...">
             <datalist id="ugc-plataformas-sugeridas"></datalist>
@@ -3247,12 +3259,8 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
           </button>
         </div>
-        <p class="rt-ed-desc">Cadastre a marca primeiro. Depois você cria os roteiros dela, e a logo e o link ficam na tela da marca.</p>
+        <p class="rt-ed-desc">Cadastre a marca primeiro. Depois você cria as campanhas e os roteiros dela, e a logo e o link ficam na tela da marca.</p>
         <p class="dash-aviso" id="ugc-nova-marca-aviso" hidden>Falta rodar o arquivo roteiro-marca-e-pdf.sql no Supabase para guardar o Instagram e o nicho da marca. Por enquanto só o nome é guardado.</p>
-        <div class="cal-form-campo">
-          <label for="ugc-nova-marca-campanha">Vincular a uma campanha <small>(opcional, preenche o nome)</small></label>
-          <select id="ugc-nova-marca-campanha"></select>
-        </div>
         <div class="cal-form-campo">
           <label for="ugc-nova-marca-nome">Nome da marca</label>
           <input type="text" id="ugc-nova-marca-nome" maxlength="120" autocomplete="off">
@@ -3260,6 +3268,10 @@
         <div class="cal-form-campo">
           <label for="ugc-nova-marca-instagram">Instagram</label>
           <input type="text" id="ugc-nova-marca-instagram" maxlength="120" placeholder="@marca" autocomplete="off">
+        </div>
+        <div class="cal-form-campo">
+          <label for="ugc-nova-marca-email">E-mail de contato</label>
+          <input type="email" id="ugc-nova-marca-email" maxlength="160" placeholder="contato@marca.com" autocomplete="off">
         </div>
         <div class="cal-form-campo">
           <label>Nicho <small>(os mesmos do seu portfólio)</small></label>
@@ -8799,6 +8811,7 @@
       });
       document.getElementById('btn-campanhas-baixar-csv').addEventListener('click', exportarCampanhasCSV);
       document.getElementById('btn-ugc-novo-trabalho').addEventListener('click', () => abrirModalTrabalho(null));
+      document.getElementById('ugc-modal-origem').addEventListener('change', ugcMostrarPlataforma);
       document.getElementById('ugc-modal-trabalho-fechar').addEventListener('click', fecharModalTrabalho);
       document.getElementById('ugc-modal-trabalho-excluir').addEventListener('click', excluirModalTrabalho);
       document.getElementById('ugc-modal-trabalho-salvar').addEventListener('click', salvarModalTrabalho);
@@ -19086,6 +19099,8 @@ Antes de desistir de [resultado], vê isso.`;
     }
 
     function trocarSubAbaUGC(pagina) {
+      // Campanhas e Ganchos saíram do menu: campanhas agora ficam dentro de cada marca
+      if (pagina === 'trabalhos' || pagina === 'ganchos') pagina = 'roteiros';
       ugcSubAbaAtual = pagina;
       document.querySelectorAll('.ugc-subnav-btn').forEach((b) => b.classList.toggle('ativo', b.dataset.ugcPagina === pagina));
       document.querySelectorAll('.ugc-pagina').forEach((p) => (p.hidden = p.id !== 'ugc-pagina-' + pagina));
@@ -19914,6 +19929,12 @@ Antes de desistir de [resultado], vê isso.`;
 
       document.getElementById('ugc-num-ativos').textContent = formatarNumero(ativos.length);
       document.getElementById('ugc-num-producao').textContent = formatarNumero(emProducao.length);
+      // marcas com quem já trabalhei: das campanhas e dos roteiros para marca (roteiros de portfólio não contam)
+      const roteirosDeMarca = ugcRoteirosCache.filter((r) => destinoDoRoteiro(r) === 'marca');
+      const chavesMarcas = new Set([...ugcTrabalhosCache.map((t) => ugcChaveMarca(t.marca)), ...roteirosDeMarca.map((r) => ugcChaveMarca(r.marca))].filter(Boolean));
+      document.getElementById('ugc-num-marcas').textContent = formatarNumero(chavesMarcas.size);
+      document.getElementById('ugc-num-campanhas').textContent = formatarNumero(ugcTrabalhosCache.length);
+      document.getElementById('ugc-num-videos').textContent = formatarNumero(roteirosDeMarca.length);
 
       const proximas = obterEntregasPendentes().slice(0, 5);
 
@@ -20223,6 +20244,7 @@ Antes de desistir de [resultado], vê isso.`;
         ugcModalChecklistEstado[item.campo] = trabalho ? !!trabalho[item.campo] : false;
       });
 
+      document.getElementById('ugc-modal-marca').readOnly = false;
       document.getElementById('ugc-modal-marca').value = trabalho ? trabalho.marca : '';
       document.getElementById('ugc-modal-campanha').value = trabalho ? trabalho.campanha || '' : '';
       document.getElementById('ugc-modal-produto').value = trabalho ? trabalho.produto || '' : '';
@@ -20245,6 +20267,7 @@ Antes de desistir de [resultado], vê isso.`;
       selectOrigem.value = trabalho && trabalho.origem ? trabalho.origem : '';
 
       document.getElementById('ugc-modal-plataforma').value = trabalho ? trabalho.plataforma || '' : '';
+      ugcMostrarPlataforma();
       const plataformasExistentes = [...new Set(ugcTrabalhosCache.map((t) => t.plataforma).filter(Boolean))];
       document.getElementById('ugc-plataformas-sugeridas').innerHTML = plataformasExistentes.map((p) => `<option value="${escapeHtml(p)}"></option>`).join('');
 
@@ -20275,6 +20298,12 @@ Antes de desistir de [resultado], vê isso.`;
       document.getElementById('ugc-modal-trabalho-excluir').hidden = !trabalho;
       document.getElementById('ugc-modal-trabalho-overlay').hidden = false;
       ugcTrabalhoSnapshotInicial = capturarEstadoTrabalho();
+    }
+
+    // o campo Plataforma só aparece quando a origem é Plataforma (ou se já tem algo escrito)
+    function ugcMostrarPlataforma() {
+      const campo = document.getElementById('ugc-modal-plataforma-campo');
+      campo.hidden = document.getElementById('ugc-modal-origem').value !== 'Plataforma' && !document.getElementById('ugc-modal-plataforma').value.trim();
     }
 
     function capturarEstadoTrabalho() {
@@ -20803,7 +20832,13 @@ Antes de desistir de [resultado], vê isso.`;
     function ugcMarcasSemRoteiro(grupos) {
       if (filtroRoteirosStatus || filtroRoteirosDestino) return [];
       const termo = filtroRoteirosTexto.trim().toLowerCase();
-      return ugcMarcaPaginas.filter((pg) => {
+      // marcas que só existem nas campanhas (ainda sem página nem roteiro) aparecem também
+      const todas = [...ugcMarcaPaginas];
+      ugcTrabalhosCache.forEach((t) => {
+        const chave = ugcChaveMarca(t.marca);
+        if (chave && !todas.some((x) => x.marca_chave === chave)) todas.push({ marca_chave: chave, marca: String(t.marca).trim() });
+      });
+      return todas.filter((pg) => {
         if (grupos.has(pg.marca_chave) || ugcRoteirosCache.some((r) => ugcChaveMarca(r.marca) === pg.marca_chave)) return false;
         return !termo || String(pg.marca || '').toLowerCase().includes(termo);
       });
@@ -22360,8 +22395,11 @@ Antes de desistir de [resultado], vê isso.`;
       const rs = ugcRoteirosDaMarca(ugcTelaMarcaChave);
       if (rs[0] && rs[0].marca) return rs[0].marca;
       const pg = ugcMarcaPaginas.find((p) => p.marca_chave === ugcTelaMarcaChave);
-      return pg ? pg.marca || '' : '';
+      if (pg) return pg.marca || '';
+      const tb = ugcTrabalhosDaMarca(ugcTelaMarcaChave)[0];
+      return tb ? tb.marca || '' : '';
     }
+    const ugcTrabalhosDaMarca = (chave) => ugcTrabalhosCache.filter((t) => (ugcChaveMarca(t.marca) || '__sem__') === chave).sort((a, b) => String(b.created_at || '').localeCompare(String(a.created_at || '')));
     const ugcRoteirosDaMarca = (chave) =>
       ugcRoteirosCache
         .filter((r) => (ugcChaveMarca(r.marca) || '__sem__') === chave)
@@ -22392,7 +22430,8 @@ Antes de desistir de [resultado], vê isso.`;
       const tela = document.getElementById('ugc-marca-tela');
       if (!ugcTelaMarcaChave) return;
       const roteiros = ugcRoteirosDaMarca(ugcTelaMarcaChave);
-      const nome = (roteiros[0] && roteiros[0].marca) || (ugcMarcaPaginas.find((p) => p.marca_chave === ugcTelaMarcaChave) || {}).marca || tr('ugc_sem_marca');
+      const nome = ugcNomeDaMarcaTela() || tr('ugc_sem_marca');
+      const campanhas = ugcTrabalhosDaMarca(ugcTelaMarcaChave);
       const pagina = ugcPaginaDaMarca(nome);
       const semNome = ugcTelaMarcaChave === '__sem__';
       const desligado = ugcMarcaPaginasOk === false || semNome;
@@ -22400,9 +22439,10 @@ Antes de desistir de [resultado], vê isso.`;
       let h =
         '<button type="button" class="cal-btn rt-tela-voltar" data-tela-voltar><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> Roteiros</button>' +
         '<div class="rt-tela-cab"><div><h2 class="rt-tela-titulo">' + escapeHtml(nome) + '</h2>' +
-        '<p class="rt-tela-sub">' + roteiros.length + (roteiros.length === 1 ? ' roteiro' : ' roteiros') +
-        (pagina && pagina.instagram ? ' · ' + escapeHtml(pagina.instagram) : '') + (pagina && pagina.nicho ? ' · ' + escapeHtml(pagina.nicho) : '') + '</p></div>' +
-        '<button type="button" class="cal-btn cal-btn-primario" data-tela-novo>+ Novo roteiro</button></div>' +
+        '<p class="rt-tela-sub">' + campanhas.length + (campanhas.length === 1 ? ' campanha' : ' campanhas') + ' · ' + roteiros.length + (roteiros.length === 1 ? ' roteiro' : ' roteiros') +
+        (pagina && pagina.instagram ? ' · ' + escapeHtml(pagina.instagram) : '') + (pagina && pagina.nicho ? ' · ' + escapeHtml(pagina.nicho) : '') + (pagina && pagina.contato_email ? ' · ' + escapeHtml(pagina.contato_email) : '') + '</p></div>' +
+        '<div class="rt-topo-botoes">' + (semNome ? '' : '<button type="button" class="cal-btn" data-tela-excluir-marca>Excluir marca</button>') +
+        '<button type="button" class="cal-btn cal-btn-primario" data-tela-nova-campanha>+ Nova campanha</button></div></div>' +
         '<div class="rt-tela-cartao"><h3>Logo e link da marca</h3>' +
         '<p class="rt-ed-desc">A logo aparece no topo da página que a marca abre. O link é um só, com todos os roteiros desta marca que não estão como Rascunho.</p>' +
         (ugcMarcaPaginasOk === false ? '<p class="dash-aviso">Falta rodar o arquivo roteiro-pagina-marca.sql no Supabase para guardar a logo e o link da marca.</p>' : '') +
@@ -22417,8 +22457,19 @@ Antes de desistir de [resultado], vê isso.`;
         '</div><span class="rt-ed-desc" id="ugc-marca-tela-msg" aria-live="polite"></span></div>' +
         ugcKitHtml(pagina, desligado);
 
+      h += '<div class="rt-tela-cartao"><h3>Campanhas</h3>' +
+        (campanhas.length
+          ? campanhas.map((t) => {
+              const meta = [t.produto, t.tipo_trabalho, t.status, t.data_entrega ? 'entrega ' + t.data_entrega.split('-').reverse().join('/') : ''].filter(Boolean).map(escapeHtml).join(' · ');
+              const qtd = roteiros.filter((r) => r.trabalho_id === t.id).length;
+              return '<div class="rt-camp-linha"><div><b>' + escapeHtml(t.campanha || t.produto || 'Campanha sem nome') + '</b><span>' + meta + (qtd ? ' · ' + qtd + (qtd === 1 ? ' roteiro' : ' roteiros') : '') + '</span></div>' +
+                '<div class="rt-camp-acoes"><button type="button" class="cal-btn" data-camp-roteiro="' + escapeHtml(t.id) + '">+ Roteiro</button><button type="button" class="cal-btn" data-camp-abrir="' + escapeHtml(t.id) + '">Abrir</button></div></div>';
+            }).join('')
+          : '<p class="rt-ed-desc">Nenhuma campanha ainda. Clique em + Nova campanha: ela já entra com o nome da marca e o contato.</p>') +
+        '</div>';
+
       if (!roteiros.length) {
-        h += '<p class="texto-vazio">Esta marca ainda não tem roteiro. Clique em + Novo roteiro para criar o primeiro.</p>';
+        h += '<p class="texto-vazio">Esta marca ainda não tem roteiro. Use o botão + Roteiro dentro de uma campanha.</p>';
       } else {
         h += '<div class="rtab"><div class="rtab-linha rtab-cab"><span>Roteiro</span><span>Cenas</span><span>Aprovação</span><span>Marca abriu</span><span>Pendências</span><span></span></div>';
         roteiros.forEach((r) => {
@@ -22536,10 +22587,9 @@ Antes de desistir de [resultado], vê isso.`;
       ugcNovaMarcaNicho = '';
       document.getElementById('ugc-nova-marca-nome').value = '';
       document.getElementById('ugc-nova-marca-instagram').value = '';
+      document.getElementById('ugc-nova-marca-email').value = '';
       document.getElementById('ugc-nova-marca-msg').textContent = '';
       document.getElementById('ugc-nova-marca-aviso').hidden = ugcMarcaColunasOk() !== false;
-      document.getElementById('ugc-nova-marca-campanha').innerHTML =
-        '<option value="">Nenhuma</option>' + ugcTrabalhosCache.map((t) => `<option value="${t.id}">${escapeHtml(t.marca || '')}${t.campanha ? ' — ' + escapeHtml(t.campanha) : ''}</option>`).join('');
       ugcNovaMarcaNichos();
       document.getElementById('ugc-nova-marca-overlay').hidden = false;
       document.getElementById('ugc-nova-marca-nome').focus();
@@ -22563,6 +22613,9 @@ Antes de desistir de [resultado], vê isso.`;
         const instagram = document.getElementById('ugc-nova-marca-instagram').value.trim();
         if (ugcMarcaColunasOk() !== false) {
           if (instagram) campos.instagram = instagram;
+          const email = document.getElementById('ugc-nova-marca-email').value.trim();
+          if (email && ugcMarcaPaginas.length && 'contato_email' in ugcMarcaPaginas[0]) campos.contato_email = email;
+          else if (email) alert('O e-mail não foi guardado: rode o arquivo roteiro-marca-contato.sql no Supabase.');
           if (ugcNovaMarcaNicho) campos.nicho = ugcNovaMarcaNicho;
         }
         await ugcMarcaPaginaGarantir(nome);
@@ -22765,16 +22818,6 @@ Antes de desistir de [resultado], vê isso.`;
       document.getElementById('ugc-nova-marca-fechar').addEventListener('click', () => { document.getElementById('ugc-nova-marca-overlay').hidden = true; });
       document.getElementById('ugc-nova-marca-salvar').addEventListener('click', ugcSalvarNovaMarca);
       document.getElementById('ugc-nova-marca-nome').addEventListener('keydown', (e) => { if (e.key === 'Enter') ugcSalvarNovaMarca(); });
-      document.getElementById('ugc-nova-marca-campanha').addEventListener('change', (e) => {
-        const t = ugcTrabalhosCache.find((x) => x.id === e.target.value);
-        if (!t) return;
-        const campo = document.getElementById('ugc-nova-marca-nome');
-        if (!campo.value.trim()) campo.value = t.marca || '';
-        if (!ugcNovaMarcaNicho && t.portfolio_categoria && (ugcNichosPortfolio || PF_NICHOS_PADRAO).some((n) => n.categoria === t.portfolio_categoria)) {
-          ugcNovaMarcaNicho = t.portfolio_categoria;
-          ugcNovaMarcaNichos();
-        }
-      });
       document.getElementById('ugc-nova-marca-nichos').addEventListener('click', (e) => {
         const b = e.target.closest('[data-nova-marca-nicho]');
         if (!b) return;
@@ -22783,7 +22826,54 @@ Antes de desistir de [resultado], vê isso.`;
       });
     }
 
-    async function ugcNovoRoteiroDaMarca() {
+    // Nova campanha dentro da marca: o nome da marca, o e-mail e o Instagram já vêm preenchidos
+    function ugcNovaCampanhaDaMarca() {
+      const nome = ugcNomeDaMarcaTela();
+      const pagina = ugcPaginaDaMarca(nome) || {};
+      abrirModalTrabalho(null);
+      const campoMarca = document.getElementById('ugc-modal-marca');
+      campoMarca.value = nome;
+      campoMarca.readOnly = true;
+      if (pagina.contato_email) document.getElementById('ugc-modal-contato-email').value = pagina.contato_email;
+      if (pagina.instagram) document.getElementById('ugc-modal-contato-whats').value = pagina.instagram;
+      ugcTrabalhoSnapshotInicial = capturarEstadoTrabalho();
+      document.getElementById('ugc-modal-campanha').focus();
+    }
+
+    // Excluir marca: apaga a página da marca, os roteiros e as campanhas dela (pede confirmação dizendo quantos)
+    async function ugcExcluirMarca() {
+      const chave = ugcTelaMarcaChave;
+      const nome = ugcNomeDaMarcaTela();
+      if (!chave || chave === '__sem__') return;
+      const roteiros = ugcRoteirosDaMarca(chave);
+      const campanhas = ugcTrabalhosDaMarca(chave);
+      const texto = 'Excluir a marca "' + nome + '"? Isso apaga também ' + roteiros.length + (roteiros.length === 1 ? ' roteiro' : ' roteiros') + ' e ' + campanhas.length + (campanhas.length === 1 ? ' campanha' : ' campanhas') + ' dela. Não dá para desfazer.';
+      if (!(await confirmarAcao(texto))) return;
+      try {
+        for (const r of roteiros) {
+          const { error } = await Auth.sb.from('ugc_roteiros').delete().eq('id', r.id);
+          if (error) throw error;
+        }
+        for (const t of campanhas) {
+          if (t.briefing_arquivo_path) await Auth.sb.storage.from('ugc-arquivos').remove([t.briefing_arquivo_path]).catch(() => {});
+          const { error } = await Auth.sb.from('ugc_trabalhos').delete().eq('id', t.id);
+          if (error) throw error;
+        }
+        const pg = ugcMarcaPaginas.find((x) => x.marca_chave === chave);
+        if (pg) {
+          const { error } = await Auth.sb.from('ugc_marca_paginas').delete().eq('id', pg.id);
+          if (error) throw error;
+          ugcMarcaPaginas = ugcMarcaPaginas.filter((x) => x.id !== pg.id);
+        }
+        ugcFecharTelaMarca();
+        await carregarUGC();
+      } catch (err) {
+        console.error('Erro ao excluir a marca:', err);
+        alert(tr('erro_excluir_generico'));
+      }
+    }
+
+    async function ugcNovoRoteiroDaMarca(trabalhoId) {
       const roteiros = ugcRoteirosDaMarca(ugcTelaMarcaChave);
       const nome = ugcNomeDaMarcaTela();
       const cor = roteiros.map((r) => r.marca_cor).find(Boolean);
@@ -22794,6 +22884,15 @@ Antes de desistir de [resultado], vê isso.`;
         ugcRenderizarNichoOpcoes();
       }
       document.getElementById('ugc-roteiro-marca').value = nome;
+      if (trabalhoId) {
+        const camp = ugcTrabalhosCache.find((x) => x.id === trabalhoId);
+        const sel = document.getElementById('ugc-roteiro-trabalho');
+        if (camp && sel) {
+          sel.value = trabalhoId;
+          if (!document.getElementById('ugc-roteiro-produto').value && camp.produto) document.getElementById('ugc-roteiro-produto').value = camp.produto;
+          if (!document.getElementById('ugc-roteiro-campanha').value && camp.campanha) document.getElementById('ugc-roteiro-campanha').value = camp.campanha;
+        }
+      }
       if (cor) {
         document.getElementById('ugc-roteiro-marca-cor-ativa').checked = true;
         document.getElementById('ugc-roteiro-marca-cor').disabled = false;
@@ -22811,6 +22910,12 @@ Antes de desistir de [resultado], vê isso.`;
         const nomeDaMarca = ugcNomeDaMarcaTela;
         if (e.target.closest('[data-tela-voltar]')) { ugcFecharTelaMarca(); return; }
         if (e.target.closest('[data-tela-novo]')) { ugcNovoRoteiroDaMarca(); return; }
+        if (e.target.closest('[data-tela-nova-campanha]')) { ugcNovaCampanhaDaMarca(); return; }
+        if (e.target.closest('[data-tela-excluir-marca]')) { ugcExcluirMarca(); return; }
+        const campAbrir = e.target.closest('[data-camp-abrir]');
+        if (campAbrir) { const t = ugcTrabalhosCache.find((x) => x.id === campAbrir.dataset.campAbrir); if (t) abrirModalTrabalho(t); return; }
+        const campRot = e.target.closest('[data-camp-roteiro]');
+        if (campRot) { ugcNovoRoteiroDaMarca(campRot.dataset.campRoteiro); return; }
         const abrir = e.target.closest('[data-rtab-abrir]');
         if (abrir) {
           const roteiro = ugcRoteirosCache.find((r) => r.id === abrir.dataset.rtabAbrir);

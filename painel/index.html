@@ -36116,8 +36116,11 @@ ${aviso}${corpo}
               : '<span class="pf-thumb pf-thumb-vazio" aria-hidden="true">Aa</span>';
             sub = tipo === 'feedback' ? tr(item.categoria === 'print' ? 'pf_print_sub' : 'pf_print_falta') : '';
           }
-          const mover = tipo === 'data' ? '' : '<button type="button" class="cal-btn cal-btn-icon pf-mover" data-dir="-1" aria-label="↑"' + (idx === 0 ? ' disabled' : '') + '>↑</button>'
-            + '<button type="button" class="cal-btn cal-btn-icon pf-mover" data-dir="1" aria-label="↓"' + (idx === itens.length - 1 ? ' disabled' : '') + '>↓</button>';
+          // vídeo troca de lugar só com vídeos do mesmo nicho
+          const grupo = tipo === 'video' ? itens.filter((i) => (i.categoria || '') === (item.categoria || '')) : itens;
+          const posGrupo = grupo.indexOf(item);
+          const mover = tipo === 'data' ? '' : '<button type="button" class="cal-btn cal-btn-icon pf-mover" data-dir="-1" aria-label="↑"' + (posGrupo === 0 ? ' disabled' : '') + '>↑</button>'
+            + '<button type="button" class="cal-btn cal-btn-icon pf-mover" data-dir="1" aria-label="↓"' + (posGrupo === grupo.length - 1 ? ' disabled' : '') + '>↓</button>';
           return '<div class="pf-linha' + (item.ativo ? '' : ' pf-linha-inativo') + '" data-id="' + item.id + '">'
             + miniatura
             + '<div class="pf-linha-texto"><span class="pf-linha-titulo">' + escapeHtml(item.titulo) + '</span>'
@@ -36775,13 +36778,16 @@ ${aviso}${corpo}
       const item = pfItens.find((i) => i.id === id);
       if (!item) return;
       const irmaos = pfDoTipo(pfTipoLogico(item));
-      const pos = irmaos.findIndex((i) => i.id === id);
-      const outro = irmaos[pos + direcao];
+      const grupo = item.tipo === 'video' ? irmaos.filter((i) => (i.categoria || '') === (item.categoria || '')) : irmaos;
+      const posGrupo = grupo.findIndex((i) => i.id === id);
+      const outro = grupo[posGrupo + direcao];
       if (!outro) return;
+      const pos = irmaos.indexOf(item);
+      const posOutro = irmaos.indexOf(outro);
       // Reescreve a ordem 1..n da seção inteira, pra nunca depender de números repetidos.
       const nova = irmaos.slice();
       nova[pos] = outro;
-      nova[pos + direcao] = item;
+      nova[posOutro] = item;
       try {
         const resultados = await Promise.all(nova.map((it, i) => Auth.sb.from('portfolio_itens').update({ ordem: i + 1 }).eq('id', it.id)));
         const falha = resultados.find((r) => r.error);

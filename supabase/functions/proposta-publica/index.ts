@@ -6,8 +6,9 @@
 // conteúdo da proposta, o nome e a logo da marca. Quando a proposta é para
 // plataforma, o investimento nunca sai daqui, mesmo que esteja preenchido.
 
-import "@supabase/functions-js/edge-runtime.d.ts";
-import { withSupabase } from "@supabase/server";
+// Endereços completos: assim a função publica até colando só este arquivo no painel do Supabase.
+import "jsr:@supabase/functions-js@^2/edge-runtime.d.ts";
+import { withSupabase } from "npm:@supabase/server@^1";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",

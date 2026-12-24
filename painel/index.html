@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../painel-admin/css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261224a">
+<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261224b">
 <link rel="stylesheet" href="../painel-admin/css/planner.css?v=20261215a">
 <link rel="stylesheet" href="../painel-admin/css/gestao.css?v=20261215a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
@@ -1327,14 +1327,7 @@
                 <span class="card-label">Marcas trabalhadas</span>
                 <span class="card-valor" id="ugc-num-marcas">0</span>
               </div>
-              <div class="card-numero">
-                <span class="card-label">Campanhas feitas</span>
-                <span class="card-valor" id="ugc-num-campanhas">0</span>
-              </div>
-              <div class="card-numero">
-                <span class="card-label">Vídeos (roteiros para marcas)</span>
-                <span class="card-valor" id="ugc-num-videos">0</span>
-              </div>
+            </div>
             </div>
 
             <!-- Avisa quando o direito de uso pago por uma marca está perto de
@@ -1412,10 +1405,7 @@
                 <option value="Ajustes pedidos" data-i18n="ugc_roteiro_status_ajustes">Ajustes pedidos</option>
               <option value="Entregue" data-i18n="ugc_roteiro_status_entregue">Entregue</option>
               </select>
-              <div class="cal-filtro-grupo" id="ugc-roteiros-destino">
-                <button class="cal-filtro-btn" data-destino-roteiro="portfolio" type="button" data-i18n="ugc_roteiros_para_portfolio">Roteiros para portfólio</button>
-                <button class="cal-filtro-btn" data-destino-roteiro="marca" type="button" data-i18n="ugc_roteiros_para_marca">Roteiros para marca</button>
-              </div>
+              <button type="button" class="cal-btn" id="ugc-roteiros-ver-portfolio">Ver roteiros de portfólio</button>
             </div>
             <p class="dash-aviso" id="ugc-roteiros-nicho-aviso" hidden>Falta rodar o arquivo roteiro-nicho.sql no Supabase pra separar os roteiros por nicho.</p>
 
@@ -4730,7 +4720,7 @@
     let ugcSubAbaAtual = 'visao-geral';
     let filtroRoteirosTexto = '';
     let filtroRoteirosStatus = '';
-    let filtroRoteirosDestino = ''; // '' = todos | 'portfolio' | 'marca'
+    let filtroRoteirosDestino = 'marca'; // 'marca' (padrão) | 'portfolio' (só pelo link "Ver roteiros de portfólio")
     let filtroRoteirosNicho = ''; // '' = tela dos cards de nicho; '__sem__' ou o código do nicho = nicho aberto
     let filtroRoteirosEntregues = false;
     const roteirosVista = 'marca'; // a vista por nicho foi retirada: fica só a tabela por marca
@@ -9003,12 +8993,10 @@
         filtroRoteirosStatus = e.target.value;
         renderizarRoteiros();
       });
-      document.querySelectorAll('#ugc-roteiros-destino .cal-filtro-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          filtroRoteirosDestino = filtroRoteirosDestino === btn.dataset.destinoRoteiro ? '' : btn.dataset.destinoRoteiro;
-          document.querySelectorAll('#ugc-roteiros-destino .cal-filtro-btn').forEach((b) => b.classList.toggle('ativo', b.dataset.destinoRoteiro === filtroRoteirosDestino));
-          renderizarRoteiros();
-        });
+      document.getElementById('ugc-roteiros-ver-portfolio').addEventListener('click', (ev) => {
+        filtroRoteirosDestino = filtroRoteirosDestino === 'portfolio' ? 'marca' : 'portfolio';
+        ev.currentTarget.textContent = filtroRoteirosDestino === 'portfolio' ? 'Voltar às marcas' : 'Ver roteiros de portfólio';
+        renderizarRoteiros();
       });
       document.getElementById('ugc-roteiros-grade').addEventListener('keydown', (e) => {
         if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-rtab-marca]')) {
@@ -19930,12 +19918,9 @@ Antes de desistir de [resultado], vê isso.`;
 
       document.getElementById('ugc-num-ativos').textContent = formatarNumero(ativos.length);
       document.getElementById('ugc-num-producao').textContent = formatarNumero(emProducao.length);
-      // marcas com quem já trabalhei: das campanhas e dos roteiros para marca (roteiros de portfólio não contam)
-      const roteirosDeMarca = ugcRoteirosCache.filter((r) => destinoDoRoteiro(r) === 'marca');
-      const chavesMarcas = new Set([...ugcTrabalhosCache.map((t) => ugcChaveMarca(t.marca)), ...roteirosDeMarca.map((r) => ugcChaveMarca(r.marca))].filter(Boolean));
+      // marcas com quem já trabalhei: só as das campanhas (roteiros soltos e de portfólio não contam)
+      const chavesMarcas = new Set(ugcTrabalhosCache.map((t) => ugcChaveMarca(t.marca)).filter(Boolean));
       document.getElementById('ugc-num-marcas').textContent = formatarNumero(chavesMarcas.size);
-      document.getElementById('ugc-num-campanhas').textContent = formatarNumero(ugcTrabalhosCache.length);
-      document.getElementById('ugc-num-videos').textContent = formatarNumero(roteirosDeMarca.length);
 
       const proximas = obterEntregasPendentes().slice(0, 5);
 
@@ -20831,7 +20816,7 @@ Antes de desistir de [resultado], vê isso.`;
 
     // marcas criadas em "Nova marca" que ainda não têm roteiro (respeitam a busca; some quando filtra por status)
     function ugcMarcasSemRoteiro(grupos) {
-      if (filtroRoteirosStatus || filtroRoteirosDestino) return [];
+      if (filtroRoteirosStatus || filtroRoteirosDestino === 'portfolio') return [];
       const termo = filtroRoteirosTexto.trim().toLowerCase();
       // marcas que só existem nas campanhas (ainda sem página nem roteiro) aparecem também
       const todas = [...ugcMarcaPaginas];
@@ -22502,19 +22487,14 @@ Antes de desistir de [resultado], vê isso.`;
       const refs = ugcKitLista(pagina && pagina.referencias);
       const motions = ugcKitLista(pagina && pagina.motions);
       return (
-        '<div class="rt-tela-cartao" id="ugc-kit"><h3>Identidade visual, referências e motions</h3>' +
-        '<p class="rt-ed-desc">Tudo isto aparece na página que a marca abre, embaixo do roteiro. Cada parte só aparece se você preencher.</p>' +
+        '<div class="rt-tela-cartao" id="ugc-kit"><h3>Identidade visual e motions</h3>' +
+        '<p class="rt-ed-desc">Isto aparece na página que a marca abre, embaixo do roteiro. Cada parte só aparece se você preencher.</p>' +
         (ugcKitOk() === false ? '<p class="dash-aviso">Falta rodar o arquivo roteiro-marca-kit.sql no Supabase para guardar esta parte.</p>' : '') +
         '<h4 class="rt-kit-sub">Identidade visual (PDF)</h4>' +
         '<div class="rt-ed-acoes">' +
         '<button type="button" class="cal-btn" data-kit-pdf' + (off ? ' disabled' : '') + '>' + (pdf ? 'Trocar PDF' : 'Anexar PDF da identidade visual') + '</button>' +
         (pdf ? '<button type="button" class="cal-btn" data-kit-pdf-remover>Remover</button><a class="rt-pdf-abrir" href="' + escapeHtml(pdf) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(pagina.identidade_pdf_nome || 'Abrir PDF') + '</a>' : '') +
         '<input type="file" accept="application/pdf" hidden data-kit-pdf-arquivo></div>' +
-        '<h4 class="rt-kit-sub">Referências (links)</h4>' +
-        '<p class="rt-ed-desc">Coisas que você pode colocar no vídeo, ou vídeos de inspiração. Só link, sem arquivo.</p>' +
-        '<div class="rt-kit-lista" data-kit-refs>' +
-        refs.map((r) => '<div class="rt-kit-linha" data-kit-ref><input type="text" data-k="titulo" maxlength="120" placeholder="Nome" value="' + escapeHtml(r.titulo || '') + '"><input type="url" data-k="url" placeholder="https://..." value="' + escapeHtml(r.url || '') + '"><button type="button" class="cal-btn" data-kit-ref-del>Remover</button></div>').join('') +
-        '</div><button type="button" class="cal-btn" data-kit-ref-novo' + (off ? ' disabled' : '') + '>+ Adicionar link</button>' +
         '<h4 class="rt-kit-sub">Motions pro vídeo (PNG)</h4>' +
         '<p class="rt-ed-desc">Opcional. PNG com fundo transparente, pra edição. Marca sem motions: deixe vazio.</p>' +
         '<div class="rt-kit-lista" data-kit-motions>' +

@@ -11,7 +11,6 @@
 <meta property="og:description" content="Ajudo marcas com vídeos que geram identificação de verdade.">
 <meta property="og:image" content="https://brunamedeiros.com/bio/assets/hero-mobile.jpg">
 <meta property="og:type" content="website">
-<link rel="preload" as="image" href="assets/hero-mobile.jpg" media="(max-width:899px)">
 <link rel="preload" as="font" type="font/woff2" href="assets/montserrat.woff2" crossorigin>
 
 <style>
@@ -38,7 +37,7 @@
 *{ box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
 html{ scroll-behavior:smooth; }
 body{
-  font-family:var(--body); color:var(--blue-dark); min-height:100vh; overflow-x:hidden;
+  font-family:var(--body); color:var(--blue-dark); min-height:100vh; overflow-x:clip;
   background:
     radial-gradient(60% 38% at 10% 70%, rgba(245,225,180,.7) 0%, rgba(245,225,180,0) 70%),
     radial-gradient(70% 42% at 95% 45%, rgba(156,187,216,.65) 0%, rgba(156,187,216,0) 70%),
@@ -57,12 +56,8 @@ svg{ display:block; }
 
 /* ---------- perfil ---------- */
 .profile{ position:relative; padding-top:350px; text-align:center; }
-.hero-photo{ position:absolute; left:0; right:0; top:0; height:560px; overflow:hidden; z-index:0; }
-.hero-photo img{ width:100%; height:100%; object-fit:cover; object-position:50% 0; }
-.hero-photo{ -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 46%,rgba(0,0,0,.55) 74%,transparent 98%); mask-image:linear-gradient(180deg,#000 0%,#000 46%,rgba(0,0,0,.55) 74%,transparent 98%); }
 .profile::before{ content:""; position:absolute; left:0; right:0; top:262px; height:300px; z-index:1; background:linear-gradient(180deg,rgba(241,241,241,0),rgba(241,241,241,.92) 50%,rgba(241,241,241,0)); }
 .profile > *:not(.hero-photo){ position:relative; z-index:1; }
-.avatar-wrap{ display:none; }
 .eyebrow{ font-weight:700; font-size:.68rem; letter-spacing:.16em; text-transform:uppercase; color:var(--blue-dark); }
 .profile h1{
   font-family:var(--script); font-weight:400; line-height:1; white-space:nowrap;
@@ -104,7 +99,7 @@ svg{ display:block; }
 .start-btn strong{ display:block; font-size:.92rem; font-weight:800; line-height:1.25; }
 .start-btn .arr{ margin-left:auto; width:18px; height:18px; flex-shrink:0; }
 .email-line{ margin-top:14px; font-size:.78rem; color:var(--blue-dark); }
-.email-line a{ font-weight:700; border-bottom:1px solid currentColor; }
+.email-line a{ overflow-wrap:anywhere; font-weight:700; border-bottom:1px solid currentColor; }
 
 /* ---------- ofertas ---------- */
 .offers{ padding:30px 18px 0; display:flex; flex-direction:column; gap:12px; }
@@ -142,71 +137,51 @@ svg{ display:block; }
 .card.butter .go{ background:var(--butter); color:var(--ink); }
 .card.featured{ background:linear-gradient(160deg,#fff 0%, #fdf6e3 100%); }
 
-/* ---------- contato ---------- */
-.contact{ margin:32px 18px 0; padding:22px 18px 20px; border-radius:26px; background:var(--blue-dark); color:#f1f1f1; box-shadow:var(--shadow-hard); text-align:center; }
-.contact h2{ font-family:var(--script); font-weight:400; font-size:2.3rem; line-height:1; color:var(--butter); }
-.contact > p{ margin-top:6px; font-size:.8rem; opacity:.92; }
-.contact-list{ margin-top:16px; display:flex; flex-direction:column; gap:9px; }
-.c-row{
-  display:flex; align-items:center; gap:12px; padding:10px 14px 10px 10px; border-radius:16px; text-align:left;
-  background:rgba(255,255,255,.12); border:1px solid rgba(255,255,255,.22); transition:background .2s, transform .15s;
-}
-.c-row:active{ transform:scale(.98); }
-@media (hover:hover){ .c-row:hover{ background:rgba(255,255,255,.22); } }
-.c-ico{ width:38px; height:38px; border-radius:12px; background:var(--butter); color:var(--ink); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
-.c-ico svg{ width:19px; height:19px; }
-.c-row small{ display:block; font-size:.6rem; font-weight:700; letter-spacing:.14em; text-transform:uppercase; color:var(--butter); }
-.c-row strong{ display:block; font-size:.8rem; font-weight:700; }
-.c-row .arr{ margin-left:auto; width:16px; height:16px; opacity:.8; flex-shrink:0; }
 .footer{ text-align:center; padding:26px 20px 6px; font-size:.66rem; letter-spacing:.04em; color:var(--mute); }
 .footer strong{ font-weight:700; }
 
-/* ===================== DESKTOP ===================== */
-@media (min-width:900px){
-  body{ background:#6b5a50; position:relative; }
-  body::before{
-    content:""; position:absolute; inset:0; z-index:-2;
-    background:url('assets/fundo.jpg') center / cover no-repeat;
-  }
-  body::after{
-    content:""; position:absolute; inset:0; z-index:-1;
-    background:linear-gradient(110deg, rgba(59,74,107,.62) 0%, rgba(92,110,145,.28) 48%, rgba(75,57,53,.38) 100%);
-  }
-  .page{
-    max-width:1120px; padding:48px 28px 56px; display:grid; grid-template-columns:minmax(300px,.8fr) minmax(0,1.5fr);
-    gap:14px 28px; align-items:start;
-  }
-  .profile{
-    padding:34px 28px 30px; border-radius:30px;
-    background:linear-gradient(170deg, #667aa0 0%, var(--blue-dark) 45%, #4d5d7f 100%);
-    color:#f1f1f1; border:1px solid rgba(245,225,180,.35); box-shadow:0 30px 70px rgba(30,40,70,.4);
-  }
-  .hero-photo{ display:none; }
-  .avatar-wrap{
-    display:block; width:128px; height:128px; margin:0 auto 18px; padding:5px; border-radius:50%;
-    background:linear-gradient(135deg, var(--butter), #fff 45%, var(--blue-light)); box-shadow:0 0 0 8px rgba(245,225,180,.12), 0 14px 30px rgba(20,30,60,.35);
-  }
-  .avatar-wrap img{ width:100%; height:100%; border-radius:50%; object-fit:cover; object-position:50% 20%; border:3px solid var(--blue-dark); }
-  .eyebrow{ color:var(--butter); }
-  .profile::before{ display:none; }
-  .profile h1{ color:#fff; font-size:3rem; text-shadow:none; margin-top:6px; }
-  .bio{ color:#f1f1f1; font-weight:500; }
-  .bio em{ color:var(--butter); background:none; }
-  .socials{ gap:9px; padding-left:0; padding-right:0; }
-  .social{ width:46px; height:46px; background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.28); color:#f1f1f1; box-shadow:none; }
-  @media (hover:hover){ .social:hover{ background:var(--butter); color:var(--ink); } }
-  .quiz-cta{ padding:28px 0 0; }
-  .quiz-label{ color:var(--butter); }
-  .quiz-arrow{ display:none; }
-  .start-btn{ max-width:none; background:var(--butter); color:var(--ink); box-shadow:0 12px 28px rgba(20,30,60,.3); margin-top:12px; }
-  .start-btn small{ color:var(--blue-dark); }
-  .start-ava{ border-color:var(--blue-dark); }
-  .start-btn::after{ animation-name:pulse2; }
-  @keyframes pulse2{ 0%{ border-color:rgba(255,255,255,.9); transform:scale(.98);} 70%,100%{ border-color:rgba(255,255,255,0); transform:scale(1.06);} }
-  .email-line{ color:#f1f1f1; }
+/* ===================== VISUAL: cartão azul sobre a foto do ripado (celular e computador) ===================== */
+body{ background:#6b5a50; }
+.bg{
+  position:sticky; top:0; height:100vh; height:100dvh; margin-bottom:-100vh; margin-bottom:-100dvh; z-index:-1; pointer-events:none;
+  background:linear-gradient(110deg, rgba(59,74,107,.55) 0%, rgba(92,110,145,.22) 48%, rgba(75,57,53,.34) 100%), url('assets/fundo.jpg') center / cover no-repeat;
+}
+.page{ max-width:480px; padding:16px 14px calc(28px + env(safe-area-inset-bottom)); gap:12px; overflow-wrap:break-word; }
+.profile{
+  container-type:inline-size; padding:30px 22px 26px; border-radius:28px;
+  background:linear-gradient(170deg, #667aa0 0%, var(--blue-dark) 45%, #4d5d7f 100%);
+  color:#f1f1f1; border:1px solid rgba(245,225,180,.35); box-shadow:0 30px 70px rgba(30,40,70,.4);
+}
+.profile::before{ display:none; }
+.avatar-wrap{
+  display:block; width:120px; height:120px; margin:0 auto 16px; padding:5px; border-radius:50%;
+  background:linear-gradient(135deg, var(--butter), #fff 45%, var(--blue-light)); box-shadow:0 0 0 8px rgba(245,225,180,.12), 0 14px 30px rgba(20,30,60,.35);
+}
+.avatar-wrap img{ width:100%; height:100%; border-radius:50%; object-fit:cover; object-position:50% 20%; border:3px solid var(--blue-dark); }
+.eyebrow{ color:var(--butter); }
+.profile h1{ color:#fff; font-size:min(3.2rem, 14.2cqw); text-shadow:none; margin-top:6px; padding:0 .08em; }
+.bio{ color:#f1f1f1; font-weight:500; }
+.bio em{ color:var(--butter); background:none; }
+.socials{ gap:9px; padding:18px 0 0; }
+.social{ width:46px; height:46px; background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.28); color:#f1f1f1; box-shadow:none; }
+@media (hover:hover){ .social:hover{ background:var(--butter); color:var(--ink); } }
+.quiz-cta{ padding:26px 0 0; }
+.quiz-label{ color:var(--butter); }
+.quiz-arrow{ display:none; }
+.start-btn{ max-width:none; background:var(--butter); color:var(--ink); box-shadow:0 12px 28px rgba(20,30,60,.3); margin-top:12px; }
+.start-btn small{ color:var(--blue-dark); }
+.start-ava{ border-color:var(--blue-dark); }
+.start-btn::after{ animation-name:pulse2; }
+@keyframes pulse2{ 0%{ border-color:rgba(255,255,255,.9); transform:scale(.98);} 70%,100%{ border-color:rgba(255,255,255,0); transform:scale(1.06);} }
+.email-line{ color:#f1f1f1; }
+.offers{ padding:6px 0 0; gap:12px; }
+.sec-title{ text-align:left; color:#fff; text-shadow:0 1px 12px rgba(20,30,60,.55); margin-top:10px; padding-left:4px; }
+.footer{ color:rgba(255,255,255,.88); text-shadow:0 1px 8px rgba(20,30,60,.5); }
 
-  .offers{ padding:0; gap:14px; }
-  .sec-title{ text-align:left; color:#fff; text-shadow:0 1px 12px rgba(20,30,60,.5); margin-top:10px; padding-left:4px; }
+@media (min-width:900px){
+  .page{ max-width:1120px; padding:48px 28px 56px; display:grid; grid-template-columns:minmax(300px,.8fr) minmax(0,1.5fr); gap:14px 28px; align-items:start; }
+  .profile{ padding:34px 28px 30px; grid-column:1; grid-row:1; }
+  .offers{ padding:0; gap:14px; grid-column:2; grid-row:1; }
   .grid2{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
   .card.featured{ flex-direction:row; }
   .card.featured .card-img{ aspect-ratio:auto; width:42%; flex-shrink:0; }
@@ -215,10 +190,7 @@ svg{ display:block; }
   .card.featured h3{ font-size:1.55rem; }
   .card.featured p{ font-size:.88rem; }
   .card h3{ font-size:1.25rem; }
-  .profile{ grid-column:1; grid-row:1; }
-  .contact{ grid-column:1; grid-row:2; margin:0; padding:22px 20px 20px; }
-  .offers{ grid-column:2; grid-row:1 / span 2; }
-  .footer{ grid-column:1 / -1; color:rgba(255,255,255,.85); text-shadow:0 1px 8px rgba(20,30,60,.5); }
+  .footer{ grid-column:1 / -1; }
 }
 
 /* ===================== CHAT ===================== */
@@ -300,12 +272,12 @@ svg{ display:block; }
 </style>
 </head>
 <body>
+<div class="bg" aria-hidden="true"></div>
 
 <main class="page" id="page">
 
   <!-- ============ PERFIL ============ -->
   <header class="profile">
-    <div class="hero-photo"><img src="assets/hero-mobile.jpg" alt="Bruna Medeiros sorrindo" fetchpriority="high"></div>
     <div class="avatar-wrap"><img src="assets/avatar.jpg" alt="Foto de Bruna Medeiros"></div>
     <p class="eyebrow">Creator &amp; Estrategista de Conteúdo</p>
     <h1>Bruna Medeiros</h1>
@@ -363,19 +335,6 @@ svg{ display:block; }
           <span class="go">Ver equipamentos <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         </div>
       </a>
-    </div>
-  </section>
-
-  <!-- ============ CONTATO ============ -->
-  <section class="contact" id="contato" aria-labelledby="contatoTitulo">
-    <h2 id="contatoTitulo">Fale comigo</h2>
-    <p>Respondo pelo WhatsApp ou e-mail. Pode chamar!</p>
-    <div class="contact-list">
-      <a class="c-row" data-id="contato_whatsapp" data-wa="oi" href="#" target="_blank" rel="noopener"><span class="c-ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg></span><span><small>WhatsApp</small><strong>(85) 99280-5861</strong></span><svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-      <a class="c-row" data-id="contato_email" href="mailto:brunamedeirosugc@gmail.com"><span class="c-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7.500 8 6 8-6"/></svg></span><span><small>E-mail</small><strong>brunamedeirosugc@gmail.com</strong></span><svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-      <a class="c-row" data-id="contato_instagram" href="https://instagram.com/brunalmedeiroos" target="_blank" rel="noopener"><span class="c-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5.2"/><circle cx="12" cy="12" r="4.1"/><circle cx="17.3" cy="6.7" r="1" fill="currentColor" stroke="none"/></svg></span><span><small>Instagram</small><strong>@brunalmedeiroos</strong></span><svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-      <a class="c-row" data-id="contato_tiktok" href="https://www.tiktok.com/@brunamedeiros" target="_blank" rel="noopener"><span class="c-ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.6 3c.3 2.4 1.7 4 4 4.2v3.1c-1.5.1-2.9-.4-4-1.1v6.3c0 3.5-2.4 5.9-5.6 5.9-3 0-5.4-2.3-5.4-5.3 0-3.2 2.6-5.6 5.8-5.3v3.2c-1.6-.4-2.7.6-2.7 2 0 1.2.9 2.1 2.1 2.1 1.4 0 2.2-1 2.2-2.6V3h3.6z"/></svg></span><span><small>TikTok</small><strong>@brunamedeiros</strong></span><svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-      <a class="c-row" data-id="contato_youtube" href="https://www.youtube.com/@brunamedeiroos" target="_blank" rel="noopener"><span class="c-ico"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.8-1.8C18.2 5 12 5 12 5s-6.2 0-7.8.4A2.5 2.5 0 0 0 2.4 7.2C2 8.8 2 12 2 12s0 3.2.4 4.8a2.5 2.5 0 0 0 1.8 1.8C5.800 19 12 19 12 19s6.200 0 7.800-.4a2.500 2.500 0 0 0 1.800-1.800c.4-1.600.4-4.800.4-4.800s0-3.200-.4-4.800zM10 15.100V8.900l5.200 3.100-5.200 3.100z"/></svg></span><span><small>YouTube</small><strong>@brunamedeiroos</strong></span><svg class="arr" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
     </div>
   </section>
 

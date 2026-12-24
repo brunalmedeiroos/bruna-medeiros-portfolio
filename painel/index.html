@@ -18,7 +18,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Fraunces:ital,wght@0,600;0,700;0,900;1,600&family=Pinyon+Script&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../painel-admin/css/style.css?v=20261123c">
 <!-- Paleta e tipografia do site principal (index.html) -->
-<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261224d">
+<link rel="stylesheet" href="../painel-admin/css/painel-theme.css?v=20261224e">
 <link rel="stylesheet" href="../painel-admin/css/planner.css?v=20261215a">
 <link rel="stylesheet" href="../painel-admin/css/gestao.css?v=20261215a">
 <!-- Supabase via CDN, seguido da lógica de autenticação compartilhada -->
@@ -3238,6 +3238,24 @@
           <button type="button" id="ugc-proposta-salvar" class="cal-btn cal-btn-primario">Salvar</button>
         </div>
         <input type="file" accept="image/*" hidden id="ugc-proposta-arquivo" multiple>
+      </div>
+    </div>
+
+    <!-- Ajuste de enquadramento da imagem da proposta -->
+    <div id="ugc-ajuste-overlay" class="pl-modal-overlay" hidden>
+      <div class="pl-modal rt-ajuste-modal">
+        <div class="pl-modal-topo">
+          <span class="pl-modal-titulo-fixo">Ajustar imagem</span>
+          <button id="ugc-ajuste-fechar" class="cal-btn cal-btn-icon" type="button" aria-label="Fechar">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <p class="rt-ed-desc">Arraste a imagem para escolher o que aparece e use o zoom para aproximar.</p>
+        <div class="rt-ajuste-quadro" id="ugc-ajuste-quadro"><img id="ugc-ajuste-img" alt="" draggable="false"></div>
+        <label class="rt-ajuste-zoom">Zoom <input type="range" id="ugc-ajuste-zoom" min="1" max="3" step="0.05" value="1"></label>
+        <div class="cal-form-acoes">
+          <button type="button" id="ugc-ajuste-salvar" class="cal-btn cal-btn-primario">Usar este enquadramento</button>
+        </div>
       </div>
     </div>
 
@@ -22809,6 +22827,24 @@ Antes de desistir de [resultado], vê isso.`;
     let ugcPropTrab = [];
     let ugcPropSobreFoto = '';
     let ugcPropUploadAlvo = '';
+    let ugcPropSobrePos = {};
+    let ugcAjuste = null;
+    const ugcPropNum = (v, min, max, padrao) => { v = Number(v); return Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : padrao; };
+    const ugcPropEstilo = (f) => {
+      const x = ugcPropNum(f && f.x, 0, 100, 50), y = ugcPropNum(f && f.y, 0, 100, 50), z = ugcPropNum(f && f.z, 1, 3, 1);
+      return 'object-position:' + x + '% ' + y + '%;transform:scale(' + z + ');transform-origin:' + x + '% ' + y + '%';
+    };
+    // cor sugerida pela identidade da marca: a cor definida nos roteiros ou a primeira cor da paleta
+    function ugcPropCorDaMarca() {
+      const rs = ugcRoteirosDaMarca(ugcTelaMarcaChave);
+      const direta = rs.map((r) => r.marca_cor).find((c) => /^#[0-9a-f]{6}$/i.test(c || ''));
+      if (direta) return direta;
+      for (const r of rs) {
+        const c = (Array.isArray(r.cores) ? r.cores : []).map((x) => (x && x.hex) || '').find((h) => /^#[0-9a-f]{6}$/i.test(h));
+        if (c) return c;
+      }
+      return '';
+    }
     const ugcLinkProposta = (pr) => 'https://brunamedeiros.com/proposta/?p=' + pr.token;
 
     async function ugcCarregarPropostas() {
@@ -22846,9 +22882,61 @@ Antes de desistir de [resultado], vê isso.`;
     function ugcPropRenderMidia() {
       const f = document.getElementById('pp-fotos');
       if (!f) return;
-      f.innerHTML = ugcPropFotos.map((x, i) => '<span class="rt-foto-mini"><img src="' + escapeHtml(x.url) + '" alt=""><button type="button" data-pp-foto-del="' + i + '" aria-label="Remover foto">×</button></span>').join('');
-      document.getElementById('pp-sobre-foto').innerHTML = ugcPropSobreFoto ? '<span class="rt-foto-mini"><img src="' + escapeHtml(ugcPropSobreFoto) + '" alt=""><button type="button" data-pp-sobre-del aria-label="Remover foto">×</button></span>' : '';
-      document.getElementById('pp-trabalhos').innerHTML = ugcPropTrab.map((x, i) => '<div class="rt-prop-trab"><span class="rt-foto-mini"><img src="' + escapeHtml(x.url) + '" alt=""><button type="button" data-pp-trab-del="' + i + '" aria-label="Remover">×</button></span><input type="url" data-pp-trab-link="' + i + '" placeholder="Link do vídeo (opcional)" value="' + escapeHtml(x.link || '') + '"></div>').join('');
+      const mini = (url, pos, ajuste, apagar) =>
+        '<span class="rt-pp-mini"><button type="button" class="rt-prop-ajustar" ' + ajuste + ' title="Ajustar enquadramento"><img src="' + escapeHtml(url) + '" alt="" style="' + ugcPropEstilo(pos) + '"></button><button type="button" ' + apagar + ' aria-label="Remover">×</button></span>';
+      f.innerHTML = ugcPropFotos.map((x, i) => mini(x.url, x, 'data-pp-ajustar="fotos:' + i + '"', 'data-pp-foto-del="' + i + '"')).join('');
+      document.getElementById('pp-sobre-foto').innerHTML = ugcPropSobreFoto ? mini(ugcPropSobreFoto, ugcPropSobrePos, 'data-pp-ajustar="sobre:0"', 'data-pp-sobre-del') : '';
+      document.getElementById('pp-trabalhos').innerHTML = ugcPropTrab.map((x, i) =>
+        '<div class="rt-prop-trab">' + mini(x.url, x, 'data-pp-ajustar="trab:' + i + '"', 'data-pp-trab-del="' + i + '"') + '<input type="url" data-pp-trab-link="' + i + '" placeholder="Link do vídeo (opcional)" value="' + escapeHtml(x.link || '') + '"></div>').join('');
+    }
+
+    // ---- ajuste do enquadramento: arrastar para posicionar, zoom para aproximar ----
+    function ugcAjusteAbrir(chave) {
+      const [lista, idx] = chave.split(':');
+      const i = Number(idx);
+      const alvo = lista === 'fotos' ? ugcPropFotos[i] : lista === 'trab' ? ugcPropTrab[i] : { url: ugcPropSobreFoto, ...ugcPropSobrePos };
+      if (!alvo) return;
+      ugcAjuste = { lista, i, x: ugcPropNum(alvo.x, 0, 100, 50), y: ugcPropNum(alvo.y, 0, 100, 50), z: ugcPropNum(alvo.z, 1, 3, 1) };
+      const quadro = document.getElementById('ugc-ajuste-quadro');
+      quadro.style.aspectRatio = lista === 'trab' ? '3 / 4' : lista === 'sobre' ? '16 / 10' : '1 / 1';
+      document.getElementById('ugc-ajuste-img').src = alvo.url;
+      document.getElementById('ugc-ajuste-zoom').value = ugcAjuste.z;
+      ugcAjusteAplicar();
+      document.getElementById('ugc-ajuste-overlay').hidden = false;
+    }
+    function ugcAjusteAplicar() {
+      document.getElementById('ugc-ajuste-img').style.cssText = ugcPropEstilo(ugcAjuste);
+    }
+    function ugcAjusteLigar() {
+      const quadro = document.getElementById('ugc-ajuste-quadro');
+      let arrasto = null;
+      quadro.addEventListener('pointerdown', (ev) => {
+        if (!ugcAjuste) return;
+        quadro.setPointerCapture(ev.pointerId);
+        arrasto = { cx: ev.clientX, cy: ev.clientY, x: ugcAjuste.x, y: ugcAjuste.y };
+      });
+      quadro.addEventListener('pointermove', (ev) => {
+        if (!arrasto) return;
+        const r = quadro.getBoundingClientRect();
+        // arrastar a imagem para a direita mostra mais da esquerda: o ponto de foco anda ao contrário
+        ugcAjuste.x = ugcPropNum(arrasto.x - ((ev.clientX - arrasto.cx) / r.width) * 100, 0, 100, 50);
+        ugcAjuste.y = ugcPropNum(arrasto.y - ((ev.clientY - arrasto.cy) / r.height) * 100, 0, 100, 50);
+        ugcAjusteAplicar();
+      });
+      const soltar = () => { arrasto = null; };
+      quadro.addEventListener('pointerup', soltar);
+      quadro.addEventListener('pointercancel', soltar);
+      document.getElementById('ugc-ajuste-zoom').addEventListener('input', (ev) => { ugcAjuste.z = Number(ev.target.value); ugcAjusteAplicar(); });
+      document.getElementById('ugc-ajuste-fechar').addEventListener('click', () => { document.getElementById('ugc-ajuste-overlay').hidden = true; });
+      document.getElementById('ugc-ajuste-salvar').addEventListener('click', () => {
+        const a = ugcAjuste;
+        const pos = { x: Math.round(a.x), y: Math.round(a.y), z: Math.round(a.z * 100) / 100 };
+        if (a.lista === 'fotos') Object.assign(ugcPropFotos[a.i], pos);
+        else if (a.lista === 'trab') Object.assign(ugcPropTrab[a.i], pos);
+        else ugcPropSobrePos = pos;
+        document.getElementById('ugc-ajuste-overlay').hidden = true;
+        ugcPropRenderMidia();
+      });
     }
 
     function ugcAbrirProposta(pr) {
@@ -22859,12 +22947,14 @@ Antes de desistir de [resultado], vê isso.`;
       ugcPropFotos = (d.fotos || []).map((x) => ({ ...x }));
       ugcPropTrab = (d.trabalhos || []).map((x) => ({ ...x }));
       ugcPropSobreFoto = d.sobre_mim_foto || '';
+      ugcPropSobrePos = { ...(d.sobre_mim_foto_pos || {}) };
       const sobrePadrao = pr ? d.sobre_mim : localStorage.getItem('prop-sobre-mim') || '';
       const tipo = pr ? pr.tipo : 'marca';
       document.getElementById('ugc-proposta-titulo-janela').textContent = pr ? 'Editar proposta' : 'Nova proposta · ' + marca;
       document.getElementById('ugc-proposta-corpo').innerHTML =
         '<div class="cal-form-campo"><label for="pp-tipo">Para quem é</label><select id="pp-tipo"><option value="marca"' + (tipo === 'marca' ? ' selected' : '') + '>Marca de fora (com investimento)</option><option value="plataforma"' + (tipo === 'plataforma' ? ' selected' : '') + '>Plataforma (sem preço)</option></select></div>' +
         ugcPropCampo('pp-titulo', 'Título da capa', 'texto', pr ? pr.titulo : marca, 'Nome da marca') +
+        '<div class="cal-form-campo"><label for="pp-cor">Cor da proposta <small>(vem da identidade da marca; pode mudar)</small></label><input type="color" id="pp-cor" value="' + escapeHtml(d.cor || ugcPropCorDaMarca() || '#2b2522') + '"></div>' +
         '<div class="cal-form-campo"><label>Fotos do moodboard <small>(até 6)</small></label><div class="rt-fotos-mini" id="pp-fotos"></div><button type="button" class="cal-btn" data-pp-subir="fotos">+ Adicionar fotos</button></div>' +
         '<div class="cal-form-campo"><label><input type="checkbox" id="pp-mostrar-sobre"' + (d.mostrar_sobre === false ? '' : ' checked') + '> Mostrar "Sobre mim"</label></div>' +
         ugcPropCampo('pp-sobre', 'Sobre mim', 'area', sobrePadrao, 'Uma apresentação curta. Fica guardada para as próximas propostas.') +
@@ -22899,7 +22989,7 @@ Antes de desistir de [resultado], vê isso.`;
       const tipo = v('pp-tipo');
       ugcPropTrab.forEach((t, i) => { const c = document.querySelector('[data-pp-trab-link="' + i + '"]'); if (c) t.link = c.value.trim(); });
       const dados = {
-        mostrar_sobre: document.getElementById('pp-mostrar-sobre').checked, sobre_mim: v('pp-sobre'), sobre_mim_foto: ugcPropSobreFoto,
+        cor: v('pp-cor'), mostrar_sobre: document.getElementById('pp-mostrar-sobre').checked, sobre_mim: v('pp-sobre'), sobre_mim_foto: ugcPropSobreFoto, sobre_mim_foto_pos: ugcPropSobrePos,
         fotos: ugcPropFotos, ideia: v('pp-ideia'), produto: v('pp-produto'), objetivo: v('pp-objetivo'), proposta: v('pp-proposta'),
         entregaveis: v('pp-entregaveis'), prazos: v('pp-prazos'), estetica: v('pp-estetica'), trabalhos: ugcPropTrab,
         ...(tipo === 'plataforma' ? {} : { investimento_itens: v('pp-invest-itens'), valor: v('pp-valor'), pagamento: v('pp-pagamento') }),
@@ -22952,6 +23042,7 @@ Antes de desistir de [resultado], vê isso.`;
       const sobre = document.getElementById('ugc-proposta-overlay');
       document.getElementById('ugc-proposta-fechar').addEventListener('click', () => { sobre.hidden = true; });
       document.getElementById('ugc-proposta-salvar').addEventListener('click', ugcSalvarProposta);
+      ugcAjusteLigar();
       document.getElementById('ugc-proposta-corpo').addEventListener('change', (ev) => { if (ev.target.id === 'pp-tipo') ugcPropMostrarInvest(); });
       const arquivo = document.getElementById('ugc-proposta-arquivo');
       document.getElementById('ugc-proposta-corpo').addEventListener('click', (ev) => {
@@ -22963,6 +23054,8 @@ Antes de desistir de [resultado], vê isso.`;
           arquivo.click();
           return;
         }
+        const aj = ev.target.closest('[data-pp-ajustar]');
+        if (aj) { ugcAjusteAbrir(aj.dataset.ppAjustar); return; }
         const f = ev.target.closest('[data-pp-foto-del]');
         if (f) { ugcPropFotos.splice(Number(f.dataset.ppFotoDel), 1); ugcPropRenderMidia(); return; }
         if (ev.target.closest('[data-pp-sobre-del]')) { ugcPropSobreFoto = ''; ugcPropRenderMidia(); return; }
